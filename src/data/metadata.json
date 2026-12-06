@@ -1,13 +1,13 @@
 {
-  "generated_at": "2026-12-01T00:16:36.414Z",
+  "generated_at": "2026-12-06T19:28:09.143Z",
   "sources": {
     "rotaer_page": "https://aisweb.decea.mil.br/?i=aerodromos&tab=rotaer",
     "rotaer_pdf": "https://aisweb.decea.mil.br/downloads/rotaer/rotaer_completo.pdf",
-    "geoserver_wfs": "https://geoaisweb.decea.mil.br/geoserver/ICA/wfs"
+    "geoserver_wfs": "https://geoaisweb.decea.gov.br/geoserver/ICA/wfs"
   },
   "rotaer": {
-    "damdt": "D-AMDT 49-26",
-    "effective": "03/12/26",
+    "damdt": "D-AMDT 50-26",
+    "effective": "10/12/26",
     "pdfLastModified": "Mon, 30 Nov 2026 21:08:19 GMT",
     "pdfEtag": "-",
     "pdfSize": "6101174"

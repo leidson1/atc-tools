@@ -30,8 +30,9 @@
   padding: 0;
   overflow: hidden;
 }
-.plot-shell[open] {
+.plot-shell.pl-unified {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 64px minmax(0, 1fr);
   outline: 0;
 }
@@ -237,8 +238,7 @@
   grid-template-columns: minmax(0, 1fr);
 }
 .pl-wide .pl-side,
-.plot-shell [data-act='panel'],
-.plot-shell [data-act='mobile-new'] {
+.plot-shell [data-act='panel'] {
   display: none;
 }
 .pl-side {
@@ -278,16 +278,14 @@
   font-size: 15px;
 }
 .plot-shell [data-act='new'],
-.plot-shell .pl-primary,
-.plot-shell [data-act='mobile-new'] {
+.plot-shell .pl-primary {
   background: var(--primary);
   border-color: transparent;
   color: #041a27;
   font-weight: 700;
 }
 .plot-shell [data-act='new']:hover:not(:disabled),
-.plot-shell .pl-primary:hover:not(:disabled),
-.plot-shell [data-act='mobile-new']:hover:not(:disabled) {
+.plot-shell .pl-primary:hover:not(:disabled) {
   background: #9ce6ff;
   color: #041a27;
 }
@@ -476,6 +474,7 @@
 }
 .pl-area {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 60px minmax(0, 1fr) 42px;
   min-width: 0;
   min-height: 0;
@@ -487,7 +486,7 @@
   padding: 0 18px;
   gap: 5px;
 }
-.pl-bar button {
+.pl-bar > button {
   padding: 0 11px;
 }
 .pl-bar i {
@@ -495,7 +494,7 @@
   border-right: 1px solid var(--edge);
   margin: 0 6px;
 }
-.pl-bar button[aria-pressed='true'] {
+.pl-bar > button[aria-pressed='true'] {
   color: var(--sky);
   background: color-mix(in srgb, var(--sky) 12%, var(--surface));
 }
@@ -516,9 +515,6 @@
 }
 .pl-map {
   z-index: 0;
-}
-.plot-shell:not([data-mode='select']) .pl-map {
-  cursor: crosshair;
 }
 .pl-vectors,
 .pl-labels {
@@ -640,8 +636,7 @@
 .pl-zoom,
 .pl-layers,
 .pl-tip,
-.pl-reading,
-.plot-shell [data-act='mobile-new'] {
+.pl-reading {
   position: absolute;
   z-index: 4;
   box-shadow: 0 4px 16px #02091026;
@@ -758,7 +753,7 @@
   grid-template-columns: 1fr 1fr;
 }
 @media (max-height: 815px) {
-  .plot-shell[open] {
+  .plot-shell.pl-unified {
     grid-template-rows: 54px minmax(0, 1fr);
   }
   .pl-area {
@@ -791,7 +786,7 @@
     padding: 0 10px;
     gap: 2px;
   }
-  .pl-bar button {
+  .pl-bar > button {
     padding: 0 9px;
   }
   .pl-bar [data-act='undo'] span,
@@ -822,13 +817,13 @@
     padding: 0 7px;
     gap: 5px;
   }
-  .pl-bar button span,
+  .pl-bar > button span,
   .pl-status > span,
   .pl-brand svg,
   .pl-warning svg {
     display: none;
   }
-  .pl-bar button {
+  .pl-bar > button {
     width: 44px;
   }
   .pl-figures {
@@ -843,7 +838,7 @@
   }
 }
 @media (max-width: 760px) {
-  .plot-shell[open] {
+  .plot-shell.pl-unified {
     grid-template-rows: 57px minmax(0, 1fr);
   }
   .pl-head {
@@ -885,20 +880,15 @@
     gap: 1px;
     justify-content: space-between;
   }
-  .pl-bar button {
+  .pl-bar > button {
     width: 44px;
   }
   .pl-bar .pl-push,
   .pl-bar i {
     display: none;
   }
-  .plot-shell [data-act='panel'],
-  .plot-shell[data-mode='select'] [data-act='mobile-new'] {
+  .plot-shell [data-act='panel'] {
     display: flex;
-  }
-  .plot-shell [data-act='mobile-new'] {
-    bottom: 14px;
-    left: 14px;
   }
   .pl-side {
     display: none !important;
@@ -984,35 +974,19 @@
 .pl-map .leaflet-tile-pane {
   filter: saturate(0.55) contrast(0.93);
 }
-.pl-bar .pl-basestyle {
-  border: 1px solid var(--edge);
-  border-radius: 8px;
-  position: relative;
-  padding: 0;
-  gap: 0;
-  color: var(--ink);
+.pl-bar .pl-basestyle { position: relative; z-index: 7; display: flex; min-width: 0; }
+.pl-basestyle .map-picker { max-width: 100%; }
+@media (max-width: 474px) {
+  .pl-bar .pl-basestyle .map-picker__trigger { gap: 5px; padding: 0 7px; }
+  .pl-basestyle .map-picker__chevron { display: none; }
 }
-.pl-basestyle svg {
-  position: absolute;
-  left: 10px;
-  color: var(--sky);
-  pointer-events: none;
+@media (max-width: 410px) {
+  .pl-bar .pl-basestyle .map-picker__trigger { padding: 0; justify-content: center; width: 44px; min-height: 44px; }
+  .pl-basestyle .map-picker__value { display: none; }
 }
-.pl-basestyle select {
-  height: 42px;
-  color: inherit;
-  font:
-    600 15px 'Segoe UI',
-    sans-serif;
-  background: transparent;
-  border: 0;
-  cursor: pointer;
-  padding: 0 6px 0 34px;
-  border-radius: 7px;
-}
-.pl-basestyle option {
-  color: var(--ink);
-  background: var(--surface);
+@media (max-width: 365px) {
+  .pl-head .pl-active { white-space: normal; line-height: 1.08; }
+  .pl-head .pl-warning { font-size: 13px; }
 }
 .pl-map-attribution {
   position: absolute;
@@ -1046,12 +1020,11 @@
   opacity: 0.57;
 }
 .pl-light .pl-primary,
-.pl-light [data-act='new'],
-.pl-light [data-act='mobile-new'] {
+.pl-light [data-act='new'] {
   background: #076985;
   color: white;
 }
-.pl-light .pl-bar button[aria-pressed='true'] {
+.pl-light .pl-bar > button[aria-pressed='true'] {
   background: #d8eef3;
   color: #025976;
 }
@@ -1081,7 +1054,7 @@
 .pl-bar {
   padding-inline: 13px;
 }
-.pl-bar button {
+.pl-bar > button {
   padding-inline: 9px;
 }
 .pl-pair button {
@@ -1098,7 +1071,7 @@
   .pl-bar [data-act='undo'] span {
     display: none;
   }
-  .pl-bar button {
+  .pl-bar > button {
     padding-inline: 8px;
   }
 }
@@ -1109,7 +1082,7 @@
   }
 }
 @media (max-width: 1130px) {
-  .pl-bar button kbd,
+  .pl-bar > button kbd,
   .pl-bar [data-act='layers'] span {
     display: none;
   }
@@ -1122,12 +1095,8 @@
     gap: 2px;
     padding: 0 4px;
   }
-  .pl-bar button {
+  .pl-bar > button {
     width: 40px;
-  }
-  .pl-basestyle select {
-    width: 132px;
-    font-size: 14px;
   }
   .pl-status .pl-decl {
     display: block;
@@ -1138,20 +1107,8 @@
   .pl-bar .pl-basestyle {
     margin-left: 0;
   }
-  .pl-bar .pl-basestyle select {
-    font-size: 0;
-    padding: 0;
-    width: 43px;
-    height: 42px;
-  }
-  .pl-bar .pl-basestyle option {
-    font-size: 15px;
-  }
-  .pl-bar button {
+  .pl-bar > button {
     width: 44px;
-  }
-  .pl-bar .pl-basestyle svg {
-    left: 12px;
   }
   .pl-map-attribution {
     font-size: 14.5px;
@@ -1169,9 +1126,6 @@
   }
   .pl-status .pl-decl {
     font-size: 15px;
-  }
-  .plot-shell [data-act='mobile-new'] {
-    bottom: 26px;
   }
   .pl-bar .pl-push {
     display: none;

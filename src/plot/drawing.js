@@ -1,4 +1,5 @@
 // Manual annotations are separate from Leaflet's layers and from live traffic.
+import { reportHistory } from '../lib/plot-position.js';
 import { measure } from '../lib/plot-geometry.js';
 
 export const angle = (v) => String(Math.round(v) % 360).padStart(3, '0') + '°';
@@ -42,9 +43,30 @@ function positionLabel(anchor, offset, rect, avoid) {
   return best;
 }
 
+function minutePosition(p, hw, w, h, boxes) {
+  let best, least = Infinity;
+  for (const radius of [26, 40, 58, 78]) {
+    for (const [dx, dy] of [[0,-1], [0,1], [1,0], [-1,0], [0.8,-0.8], [-0.8,-0.8], [0.8,0.8], [-0.8,0.8]]) {
+      const x = bound(p.x + dx * radius, hw + 2, w - hw - 2);
+      const y = bound(p.y + dy * radius, 12, h - 12);
+      let collisions = 0;
+      for (const b of boxes) {
+        if (Math.abs(x - b.x) < hw + b.hw && Math.abs(y - b.y) < 9 + b.hh) collisions++;
+      }
+      if (collisions < least) {
+        best = { x, y, hw, hh: 9 };
+        if (!collisions) return best;
+        least = collisions;
+      }
+    }
+  }
+  return best;
+}
+
 export function createDrawing(map, stage, base, decl, handlers) {
   const svg = stage.querySelector('.pl-vectors');
   const layer = stage.querySelector('.pl-labels');
+  const zoom = stage.querySelector('.pl-zoom');
   const station = document.createElement('span');
   station.className = 'pl-station';
   station.textContent = base.id;
@@ -58,7 +80,7 @@ export function createDrawing(map, stage, base, decl, handlers) {
     tag.className = 'pl-tag';
     tag.innerHTML =
       '<span class="pl-handle" aria-hidden="true">⠿</span><span><b></b><small></small></span>';
-    tag.title = 'Clique para selecionar ou arraste a etiqueta';
+    tag.title = 'Dois cliques no nome para renomear ou nos valores para alterar a proa. Arraste para mover a etiqueta.';
     tag.dataset.tag = id;
     let drag;
     tag.onpointerdown = (e) => {
@@ -96,12 +118,21 @@ export function createDrawing(map, stage, base, decl, handlers) {
     tag.onclick = (e) => {
       if (e.detail === 0) handlers.select(id);
     };
+    tag.ondblclick = e => {
+      e.preventDefault();
+      // Pointer capture retargets the event to the button, including on touch.
+      const name = tag.querySelector('b').getBoundingClientRect();
+      const insideName = e.clientX >= name.left && e.clientX <= name.right
+        && e.clientY >= name.top && e.clientY <= name.bottom;
+      if (insideName) handlers.rename(id);
+      else handlers.editHeading(id);
+    };
     layer.append(tag);
     tags.set(id, tag);
     return tag;
   }
 
-  function render(state, mode, from, cursor) {
+  function render(state, mode, from, cursor, estimate, reference, draftPath) {
     const { x: w, y: h } = map.getSize();
     const center = project(base);
     const marks = state.marks.map((m) => ({ ...m, p: project(m.pos) }));
@@ -121,12 +152,27 @@ export function createDrawing(map, stage, base, decl, handlers) {
     station.style.left = center.x + side * 55 + 'px';
     station.style.top = center.y + 'px';
     const avoid = marks.map((m) => ({ ...m.p, hw: 17, hh: 17 }));
+    const selectedMark = marks.find(m => m.id === state.selected);
+    const history = state.showPrevious === false ? [] : reportHistory(selectedMark)
+      .map(report => ({ ...report, p: project(report.pos) }));
+    for (const report of history) avoid.push({ ...report.p, hw: 10, hh: 10 });
     const occupied = avoid.slice();
+    const radial = stage.querySelector('.rdl-map-label:not([hidden])');
+    if (radial) {
+      const box = stage.getBoundingClientRect();
+      for (const node of radial.querySelectorAll('.rdl-map-label-tag, .rdl-map-label-details:not([hidden])')) {
+        const r = node.getBoundingClientRect();
+        occupied.push({ x: r.left - box.left + r.width / 2, y: r.top - box.top + r.height / 2,
+          hw: r.width / 2 + 3, hh: r.height / 2 + 3 });
+      }
+    }
+    const extended = [];
     // Keep city names out of the solid segments. Reserve samples only for
     // settled lines, so that labels do not jump as the pointer moves.
     for (const m of marks) {
       if (!m.end) continue;
       const end = project(m.end);
+      if (m.extend) extended.push([m.p.x, m.p.y, end.x, end.y]);
       const n = Math.min(150, Math.ceil(m.p.distanceTo(end) / 11));
       for (let k = 1; k <= n; k++) {
         const x = m.p.x + ((end.x - m.p.x) * k) / n,
@@ -134,9 +180,13 @@ export function createDrawing(map, stage, base, decl, handlers) {
         if (x > 0 && y > 0 && x < w && y < h) occupied.push({ x, y, hw: 4, hh: 3 });
       }
     }
+    // Follow the actual zoom control, including the mobile offset below the active tool.
+    const controls = zoom.getBoundingClientRect();
+    const bounds = stage.getBoundingClientRect();
     avoid.push(
       { x: center.x + side * 35, y: center.y, hw: 62, hh: 22 },
-      { x: w - 38, y: h / 2, hw: 30, hh: 76 },
+      { x: controls.left - bounds.left + controls.width / 2, y: controls.top - bounds.top + controls.height / 2,
+        hw: controls.width / 2 + 5, hh: controls.height / 2 + 6 },
     );
     const parts = [],
       dots = [];
@@ -178,7 +228,7 @@ export function createDrawing(map, stage, base, decl, handlers) {
       tag.dataset.tone = m.tone;
       tag.classList.toggle('is-selected', selected);
       tag.querySelector('b').textContent = m.name;
-      tag.querySelector('small').textContent = readout(measure(base, m.pos, decl));
+      tag.querySelector('small').textContent = (m.estimated ? '≈ ' : '') + readout(measure(base, m.pos, decl));
       let leader = '';
       if (!tag.hidden) {
         const t = positionLabel(
@@ -197,10 +247,51 @@ export function createDrawing(map, stage, base, decl, handlers) {
         leader = path(`M${p.x} ${p.y}H${elbow}L${tail} ${t.y}`, 'pl-leader');
       }
       if (m.end) parts.push(`<g data-tone="${m.tone}">${trace(p, project(m.end), m.extend)}</g>`);
-      const old = selected && m.previous ? dot(project(m.previous.pos), 5, 'pl-old') : '';
+      let old = '';
+      if (selected && history.length) {
+        let next = p;
+        let strokes = '';
+        for (const [index, report] of history.entries()) {
+          const prev = report.p;
+          const gap = prev.distanceTo(next);
+          old += dot(prev, 6, 'pl-old');
+          if (state.linkReports) strokes += line(prev, next, 'pl-history-link');
+          if (report.end) {
+            // This short heading indicator is independent of the optional link
+            // between reports. Keep some dashes outside the 6 px history dot.
+            const vector = map.project([report.end.lat, report.end.lon])
+              .subtract(map.project([report.pos.lat, report.pos.lon]));
+            const length = Math.hypot(vector.x, vector.y);
+            if (length > 0) {
+              const to = prev.add(vector.multiplyBy(Math.max(18, Math.min(gap, length)) / length));
+              strokes += line(prev, to, 'pl-previous-line pl-age-' + index);
+            }
+          }
+          next = prev;
+        }
+        parts.unshift(`<g data-tone="${m.tone}">${strokes}</g>`);
+      }
       dots.push(
         `<g data-tone="${m.tone}">${old}${leader}${selected ? dot(p, 14, 'pl-halo') : ''}${dot(p, 9, 'pl-point')}${dot(p, 4, 'pl-center')}</g>`,
       );
+    }
+    if (estimate) {
+      const at = project(estimate.point);
+      const tone = marks.find(m => m.id === state.selected)?.tone || 'guide';
+      const anchor = marks.find(m => m.id === state.selected)?.p;
+      const cross = estimate.kind === 'abeam' ? line(at, project(reference), 'pl-estimate-guide') : '';
+      const along = anchor ? line(anchor, at, 'pl-estimate-guide') : '';
+      parts.push(`<g data-tone="${tone}">${along}${cross}</g>`);
+      dots.push(`<g data-tone="${tone}">${dot(at, 10, 'pl-estimate-ring')}${dot(at, 6, 'pl-estimate-halo')}</g>`);
+      occupied.push({ x: at.x, y: at.y, hw: 12, hh: 12 });
+    }
+    for (const { id, points } of [...state.traces, { points: draftPath }]) {
+      if (!points.length) continue;
+      const vertices = points.map(project);
+      const outline = vertices.map(({ x, y }, i) => (i ? 'L' : 'M') + x + ' ' + y).join('');
+      const nodes = vertices.map(p => dot(p, 4, 'pl-end')).join('');
+      parts.push(`<g class="pl-free-trace"${id ? ` data-trace="${id}"` : ''}>${path(outline, 'pl-ink')}${nodes}</g>`);
+      for (const p of vertices) occupied.push({ x: p.x, y: p.y, hw: 6, hh: 6 });
     }
     const guide = state.measurement;
     if (guide) {
@@ -223,7 +314,20 @@ export function createDrawing(map, stage, base, decl, handlers) {
       const tone = mode === 'orient' ? marks.find((m) => m.id === state.selected).tone : 'guide';
       parts.push(`<g data-tone="${tone}">${draft}</g>`);
     }
-    handlers.reserve(occupied);
+    // Fit minute labels after placing aircraft tags. Short leaders are only
+    // needed when several reports cluster within the same few screen pixels.
+    const minutes = [...marks, ...history.map(report => ({ ...report, tone: selectedMark.tone }))];
+    const keepOut = [...avoid, ...occupied].filter(item => item.hw >= 6);
+    for (const { p, time, tone, estimated } of minutes) {
+      if (p.x < 0 || p.x > w || p.y < 0 || p.y > h) continue;
+      const minute = (estimated ? '≈' : '') + time.slice(3, 5);
+      const label = minutePosition(p, estimated ? 14 : 10, w, h, keepOut);
+      occupied.push(label);
+      keepOut.push(label);
+      const stem = Math.hypot(p.x - label.x, p.y - label.y) > 32 ? line(p, label, 'pl-minute-stem') : '';
+      dots.push(`<g data-tone="${tone}">${stem}<text class="pl-minute" x="${label.x}" y="${label.y}">${minute}</text></g>`);
+    }
+    handlers.reserve(occupied, extended);
     svg.innerHTML = parts.join('') + dots.join('');
   }
   return render;

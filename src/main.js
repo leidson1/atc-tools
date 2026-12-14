@@ -3,289 +3,131 @@ import './styles/panel.css';
 import './styles/map.css';
 import './styles/components.css';
 import './styles/ops-support.css';
+import './styles/unified-consult.css';
 
-import { calculateRdl, getAerodromeInfo } from './api.js';
-import { clearTrajectory, initMap, setAerodrome, showRdlOnMap } from './map.js';
+import { getAerodromeInfo } from './api.js';
+import { attachConsultationMap } from './map.js';
 import { declinationForBase, formatDeclination } from './lib/magnetic.js';
-import { drawCompassRose } from './compass-rose.js';
-import { initAirspaceLayers, toggleLayer } from './airspace-layers.js';
 import { getFirForPoint, getFirInfo } from './fir-data.js';
-import { displayResult, clearHistory, initCopyButton, showToast } from './results-panel.js';
-import { initSettings, getDefaultAerodrome } from './settings.js';
+import { clearHistory, initCopyButton, initHistory, setHistoryBase, showToast } from './results-panel.js';
+import { initSettings } from './settings.js';
 import { showWelcomeIfNeeded } from './welcome.js';
-import { initDrawer } from './drawer.js';
 import { initVersionIndicator } from './version-indicator.js';
-import { initTrajectory, runOperation, setOperationBase, setOperationToRadialMode } from './trajectory.js';
-import { initAerodromeLayer, toggleAerodromeLayer } from './aerodrome-layer.js';
-import { initLiveTraffic, toggleLiveTraffic } from './live-traffic.js';
+import {
+  clearOperationResults, consultMapPoint, initTrajectory, restoreConsultation, runOperation, setOperationBase,
+} from './trajectory.js';
 import { initOpsSupport } from './ops-support.js';
+import { openPlot } from './plot/plot.js';
 
-// App state
+let workspace = null;
 let baseAerodrome = null;
-let map = null;
+let latestBaseRequest = 0;
 
 async function init() {
   initVersionIndicator();
-  // Show welcome screen on first run - waits for user to select base AD
-  const selectedBase = await showWelcomeIfNeeded();
 
-  // Initialize map
-  map = initMap('map', onMapClick, selectedBase);
-
-  // Initialize airspace layers
-  initAirspaceLayers(map);
-  initAerodromeLayer(map);
-  initLiveTraffic(map);
-
-  // Initialize operations support module (checklists)
   initOpsSupport();
-
-  // Initialize settings
   initSettings(onSettingsSave);
-
-  // Initialize copy button
   initCopyButton();
-
-  // Initialize mobile drawer
-  initDrawer();
-
-  // Initialize trajectory / TMA crossing tool
   initTrajectory();
-
-  // Initialize tabs and theme toggle
-  initTabs();
-  initTheme();
-
-  // Clear history button
   document.getElementById('btn-clear-history').addEventListener('click', clearHistory);
+  initHistory(restoreConsultation);
 
-  // Layer toggle switches (Camadas tab)
-  setupLayerToggle('btn-toggle-fir', 'fir');
-  setupLayerToggle('btn-toggle-tma', 'tma');
-  setupLayerToggle('btn-toggle-ctr', 'ctr');
-
-  // A terminal começa visível. As outras camadas ficam disponíveis no cabeçalho.
-  document.getElementById('btn-toggle-tma')?.click();
-
-  // Aerodrome layer toggle (canvas)
-  const adBtn = document.getElementById('btn-toggle-ad');
-  adBtn?.addEventListener('click', () => {
-    adBtn.classList.toggle('active', toggleAerodromeLayer());
+  document.addEventListener('keydown', (event) => {
+    if (!event.ctrlKey || event.key !== 'Enter' || !workspace) return;
+    if (document.querySelector('dialog[open], .ops-fullscreen, .modal:not(.hidden)')) return;
+    if (document.querySelector('.pl-unified')?.dataset.pane === 'consult') runOperation();
   });
 
-  // Live traffic layer toggle (OpenSky Network)
-  const trfBtn = document.getElementById('btn-toggle-trf');
-  trfBtn?.addEventListener('click', () => {
-    trfBtn.classList.toggle('active', toggleLiveTraffic());
-  });
-
-  // Aircraft "use as target" → reaproveita o handler de clique no mapa
-  window.__onTargetClick = (lat, lon) => onMapClick(lat, lon);
-
-  // History click handler
-  window.__onHistoryClick = (result) => {
-    activateTab('operacao');
-    setOperationToRadialMode();
-    clearTrajectory();
-    document.getElementById('traj-result')?.classList.add('hidden');
-    displayResult(result, { saveHistory: false });
-    showRdlOnMap(result);
-    updateDisplayedRdlMeta(result);
-  };
-
-  // Keyboard shortcut: Ctrl+Enter to calculate
-  document.addEventListener('keydown', (e) => {
-    if (e.ctrlKey && e.key === 'Enter' && !document.querySelector('dialog[open], .ops-fullscreen, .modal:not(.hidden)')) {
-      runOperation();
-    }
-  });
-
-  // Load base aerodrome
-  await loadBaseAerodrome();
-
-  const plotButton = document.getElementById('btn-open-plot');
-  plotButton.addEventListener('click', async () => {
-    if (!baseAerodrome) return showToast('Escolha um aeródromo de referência.');
-    plotButton.disabled = true;
-    try {
-      const { openPlot } = await import('./plot/plot.js');
-      openPlot(baseAerodrome, { onClose: () => plotButton.focus() });
-    } catch (error) {
-      console.error('Plotagem manual', error);
-      showToast('Não foi possível abrir a plotagem. Recarregue a página e tente novamente.', 'error');
-    } finally {
-      plotButton.disabled = false;
-    }
-  });
-
-  // O link direto respeita a base escolhida e nunca preenche o exercício.
   const entry = new URLSearchParams(location.search).get('modulo');
-  if (entry === 'plotagem') plotButton.click();
-  else if (entry === 'apoio') document.getElementById('btn-open-apoio').click();
-  else document.getElementById('traj-to')?.focus();
+  const selectedBase = await showWelcomeIfNeeded();
+  try {
+    const info = await initialBase(selectedBase);
+    mountWorkspace(info, entry === 'plotagem' ? 'aircraft' : 'consult');
+  } catch (error) {
+    showStartupActions(error);
+  }
+  if (entry === 'apoio') document.getElementById('btn-open-apoio').click();
 }
 
-async function loadBaseAerodrome() {
+async function initialBase(icao) {
   try {
-    const defaultIcao = await getDefaultAerodrome();
-    const info = await getAerodromeInfo(defaultIcao);
-    setBaseAerodrome(info);
-  } catch (err) {
-    try {
-      const info = await getAerodromeInfo('SBPJ');
-      setBaseAerodrome(info);
-    } catch {
-      showToast('Configure o Aeródromo Base nas configurações', 'info');
-    }
+    return await getAerodromeInfo(icao);
+  } catch (error) {
+    if (icao === 'SBPJ') throw error;
+    const fallback = await getAerodromeInfo('SBPJ');
+    showToast('Aeródromo escolhido indisponível. SBPJ é a referência desta sessão.', 'warning');
+    return fallback;
   }
 }
 
-function setBaseAerodrome(info) {
+function mountWorkspace(info, initialPane) {
+  const consultation = document.getElementById('consultation-panel');
+  const settings = document.getElementById('btn-settings');
+  const support = document.getElementById('btn-open-apoio');
+  const startup = document.getElementById('startup-actions');
+  const staging = document.getElementById('consultation-staging');
+
+  clearOperationResults();
+  attachConsultationMap(null);
+  if (workspace) {
+    staging.append(consultation);
+    startup.append(support, settings);
+    workspace.destroy();
+    workspace = null;
+  }
+
+  workspace = openPlot(info, {
+    initialPane,
+    onConsult: consultMapPoint,
+    onClear: clearOperationResults,
+  });
+  const shell = document.querySelector('.pl-unified');
+  shell.querySelector('.pl-lookup').append(consultation);
+  shell.querySelector('.pl-actions').append(support, settings);
+  shell.querySelector('.pl-version').textContent = document.getElementById('settings-version').textContent;
+
+  startup.hidden = true;
+  attachConsultationMap(workspace.map);
+  setOperationBase(info);
+  setHistoryBase(info.icao_code);
+  updateBaseDetails(info);
   baseAerodrome = info;
+}
 
-  // Determine FIR
-  const baseFir = getFirForPoint(info.arp_lat, info.arp_lon);
-  const firInfo = getFirInfo(baseFir);
-
-  // Update header
-  document.getElementById('header-base-icao').textContent = info.icao_code;
-
-  // Update base info card
+function updateBaseDetails(info) {
+  const fir = getFirForPoint(info.arp_lat, info.arp_lon);
+  const firInfo = getFirInfo(fir);
   document.getElementById('base-name').textContent = info.name;
-  document.getElementById('base-icao').textContent = info.icao_code;
   document.getElementById('base-city').textContent = `${info.city}/${info.state}`;
   document.getElementById('base-arp').textContent = `${info.arp_lat.toFixed(4)}, ${info.arp_lon.toFixed(4)}`;
   document.getElementById('base-elev').textContent = info.elevation_ft == null ? '—' : `${info.elevation_ft} ft`;
-  document.getElementById('base-fir').textContent = `${baseFir} (${firInfo.label})`;
-  document.getElementById('base-fir').style.color = firInfo.color;
-
-  const decl = declinationForBase(info);
-  document.getElementById('base-var').textContent = formatDeclination(decl, info.magnetic_variation == null);
-
-  // Update RDL label
-  const rdlBaseLabel = document.getElementById('rdl-base-icao');
-  if (rdlBaseLabel) rdlBaseLabel.textContent = info.icao_code;
-  setOperationBase(info);
-
-  // Update map
-  setAerodrome(info.arp_lat, info.arp_lon, info.name, info.icao_code, decl, info.magnetic_variation == null);
-
-  // Draw compass rose
-  drawCompassRose(map, info.arp_lat, info.arp_lon, decl);
-
-  updateStatus(`FIR ${baseFir}`);
+  document.getElementById('base-fir').textContent = `${fir} (${firInfo.label})`;
+  document.getElementById('base-var').textContent = formatDeclination(
+    declinationForBase(info), info.magnetic_variation == null,
+  );
 }
 
-async function onMapClick(lat, lon) {
-  if (!baseAerodrome) {
-    showToast('Aeródromo base não carregado', 'warning');
-    return;
-  }
-
-  try {
-    const result = await calculateRdl(baseAerodrome.icao_code, lat, lon);
-    result.target_name = `Ponto no mapa`;
-    result.target_icao = 'MAP';
-
-    const targetFir = getFirForPoint(lat, lon);
-    const firInfo = getFirInfo(targetFir);
-    result.target_fir = targetFir;
-    result.target_fir_label = firInfo.label;
-
-    activateTab('operacao');
-    setOperationToRadialMode();
-    clearTrajectory();
-    document.getElementById('traj-result')?.classList.add('hidden');
-    displayResult(result);
-    showRdlOnMap(result);
-    updateDisplayedRdlMeta(result);
-  } catch (err) {
-    showToast(`Erro no cálculo: ${err}`, 'error');
-  }
-}
-
-function updateDisplayedRdlMeta(result) {
-  const nameEl = document.getElementById('rdl-target-name');
-  if (nameEl) {
-    if (result.target_icao === 'MAP') {
-      nameEl.textContent = `Ponto: ${result.point_lat.toFixed(4)}, ${result.point_lon.toFixed(4)}`;
-    } else {
-      const typeLabel = result.target_type && result.target_type !== 'AD' ? `[${result.target_type}] ` : '';
-      const targetId = result.target_icao || '?';
-      const targetName = result.target_name || '';
-      const info = result.target_info ? ` (${result.target_info})` : '';
-      nameEl.textContent = `${typeLabel}${targetId}${targetName ? ' - ' + targetName : ''}${info}`;
-    }
-  }
-
-  const targetFir = result.target_fir || getFirForPoint(result.point_lat, result.point_lon);
-  const firInfo = getFirInfo(targetFir);
-  result.target_fir = targetFir;
-  result.target_fir_label = firInfo.label;
-
-  const firEl = document.getElementById('rdl-fir');
-  if (firEl) {
-    firEl.textContent = `${targetFir} (${firInfo.label})`;
-    firEl.style.color = firInfo.color;
-  }
+function showStartupActions(error) {
+  console.error('Mapa de consulta', error);
+  document.getElementById('startup-actions').hidden = false;
+  showToast('Não foi possível abrir o mapa. Confira o aeródromo nas configurações.', 'error');
 }
 
 async function onSettingsSave(config) {
-  if (config.defaultAerodrome) {
-    try {
-      const info = await getAerodromeInfo(config.defaultAerodrome);
-      setBaseAerodrome(info);
-      showToast(`Base atualizada: ${info.icao_code}`, 'success');
-    } catch (err) {
-      showToast(`Erro ao carregar ${config.defaultAerodrome}: ${err}`, 'error');
-    }
+  const request = ++latestBaseRequest;
+  try {
+    const info = await getAerodromeInfo(config.defaultAerodrome);
+    if (request !== latestBaseRequest) return;
+    if (workspace && info.icao_code === baseAerodrome?.icao_code) return;
+    const pane = document.querySelector('.pl-unified')?.dataset.pane === 'aircraft' ? 'aircraft' : 'consult';
+    mountWorkspace(info, pane);
+    showToast(`Base atualizada: ${info.icao_code}`, 'success');
+  } catch (error) {
+    if (request !== latestBaseRequest) return;
+    if (!workspace) showStartupActions(error);
+    else showToast(`Erro ao carregar ${config.defaultAerodrome}: ${error.message || error}`, 'error');
   }
 }
 
-function setupLayerToggle(rowId, layerType) {
-  const row = document.getElementById(rowId);
-  if (!row) return;
-  row.addEventListener('click', () => {
-    const visible = toggleLayer(layerType);
-    row.classList.toggle('active', visible);
-  });
-}
-
-const SVG_MOON = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1111.2 3 7 7 0 0021 12.8z"/></svg>';
-const SVG_SUN = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
-
-function applyTheme(theme) {
-  document.documentElement.setAttribute('data-theme', theme);
-  const btn = document.getElementById('btn-theme');
-  if (btn) btn.innerHTML = theme === 'dark' ? SVG_MOON : SVG_SUN;
-}
-
-function initTheme() {
-  applyTheme(localStorage.getItem('atc-theme') || 'light');
-  document.getElementById('btn-theme')?.addEventListener('click', () => {
-    const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-    localStorage.setItem('atc-theme', next);
-    applyTheme(next);
-  });
-}
-
-export function activateTab(name) {
-  document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.view === name));
-  document.querySelectorAll('.tab-view').forEach((v) => v.classList.toggle('active', v.id === 'view-' + name));
-}
-
-function initTabs() {
-  document.querySelectorAll('.tab').forEach((tab) => {
-    tab.addEventListener('click', () => activateTab(tab.dataset.view));
-  });
-}
-
-function updateStatus(text) {
-  const el = document.getElementById('connection-status');
-  if (!el) return;
-  el.textContent = text;
-  el.classList.add('connected');
-}
-
-// Start app
 document.addEventListener('DOMContentLoaded', init);

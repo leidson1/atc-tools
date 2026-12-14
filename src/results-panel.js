@@ -1,8 +1,10 @@
 import { formatDeclination } from './lib/magnetic.js';
 
 const MAX_HISTORY = 50;
-let history = [];
+const histories = new Map();
+let currentHistoryBase = null;
 let currentResult = null;
+let selectHistoryResult = null;
 
 export function displayResult(result, options = {}) {
   const { saveHistory = true } = options;
@@ -11,7 +13,8 @@ export function displayResult(result, options = {}) {
   const resultSection = document.getElementById('rdl-result');
   resultSection.classList.remove('hidden');
 
-  document.getElementById('rdl-value').textContent = result.formatted;
+  document.getElementById('rdl-base-icao').textContent = result.aerodrome_icao;
+  document.getElementById('rdl-value').textContent = (result.estimated ? '≈ ' : '') + result.formatted;
   document.getElementById('rdl-mag').textContent = `${result.radial_magnetic.toFixed(1)}°`;
   document.getElementById('rdl-true').textContent = `${result.radial_true.toFixed(1)}°`;
   document.getElementById('rdl-dist').textContent = `${result.distance_nm.toFixed(1)} NM`;
@@ -21,6 +24,9 @@ export function displayResult(result, options = {}) {
 }
 
 function addToHistory(result) {
+  const base = result.aerodrome_icao;
+  const history = histories.get(base) || [];
+  histories.set(base, history);
   history.unshift(result);
   if (history.length > MAX_HISTORY) {
     history.pop();
@@ -30,64 +36,72 @@ function addToHistory(result) {
 
 function renderHistory() {
   const container = document.getElementById('history-list');
+  const history = getHistory();
 
   if (history.length === 0) {
-    container.innerHTML = '<div class="history-empty">Nenhum cálculo realizado</div>';
+    container.innerHTML = '<div class="history-empty">As radiais calculadas aparecem aqui.</div>';
     return;
   }
 
-  container.innerHTML = history
-    .map(
-      (r, i) =>
-        `<div class="history-item" data-index="${i}">
-          <span class="history-rdl">${r.target_icao || '?'} ${r.formatted}</span>
-          <span class="history-meta">${formatTimestamp(r.timestamp)}</span>
-        </div>`
-    )
-    .join('');
+  container.replaceChildren(...history.map((result) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'history-item';
 
-  // Click to re-display
-  container.querySelectorAll('.history-item').forEach((item) => {
-    item.addEventListener('click', () => {
-      const idx = parseInt(item.dataset.index);
-      const result = history[idx];
-      if (result && window.__onHistoryClick) {
-        window.__onHistoryClick(result);
-      }
-    });
-  });
+    const label = document.createElement('span');
+    label.className = 'history-rdl';
+    const target = result.target_icao === 'MAP' ? result.target_name : result.target_icao || '?';
+    label.textContent = `${target} · ${result.formatted}`;
+
+    const time = document.createElement('span');
+    time.className = 'history-meta';
+    time.textContent = `${result.aerodrome_icao} · ${formatTimestamp(result.timestamp)}`;
+
+    button.append(label, time);
+    button.addEventListener('click', () => selectHistoryResult?.(result));
+    return button;
+  }));
 }
 
 function formatTimestamp(ts) {
-  // Simple timestamp formatting
-  const secs = parseInt(ts);
-  if (isNaN(secs)) return '--:--';
-  const date = new Date(secs * 1000);
-  return `${date.getHours().toString().padStart(2, '0')}:${date.getMinutes().toString().padStart(2, '0')}`;
+  const date = new Date(Number.parseInt(ts, 10) * 1000);
+  if (Number.isNaN(date.getTime())) return '--:--';
+  return `${date.toISOString().slice(11, 16)}Z`;
 }
 
 export function clearHistory() {
-  history = [];
+  histories.delete(currentHistoryBase);
   renderHistory();
 }
 
 export function getHistory() {
-  return history;
+  return histories.get(currentHistoryBase) || [];
+}
+
+export function setHistoryBase(icao) {
+  currentHistoryBase = icao;
+  renderHistory();
+}
+
+export function initHistory(onSelect) {
+  selectHistoryResult = onSelect;
+  renderHistory();
 }
 
 export function initCopyButton() {
   const btn = document.getElementById('btn-copy-rdl');
-  btn.addEventListener('click', () => {
-    const value = document.getElementById('rdl-value').textContent;
-    const target = currentResult?.target_icao || '';
-    const base = currentResult?.aerodrome_icao || '';
-    const text = `${target} RDL ${base} ${value}`;
+  btn.addEventListener('click', async () => {
+    if (!currentResult) return;
+    const { target_icao: code, target_type: type, target_name: name, aerodrome_icao: base, formatted } = currentResult;
+    const target = type === 'AIRCRAFT' ? name : code;
+    const text = `${target} RDL ${base} ${formatted}`;
 
-    navigator.clipboard.writeText(text).then(() => {
+    try {
+      await navigator.clipboard.writeText(text);
       showToast('Copiado: ' + text, 'success');
-    }).catch(() => {
+    } catch {
       showToast('Erro ao copiar', 'error');
-    });
+    }
   });
 }
 

@@ -56,6 +56,7 @@ let mapRef = null;
 export function initAirspaceLayers(map) {
   mapRef = map;
   map.on('moveend zoomend resize',labelTerminals);
+  map.on('rdllabelmove', labelTerminals);
   map.on('movestart',()=>mapRef.getContainer().querySelectorAll('.rdl-terminal').forEach(el=>el.remove()));
 }
 
@@ -119,11 +120,24 @@ function createLayer(type) {
   }
 }
 
+let showTerminalNames = true;
+export function setTerminalNames(show) {
+  showTerminalNames = show;
+  labelTerminals();
+}
+
 function labelTerminals(){
   const container=mapRef.getContainer();
   container.querySelectorAll('.rdl-terminal').forEach(el=>el.remove());
-  if(!layers.tma.visible)return;
-  for(const {name,x,y} of terminalLabels(mapRef)){
+  if (!layers.tma.visible || !showTerminalNames) return;
+  const { left, top } = container.getBoundingClientRect();
+  const avoid = [...document.querySelectorAll('#panel, .rdl-map-label-tag, #map .leaflet-control, #map .leaflet-popup, #map .leaflet-tooltip')]
+    .filter(el => el.offsetWidth)
+    .map(el => el.getBoundingClientRect());
+  const blocked = (x, y, w, h) => avoid.some(r =>
+    r.left < left + x + w/2 && r.right > left + x - w/2 &&
+    r.top < top + y + h/2 && r.bottom > top + y - h/2);
+  for (const {name,x,y} of terminalLabels(mapRef, blocked)){
     const badge=L.DomUtil.create('span','rdl-terminal',container);
     badge.style.left=x+'px';badge.style.top=y+'px';badge.textContent=name;
   }

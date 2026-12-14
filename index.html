@@ -3,39 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ATC Tools — Radiais & TMA</title>
+  <title>ATC Tools — Radiais e Plotagem</title>
   <script>try{document.documentElement.setAttribute('data-theme',localStorage.getItem('atc-theme')||'light')}catch(e){}</script>
 </head>
 <body>
   <div id="app">
-    <!-- Header -->
-    <header id="header">
-      <div class="header-left">
-        <button id="btn-toggle-panel" class="btn-icon btn-hamburger" title="Menu" aria-label="Abrir painel">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
-          </svg>
-        </button>
-        <div class="brand">
-          <span class="brand-dot"></span>
-          <h1>ATC Tools</h1>
-        </div>
-        <span class="base-tag">BASE <strong id="header-base-icao">SBPJ</strong></span>
-      </div>
-      <div class="header-right">
-        <div class="layer-toggles">
-          <button id="btn-toggle-fir" class="btn-layer" title="Limites das FIRs">FIR</button>
-          <button id="btn-toggle-tma" class="btn-layer" title="TMAs - Áreas Terminais">TMA</button>
-          <button id="btn-toggle-ctr" class="btn-layer" title="CTRs - Zonas de Controle">CTR</button>
-          <button id="btn-toggle-ad" class="btn-layer" title="Aeródromos e helipontos cadastrados">AD/HP</button>
-        </div>
-        <button id="btn-open-plot" class="btn-plot" aria-label="Plotagem manual" title="Plotagem manual para estudo">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-            <circle cx="5" cy="18" r="3"/><circle cx="19" cy="5" r="3"/><path d="M7.2 16 16.8 7M3 5h6m-3-3v6"/>
-          </svg>
-          <span>Plotagem</span>
-        </button>
-        <button id="btn-open-apoio" class="btn-apoio" aria-label="Apoio operacional" title="Abrir Apoio Operacional (checklists das fichas oficiais)">
+    <div id="startup-actions" hidden>
+      <p id="startup-status" role="status">Escolha o aeródromo nas configurações.</p>
+        <button id="btn-open-apoio" class="pl-header-action pl-support-action" aria-label="Apoio operacional" title="Abrir Apoio Operacional (checklists das fichas oficiais)">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
             <rect x="9" y="3" width="6" height="4" rx="1"/>
@@ -43,61 +18,21 @@
           </svg>
           <span>Apoio</span>
         </button>
-        <button id="btn-theme" class="btn-icon" title="Alternar tema" aria-label="Alternar tema">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-        </button>
-        <button id="btn-settings" class="btn-icon" title="Configurações">
+        <button id="btn-settings" class="pl-header-action" title="Configurações" aria-label="Configurações">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
           </svg>
         </button>
-      </div>
-    </header>
+    </div>
 
-    <!-- Main Content -->
-    <main id="main">
-      <!-- Left Panel -->
-      <aside id="panel">
-        <button id="btn-close-panel" class="btn-icon btn-close-drawer" title="Fechar" aria-label="Fechar painel">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-          </svg>
-        </button>
-
-        <!-- Tabs -->
-        <div class="tabs" role="tablist">
-          <button class="tab active" data-view="operacao">Operação</button>
-          <button class="tab" data-view="historico">Histórico</button>
-        </div>
-
-        <!-- VIEW: OPERACAO -->
-        <div class="tab-view active" id="view-operacao">
-          <div class="base-chip">
-            <div class="base-chip-head">
-              <span class="base-chip-icao" id="base-icao">--</span>
-              <div class="base-chip-titles">
-                <span class="base-chip-name" id="base-name">Carregando...</span>
-                <span class="base-chip-sub" id="base-city">--</span>
-              </div>
-            </div>
-            <div class="base-chip-meta">
-              <span class="meta-fir"><i>FIR</i><b id="base-fir">--</b></span>
-              <span><i>Var</i><b id="base-var">--</b></span>
-              <span><i>Elev</i><b id="base-elev">--</b></span>
-              <span class="meta-arp"><i>ARP</i><b id="base-arp">--</b></span>
-            </div>
-          </div>
-
-          <div class="operation-strip">
-            <span id="operation-mode-pill" class="operation-mode-pill">RDL</span>
-            <span id="operation-mode-text" class="operation-mode-text">Origem na base: cálculo radial</span>
-          </div>
-
+    <div id="consultation-staging" hidden>
+      <section id="consultation-panel" aria-label="Consulta de radiais e rotas">
+        <div id="view-operacao">
           <div class="route-stack">
             <label class="route-field-label" for="traj-from">Origem</label>
             <div class="field route-field">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="10" r="3"/><path d="M12 21s-7-5.6-7-11a7 7 0 1114 0c0 5.4-7 11-7 11z"/></svg>
-              <input type="text" id="traj-from" placeholder="Origem: AD, fixo ou coord" maxlength="40" autocomplete="off" />
+              <input type="text" id="traj-from" placeholder="AD, fixo ou coordenada" maxlength="40" autocomplete="off" />
               <button type="button" id="btn-origin-base" class="field-icon-btn" title="Voltar origem para a base" aria-label="Voltar origem para a base">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/></svg>
               </button>
@@ -109,20 +44,20 @@
             <label class="route-field-label" for="traj-to">Destino</label>
             <div class="field route-field">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="10" r="3"/><path d="M12 21s-7-5.6-7-11a7 7 0 1114 0c0 5.4-7 11-7 11z"/></svg>
-              <input type="text" id="traj-to" placeholder="Destino: AD, fixo ou coord" maxlength="40" autocomplete="off" />
+              <input type="text" id="traj-to" placeholder="AD, fixo ou coordenada" maxlength="40" autocomplete="off" />
             </div>
           </div>
 
           <div class="rota-actions">
-            <button id="btn-trajectory" class="btn-primary btn-full">CALCULAR</button>
-            <button id="btn-trajectory-clear" class="chip-btn" title="Limpar">limpar</button>
+            <button id="btn-trajectory" class="pl-primary pl-consult-submit">Calcular</button>
+            <button id="btn-trajectory-clear" class="pl-consult-secondary" title="Limpar consulta">Limpar</button>
           </div>
-          <div class="hint">Base como origem gera RDL/DME. Outra origem gera rota com FIR/TMA.</div>
+          <p id="operation-mode-text" class="pl-consult-hint">Use um destino ou marque um ponto no mapa.</p>
 
-          <div id="rdl-result" class="result-card hidden">
+          <div id="rdl-result" class="result-card hidden" role="status" tabindex="-1">
             <div class="result-head">
               <span id="rdl-target-name" class="result-title">--</span>
-              <button id="btn-copy-rdl" class="chip-btn" title="Copiar">copiar</button>
+              <button id="btn-copy-rdl" class="pl-consult-secondary" title="Copiar radial">Copiar</button>
             </div>
             <div class="big-readout">
               <small>RDL / DME · <span id="rdl-base-icao">SBPJ</span></small>
@@ -162,29 +97,29 @@
           <div id="traj-result" class="hidden"></div>
         </div>
 
-        <!-- VIEW: HISTÓRICO -->
-        <div class="tab-view" id="view-historico">
-          <div class="view-head">
-            <span class="view-head-title">Histórico de consultas</span>
-            <button id="btn-clear-history" class="chip-btn">limpar</button>
-          </div>
+        <details class="pl-consult-details" id="view-historico">
+          <summary>Histórico de consultas</summary>
           <div id="history-list" class="history-list">
             <div class="history-empty">Nenhuma consulta realizada</div>
           </div>
-        </div>
-      </aside>
+          <button id="btn-clear-history" class="pl-consult-secondary">Limpar histórico</button>
+        </details>
 
-      <!-- Map Area -->
-      <div id="map-container">
-        <div id="map"></div>
-        <div id="map-coords" class="map-overlay">
-          <span id="cursor-coords">--</span>
-        </div>
-      </div>
-    </main>
-
-    <!-- Drawer backdrop (mobile only) -->
-    <div id="panel-backdrop" class="panel-backdrop hidden"></div>
+        <details class="pl-consult-details">
+          <summary>Dados do aeródromo</summary>
+          <div class="pl-consult-base">
+            <strong id="base-name"></strong>
+            <span id="base-city"></span>
+            <dl>
+              <div><dt>FIR</dt><dd id="base-fir"></dd></div>
+              <div><dt>Declinação</dt><dd id="base-var"></dd></div>
+              <div><dt>Elevação</dt><dd id="base-elev"></dd></div>
+              <div><dt>ARP</dt><dd id="base-arp"></dd></div>
+            </dl>
+          </div>
+        </details>
+      </section>
+    </div>
 
     <!-- Settings Modal -->
     <div id="settings-modal" class="modal hidden">
@@ -233,7 +168,7 @@
           </svg>
         </div>
         <h1 class="welcome-title">ATC Tools</h1>
-        <p class="welcome-subtitle">Radiais & Trajetórias</p>
+        <p class="welcome-subtitle">Radiais e plotagem</p>
         <p class="welcome-desc">
           Cálculo de RDL/DME, plotagem de coordenadas e cruzamento de TMA para Controle de Tráfego Aéreo.
         </p>
@@ -253,7 +188,7 @@
     </div>
 
     <!-- Toast Container -->
-    <div id="toast-container"></div>
+    <div id="toast-container" role="status" aria-live="polite"></div>
   </div>
 
   <script type="module" src="/src/main.js"></script>

@@ -107,7 +107,8 @@ export function createPlotBase(map, base, decl, { geographyOnly = false } = {}) 
     fir: false,
     light: true,
     cities: true,
-    rings: false,
+    rings: true,
+    terminalName: true,
     tiles: false,
   };
   const canvas = document.createElement('canvas');
@@ -116,13 +117,26 @@ export function createPlotBase(map, base, decl, { geographyOnly = false } = {}) 
     inset: '0',
     width: '100%',
     height: '100%',
-    zIndex: geographyOnly ? '0' : '200',
+    zIndex: geographyOnly ? '0' : '250',
     pointerEvents: 'none',
   });
   canvas.setAttribute('aria-hidden', 'true');
-  map.getContainer().appendChild(canvas);
+  // Between tiles (200) and Leaflet's routes, markers and radial labels.
+  // The drawing below uses container pixels even as the map pane is panned.
+  const parent = geographyOnly ? map.getContainer() : map.getPane('mapPane');
+  parent.appendChild(canvas);
   const ctx = canvas.getContext('2d');
-  let obstacles = [];
+  let obstacles = [], continuations = [];
+  // Check the entire dashed extension against the TMA label, including the part
+  // before the position. The perpendicular distance uses the projected label size.
+  function crossesTrack(x, y, w, h) {
+    return continuations.some(([ax, ay, bx, by]) => {
+      const dx = bx - ax, dy = by - ay;
+      if (!dx && !dy) return false;
+      return Math.abs(dx * (y - ay) - dy * (x - ax)) <=
+        Math.abs(dy) * (w / 2 + 4) + Math.abs(dx) * (h / 2 + 4);
+    });
+  }
   let frame = null,
     destroyed = false,
     visiblePoints = [];
@@ -140,6 +154,12 @@ export function createPlotBase(map, base, decl, { geographyOnly = false } = {}) 
       W = size.x,
       H = size.y;
     if (!W || !H) return;
+    if (!geographyOnly) {
+      const offset = map.containerPointToLayerPoint([0, 0]);
+      canvas.style.transform = `translate(${offset.x}px, ${offset.y}px)`;
+      canvas.style.width = W + 'px';
+      canvas.style.height = H + 'px';
+    }
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
@@ -322,18 +342,14 @@ export function createPlotBase(map, base, decl, { geographyOnly = false } = {}) 
     keep(o.x, o.y, 30, 30);
     keep(labelX, o.y, labelWidth, 35);
     paintCities();
-    if (options.tma) {
-      for (const { name, x, y, width } of terminalLabels(map, blocked)) {
-        ctx.beginPath();
-        ctx.roundRect(x - width / 2, y - 13, width, 26, 5);
-        ctx.fillStyle = options.light ? c.tma : '#49377b';
-        ctx.fill();
-        ctx.strokeStyle = options.light ? '#fff' : c.tma;
-        ctx.lineWidth = 1.25;
-        ctx.stroke();
-        ctx.fillStyle = '#fff';
-        ctx.font = '700 14px "Segoe UI", sans-serif';
-        ctx.fillText(name, x, y);
+    let labels = [];
+    if (options.tma && options.terminalName) {
+      // Reserve the north arrow and its letter before laying out the TMA name.
+      const north = polar(0, R + 5);
+      const labelBlocked = (x, y, w, h) => blocked(x, y, w, h) || crossesTrack(x, y, w, h) ||
+        (options.rose && Math.abs(x - north.x) < w / 2 + 18 && Math.abs(y - north.y) < h / 2 + 26);
+      labels = terminalLabels(map, labelBlocked);
+      for (const { x, y, width } of labels) {
         keep(x, y, width, 28);
       }
     }
@@ -460,6 +476,19 @@ export function createPlotBase(map, base, decl, { geographyOnly = false } = {}) 
         break;
       }
     }
+    // Paint text after rings and tick marks so that they cannot cross the label.
+    for (const { name, x, y, width } of labels) {
+      ctx.beginPath();
+      ctx.roundRect(x - width / 2, y - 11, width, 22, 5);
+      ctx.fillStyle = options.light ? '#f9f8ffef' : '#241e3aef';
+      ctx.fill();
+      ctx.strokeStyle = options.light ? '#ada0d6' : '#8873be';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = options.light ? '#5a3786' : '#e0d6ff';
+      ctx.font = '600 14px "Segoe UI", sans-serif';
+      ctx.fillText(name, x, y);
+    }
     circle(o.x, o.y, 13, c.ink, 1.4, c.back);
     circle(o.x, o.y, 6, c.ink, 1, c.ink);
   }
@@ -468,13 +497,16 @@ export function createPlotBase(map, base, decl, { geographyOnly = false } = {}) 
   map.on('move zoom resize viewreset', schedule);
   schedule();
   return {
-    reserve(rects) {
+    reserve(rects, tracks = []) {
       // Keep aerodrome and fix names clear of manually placed symbols and labels.
       if (
+        tracks.length === continuations.length &&
+        tracks.every((t, i) => t.every((v, j) => v === continuations[i][j])) &&
         rects.length === obstacles.length &&
         rects.every((r, i) => ['x', 'y', 'hw', 'hh'].every((k) => r[k] === obstacles[i][k]))
       )
         return;
+      continuations = tracks;
       obstacles = rects.map(({ x, y, hw, hh }) => ({ x, y, hw, hh, w: hw * 2, h: hh * 2 }));
       schedule();
     },

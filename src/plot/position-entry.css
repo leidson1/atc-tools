@@ -1,0 +1,145 @@
+.pl-side:has(.pl-entry:not([hidden])) :is(.pl-create,.pl-session,.pl-detail,.pl-empty) { display: none; }
+.pl-entry {
+  display: grid;
+  gap: 12px;
+  margin: 18px 0;
+  padding: 16px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.pl-entry p { margin: 0; color: var(--muted); font-size: 15px; }
+.pe-header,.pe-current,.pe-submit { display: flex; gap: 8px; align-items: center; }
+.plot-shell .pe-fold { display: none; }
+.pe-header h3 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.35px; }
+.pe-header kbd { color: var(--muted); }
+.pe-current {
+  font: 600 16px var(--mono);
+  color: var(--accent);
+  justify-content: space-between;
+  border-left: 3px solid currentColor;
+  padding-left: 9px;
+}
+.pe-current b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pe-current span { white-space: nowrap; }
+.pe-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr 1fr;
+  gap: 8px;
+}
+.pe-grid label:last-child { white-space: nowrap; }
+.pl-entry .pe-grid label:last-child { font-size: 14px; }
+.pe-grid.pe-heading { grid-template-columns: minmax(100px, 45%); }
+.pl-entry .pe-grid label,.pl-entry .pe-name,.pl-entry .pl-speed-field label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: text;
+  margin: 0;
+}
+.pe-number { position: relative; display: flex; align-items: center; min-width: 0; }
+.pe-number span {
+  position: absolute;
+  right: 7px;
+  pointer-events: none;
+  color: var(--muted);
+  font: 600 13px 'Segoe UI', sans-serif;
+}
+.plot-shell .pl-entry input {
+  background: var(--raised);
+  width: 100%;
+  height: 46px;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  font: 600 20px var(--mono);
+  color: var(--ink);
+  line-height: normal;
+  padding: 0 9px;
+  min-width: 0;
+  text-transform: uppercase;
+}
+.pl-entry .pe-project { min-height: 32px; gap: 8px; color: var(--ink); }
+.plot-shell .pl-entry .pe-project input { width: 18px; height: 18px; margin: 0; padding: 0; }
+.pl-entry .pe-estimate { color: var(--sky); margin-top: -6px; }
+.pl-entry .pe-estimate:empty { display: none; }
+.pl-entry .pe-estimate:not(:empty) ~ [role=alert]:not(:empty) { margin-top: 0; }
+.pl-entry:has([role=alert]:not(:empty)) .pe-estimate { display: none; }
+.pl-entry .pe-number input { padding: 0 15px 0 8px; }
+.pl-entry .pe-number input[name=nm] { padding-right: 30px; }
+.pl-entry input::placeholder { color: var(--muted); opacity: .74; font-weight: 400; }
+.pl-entry input[aria-invalid] { border-color: #d44a31; }
+.pl-entry .pe-help { margin: -4px 0 0; font-size: 14px; }
+.pl-entry .pe-help b { color: var(--ink); }
+.pl-entry [role=alert] { color: var(--warn); font-size: 14px; font-weight: 600; }
+.pl-entry [role=alert]:empty { display: none; }
+.pl-entry summary { color: var(--sky); font-weight: 600; cursor: pointer; padding: 4px 0; }
+.pl-entry .pl-speed-field { padding-top: 8px; }
+.pl-entry .pl-speed-field p { font-size: 14px; }
+.pl-entry .pl-speed-field .pl-presets { margin-top: 10px; }
+.pe-submit { margin-top: 3px; justify-content: space-between; }
+.pl-entry .pe-submit button { padding: 0 8px; }
+.pl-entry .pe-submit .pl-primary { flex: 1; }
+.pl-entry kbd { font: 600 13px var(--mono); padding: 2px 5px; border: 1px solid currentColor; border-radius: 4px; opacity: .8; }
+.pl-entry .pe-submit kbd { font-size: 16px; padding: 0 3px; }
+.pl-create:has(> :only-child) { grid-template-columns: 1fr; }
+.pl-card .pl-row button[data-act=rename] { max-width: 70%; width: auto; padding: 0; justify-content: flex-start; }
+.pl-card .pl-row [data-act=rename]:hover strong { text-decoration: underline; text-underline-offset: 4px; }
+.pl-previous-line { stroke: var(--accent); stroke-dasharray: 3 5; stroke-width: 1.8; }
+.pl-history-link { stroke: #ffdb59; stroke-width: 1.6; opacity: .8; }
+.pl-light .pl-history-link { stroke: #c59402; }
+.pl-old { fill: var(--ocean); stroke: var(--accent); }
+.pl-minute {
+  fill: var(--accent);
+  font: 700 14px var(--mono);
+  stroke: var(--ocean);
+  stroke-width: 3.5;
+  paint-order: stroke fill;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.pl-minute-stem { stroke: var(--accent); opacity: .6; }
+.pl-card .pl-estimated { font-weight: 600; color: var(--warn); }
+.pl-card .pl-previous { display: flex; align-items: center; gap: 8px; }
+.pl-previous [data-act=link] { min-height: 36px; padding: 0 4px; margin-left: auto; color: var(--sky); font-size: 14px; }
+.pl-previous [data-act=link][aria-pressed=true] { background: var(--raised); color: var(--warn); }
+.pl-previous label { margin: 0; gap: 6px; font-size: 14px; }
+.pl-card .pl-previous input { flex-shrink: 0; }
+@media (max-width: 1100px) {
+  .pl-entry { padding: 12px; }
+  .pl-entry .pe-number input { font-size: 18px; }
+}
+@media (max-width: 760px) {
+  .pl-side:has(.pl-entry:not([hidden])) { display: contents !important; }
+  .pl-side:has(.pl-entry:not([hidden])) > :not(.pl-entry) { display: none !important; }
+  .plot-shell .pl-entry {
+    display: grid;
+    position: absolute;
+    z-index: 6;
+    bottom: 36px;
+    left: 6px;
+    width: min(390px, calc(100% - 12px));
+    max-height: calc(100% - 96px);
+    overflow-y: auto;
+    gap: 7px;
+    margin: 0;
+    padding: 12px;
+    box-shadow: 0 3px 18px #061c3624;
+  }
+  .pl-entry .pe-header h3 { font-size: 17px; }
+  .plot-shell .pe-fold { display: flex; margin-left: auto; padding: 0 6px; color: var(--sky); min-height: 34px; }
+  .plot-shell .pl-entry.pe-folded { padding: 3px 10px; bottom: 40px; max-width: 260px; }
+  .plot-shell .pe-folded > :not(.pe-header) { display: none; }
+  .pl-entry .pe-header kbd, .pl-entry .pe-submit kbd { display: none; }
+  .plot-shell .pl-entry input { height: 40px; }
+  .plot-shell .pl-entry .pe-name { grid-template-columns: auto minmax(0,1fr); column-gap: 12px; }
+  .pl-entry .pe-help { margin-top: 0; }
+  .pl-entry .pe-submit { margin: 0; }
+  .pl-entry .pe-submit button { min-height: 40px; }
+  .pl-entry [data-act=cancel] { flex: 1; }
+  .pl-entry .pe-submit .pl-primary { flex: 1.6; }
+  .plot-shell:has(.pl-entry:not([hidden])) .pl-zoom { top: 12px; transform: none; right: 8px; }
+}

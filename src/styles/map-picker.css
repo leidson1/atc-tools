@@ -1,0 +1,256 @@
+.map-picker {
+  --picker-surface: var(--bg-panel);
+  --picker-hover: var(--bg-hover);
+  --picker-line: var(--border);
+  --picker-ink: var(--text-primary);
+  --picker-accent: var(--accent);
+  --picker-active: var(--accent-light);
+  --picker-on-accent: var(--on-accent);
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+  font: 600 15px/1.2 var(--font-main);
+  color: var(--picker-ink);
+}
+
+.plot-shell .map-picker {
+  --picker-surface: var(--surface);
+  --picker-hover: var(--raised);
+  --picker-line: var(--edge);
+  --picker-ink: var(--ink);
+  --picker-accent: var(--sky);
+  --picker-active: color-mix(in srgb, var(--picker-accent) 16%, var(--picker-surface));
+  --picker-on-accent: var(--page);
+  font: 600 15px/1.2 'Segoe UI', system-ui, sans-serif;
+}
+
+.plot-shell.pl-light .map-picker {
+  --picker-on-accent: var(--surface);
+}
+
+.map-picker .map-picker__trigger,
+.map-picker .map-picker__option {
+  border: 1px solid var(--picker-line);
+  border-radius: var(--radius);
+  cursor: pointer;
+  font: inherit;
+  color: var(--picker-ink);
+  touch-action: manipulation;
+}
+
+.map-picker .map-picker__trigger {
+  display: inline-flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0 10px;
+  background: var(--picker-surface);
+}
+
+.map-picker.leaflet-control[data-open='true'] {
+  /* Leaflet uses 800 for controls and later siblings draw above earlier ones. */
+  z-index: 801;
+}
+
+.map-picker.leaflet-control .map-picker__trigger {
+  box-shadow: var(--shadow);
+}
+
+.map-picker .map-picker__trigger:hover,
+.map-picker .map-picker__trigger[aria-expanded='true'] {
+  background: var(--picker-hover);
+  border-color: var(--picker-accent);
+}
+
+.map-picker__trigger svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--picker-accent);
+}
+
+.map-picker__trigger .map-picker__chevron svg {
+  width: 14px;
+  height: 14px;
+  color: var(--picker-ink);
+}
+
+.map-picker__trigger[aria-expanded='true'] .map-picker__chevron {
+  transform: rotate(180deg);
+}
+
+.map-picker__value {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.map-picker__panel {
+  position: fixed;
+  z-index: 20;
+  width: min(324px, calc(100vw - 20px));
+  padding: 10px;
+  border: 1px solid var(--picker-line);
+  border-radius: calc(var(--radius) + 2px);
+  background: var(--picker-surface);
+  box-shadow: var(--shadow-md);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.map-picker__panel[hidden] {
+  display: none;
+}
+
+.map-picker__heading {
+  margin: 1px 2px 9px;
+  color: var(--picker-ink);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.map-picker__grid {
+  display: grid;
+  grid-template-columns: repeat(var(--picker-columns), minmax(0, 1fr));
+  gap: 8px;
+}
+
+.map-picker .map-picker__option {
+  position: relative;
+  display: grid;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 44px;
+  padding: 3px;
+  background: var(--picker-surface);
+  text-align: left;
+  white-space: normal;
+}
+
+.map-picker .map-picker__option:hover {
+  background: var(--picker-hover);
+}
+
+.map-picker .map-picker__option[aria-pressed='true'] {
+  border-color: var(--picker-accent);
+  background: var(--picker-active);
+}
+
+.map-picker .map-picker__option:focus-visible,
+.map-picker .map-picker__trigger:focus-visible {
+  outline: 2px solid var(--picker-accent);
+  outline-offset: 2px;
+}
+
+.map-picker__label {
+  display: block;
+  padding: 5px 3px 4px;
+  overflow-wrap: anywhere;
+}
+
+.map-picker__check {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: none;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  border: 1px solid var(--picker-surface);
+  border-radius: 50%;
+  background: var(--picker-accent);
+  color: var(--picker-on-accent);
+}
+
+.map-picker__option[aria-pressed='true'] .map-picker__check {
+  display: grid;
+}
+
+.map-picker__check svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* The samples use their own colors to identify the map style in either UI theme. */
+.map-sample {
+  --sample-ground: #e9eae6;
+  --sample-water: #c3cdd1;
+  --sample-land: #dce0d9;
+  --sample-detail: #fff;
+  --sample-route: #fbfbf8;
+  --sample-point: #a0a9a8;
+  display: block;
+  width: 100%;
+  height: 56px;
+  border: 1px solid color-mix(in srgb, var(--picker-line) 65%, var(--sample-ground));
+  border-radius: var(--radius-sm);
+}
+
+.map-sample[data-style='osm'] {
+  --sample-ground: #ebeadf;
+  --sample-water: #94cae0;
+  --sample-land: #bad8ad;
+  --sample-detail: #fff;
+  --sample-route: #d79d56;
+  --sample-point: #986a41;
+}
+
+.map-sample[data-style='street'] {
+  --sample-ground: #ebebea;
+  --sample-water: #a7c2cc;
+  --sample-land: #d7ddd0;
+  --sample-detail: #fff;
+  --sample-route: #b8b6a6;
+  --sample-point: #8e8c7e;
+}
+
+.map-sample[data-style='terrain'] {
+  --sample-ground: #e9e7cf;
+  --sample-water: #9fbfc6;
+  --sample-land: #c3c89d;
+  --sample-detail: #879168;
+  --sample-route: #faf5df;
+}
+
+.map-sample[data-style='local'] {
+  --sample-ground: #e4e7dc;
+  --sample-water: #7ebbd2;
+  --sample-land: #d4e0d2;
+  --sample-detail: #a9b6a5;
+  --sample-route: #ad9a7e;
+  --sample-point: #176987;
+}
+
+.map-sample[data-dark='true'] {
+  --sample-ground: #2a333c;
+  --sample-water: #1e2833;
+  --sample-land: #394a49;
+  --sample-detail: #4b5b60;
+  --sample-route: #697477;
+  --sample-point: #839399;
+}
+
+.map-sample__ground { fill: var(--sample-ground); }
+.map-sample__land { fill: var(--sample-land); }
+.map-sample__water { fill: var(--sample-water); }
+.map-sample__point { fill: var(--sample-point); }
+.map-sample__detail,
+.map-sample__route,
+.map-sample__river { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.map-sample__detail { stroke: var(--sample-detail); stroke-width: 1; }
+.map-sample__route { stroke: var(--sample-route); stroke-width: 2; }
+.map-sample__river { stroke: var(--sample-water); stroke-width: 4; }
+
+.map-sample[data-style='street'] .map-sample__route { stroke-width: 3.5; }
+.map-sample[data-style='street'] .map-sample__detail { stroke-width: 2; }
+
+@media (pointer: coarse) {
+  .map-picker .map-picker__trigger {
+    min-height: 44px;
+  }
+}

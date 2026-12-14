@@ -1,0 +1,64 @@
+/* Radiais and Plotagem share the same reading options and pointer. */
+#map.leaflet-container, .plot-shell .pl-map.leaflet-container { cursor: default; }
+body.leaflet-dragging #map.leaflet-container,
+body.leaflet-dragging .plot-shell .pl-map.leaflet-container,
+body.leaflet-dragging .leaflet-container .leaflet-interactive { cursor: grabbing; }
+.md-control {
+  --surface: var(--bg-panel);
+  --edge: var(--border);
+  --ink: var(--text-primary);
+  --muted: var(--text-secondary);
+  --sky: var(--accent);
+  font: 15px var(--font-main);
+  color: var(--ink);
+}
+.md-control > button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  font: 600 14px var(--font-main);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  padding: 0 12px;
+  min-height: 42px;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+.md-control > button[aria-expanded=true], .md-control > button:hover {
+  color: var(--sky);
+  border-color: var(--sky);
+}
+.md-control .map-display {
+  margin-top: 6px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  padding: 16px;
+  max-height: min(340px, calc(100dvh - 326px));
+  overflow: auto;
+  box-shadow: var(--shadow-float);
+  background: var(--surface);
+}
+.map-display, .plot-shell .pl-layers {
+  width: min(304px, calc(100vw - 36px));
+  box-sizing: border-box;
+}
+.plot-shell .pl-layers .map-display { width: 100%; padding: 4px 0 9px; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
+.map-display fieldset { margin: 0 0 10px; padding: 0; border: none; min-width: 0; }
+.map-display legend { font: 600 15px/1.5 'Segoe UI',sans-serif; margin: 0 0 8px; color: var(--ink); }
+.md-modes { display: flex; background: color-mix(in srgb, var(--edge) 24%, transparent); border-radius: 8px; padding: 3px; }
+.map-display .md-modes label, .plot-shell .map-display .md-modes label {
+  flex: 1; position: relative; display: block; cursor: pointer; margin: 0; min-height: 0; padding: 0;
+}
+.map-display .md-modes input, .plot-shell .map-display .md-modes input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.md-modes span { font: 600 14px/34px 'Segoe UI',sans-serif; text-align: center; display: block; color: var(--muted); border-radius: 6px; }
+.md-modes input:checked + span { background: var(--surface); color: var(--sky); box-shadow: 0 1px 4px #132b4626; }
+.md-modes input:focus-visible + span { outline: 2px solid var(--sky); }
+.map-display > label { min-height: 38px; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.map-display input[type=checkbox] { accent-color: var(--sky); width: 17px; height: 17px; cursor: pointer; }
+@media (max-width: 760px) {
+  .md-control > button { width: 42px; padding: 0; justify-content: center; }
+  .md-control > button span { display: none; }
+}

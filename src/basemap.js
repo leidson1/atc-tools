@@ -1,4 +1,5 @@
 import L from 'leaflet';
+import { createMapPicker } from './lib/map-picker.js';
 
 // Fonte única dos basemaps. Antes as URLs viviam duplicadas em map.js e
 // sim-main.js; quando o CARTO passou a exigir chave (09/2026) havia dois
@@ -119,6 +120,13 @@ export function attachBasemap(map, { theme = 'light', onChange, localLayer, init
   // valor da lista mantém o zoom estável mesmo se todos os provedores caírem.
   map.setMaxZoom(Math.max(...lista.map((p) => p.opts.maxZoom || 18)));
 
+  const subscribers = new Set();
+
+  function publishChange(provider, index) {
+    for (const update of subscribers) update(provider);
+    onChange?.(provider, index);
+  }
+
   let layer = null;
   let idx = -1;
   let erros = 0;
@@ -170,7 +178,7 @@ export function attachBasemap(map, { theme = 'light', onChange, localLayer, init
         if (!porFalha && navigator.onLine) usar(0);
         else semBasemap();
       });
-      if (onChange) onChange(p, i);
+      publishChange(p, i);
       return;
     }
     cont.classList.remove('use-local');
@@ -212,7 +220,7 @@ export function attachBasemap(map, { theme = 'light', onChange, localLayer, init
     ultimaTroca = porFalha ? Date.now() : 0;
     zerarJanela();
     cont.classList.remove('bm-offline');
-    if (onChange) onChange(p, i);
+    publishChange(p, i);
   }
 
   function semBasemap() {
@@ -228,7 +236,7 @@ export function attachBasemap(map, { theme = 'light', onChange, localLayer, init
     idx = -1; // senão atual() segue devolvendo um provedor que não está no mapa
     aplicarFiltro(null);
     cont.classList.add('bm-offline');
-    if (onChange) onChange(null, -1);
+    publishChange(null, -1);
     console.error('[basemap] todos os provedores falharam; seguindo sem carta de fundo');
 
     // Queda de rede costuma ser passageira (túnel, Wi-Fi instável). Sem esta
@@ -294,6 +302,10 @@ export function attachBasemap(map, { theme = 'light', onChange, localLayer, init
   return {
     atual: () => lista[idx] || null,
     lista: () => lista,
+    subscribe(update) {
+      subscribers.add(update);
+      return () => subscribers.delete(update);
+    },
     escolher(id) {
       const i = lista.findIndex((p) => p.id === id);
       if (i < 0) return false;
@@ -317,77 +329,28 @@ export function attachBasemap(map, { theme = 'light', onChange, localLayer, init
   };
 }
 
-const SVG_CAMADAS =
-  '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-  'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
-  '<path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>';
-
-/**
- * Controle para trocar a carta de fundo sem redeploy.
- *
- * Existe por causa do incidente do CARTO: o provedor começou a servir tiles
- * com marca d'água "API KEY REQUIRED" respondendo HTTP 200, então nada no
- * app detectou a falha e o mapa ficou inutilizável até alguém publicar uma
- * correção. Com este seletor o controlador troca na hora, em campo.
- */
+/** Controle de seleção do mapa de fundo em Radiais. */
 export function addBasemapControl(map, basemap) {
-  const Controle = L.Control.extend({
-    // Abaixo do zoom. O canto inferior esquerdo já é das coordenadas do
-    // cursor (.map-overlay) e o direito, da atribuição.
-    options: { position: 'topright' },
+  const control = L.control({ position: 'topright' });
+  let picker;
+  let unsubscribe;
 
-    onAdd() {
-      const raiz = L.DomUtil.create('div', 'leaflet-bar bm-control');
-      L.DomEvent.disableClickPropagation(raiz);
-      L.DomEvent.disableScrollPropagation(raiz);
+  control.onAdd = () => {
+    picker = createMapPicker({
+      options: basemap.lista().map(({ id, nome }) => ({ id, label: nome })),
+      value: basemap.atual()?.id,
+      onSelect: (id) => basemap.escolher(id),
+    });
+    unsubscribe = basemap.subscribe((provider) => picker.setValue(provider?.id));
+    L.DomEvent.disableClickPropagation(picker.element);
+    L.DomEvent.disableScrollPropagation(picker.element);
+    return picker.element;
+  };
 
-      const botao = L.DomUtil.create('a', 'bm-toggle', raiz);
-      botao.href = '#';
-      botao.title = 'Carta de fundo';
-      botao.setAttribute('role', 'button');
-      botao.innerHTML = SVG_CAMADAS;
+  control.onRemove = () => {
+    unsubscribe();
+    picker.destroy();
+  };
 
-      const menu = L.DomUtil.create('div', 'bm-menu', raiz);
-      menu.hidden = true;
-
-      const opcoes = basemap.lista().map((p) => {
-        const item = L.DomUtil.create('button', 'bm-item', menu);
-        item.type = 'button';
-        item.textContent = p.nome;
-        item.dataset.id = p.id;
-        L.DomEvent.on(item, 'click', (e) => {
-          L.DomEvent.stop(e);
-          basemap.escolher(p.id);
-          menu.hidden = true;
-          marcarAtivo();
-        });
-        return item;
-      });
-
-      function marcarAtivo() {
-        const atual = basemap.atual();
-        opcoes.forEach((el) => {
-          el.classList.toggle('active', !!atual && el.dataset.id === atual.id);
-        });
-      }
-
-      L.DomEvent.on(botao, 'click', (e) => {
-        L.DomEvent.stop(e);
-        menu.hidden = !menu.hidden;
-        if (!menu.hidden) marcarAtivo();
-      });
-
-      // Fecha ao clicar no mapa.
-      map.on('click', () => {
-        menu.hidden = true;
-      });
-
-      marcarAtivo();
-      return raiz;
-    },
-  });
-
-  const c = new Controle();
-  c.addTo(map);
-  return c;
+  return control.addTo(map);
 }

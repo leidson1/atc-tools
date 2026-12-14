@@ -1,4 +1,5 @@
 import '../styles/cursor-readout.css';
+import { cursorMode } from './map-display.js';
 
 // A floating readout is never a map target. Try each quadrant around the
 // pointer, avoiding the controls, the labels and the line being drawn.
@@ -11,6 +12,14 @@ export function cursorReadout(container, avoidSelector) {
   container.appendChild(box);
   const [caption, value] = box.children;
   function display(p, title, number, origin) {
+    const mode = cursorMode();
+    if (mode === 'off') {
+      box.hidden = true;
+      return;
+    }
+    // Keep context for direction changes and snapped points, even in compact mode.
+    box.classList.toggle('compact', mode === 'compact');
+    caption.hidden = mode === 'compact' && /^Radial · [A-Z0-9]+$/.test(title);
     caption.textContent = title;
     value.textContent = number;
     box.hidden = false;

@@ -6,7 +6,6 @@ import { greatCirclePoints, tmaEntriesAlong } from './lib/geo-trajectory.js';
 import { firSequenceAlong, getFirForPoint, getFirInfo } from './fir-data.js';
 import { showRdlOnMap, clearRdlVisuals, showTrajectory, clearTrajectory } from './map.js';
 import { displayResult, showToast } from './results-panel.js';
-import { closeDrawerIfMobile } from './drawer.js';
 import tmaGeoJSON from './tma-boundaries.json';
 import {
   AIRCRAFT_PROFILES, PROFILES, aircraftDisplayLabel, aircraftHint, findAircraftProfile,
@@ -19,11 +18,15 @@ let lastEvents = [];   // ingressos à frente: [{kind, id, name, distNm, feature
 let lastOrigin = null; // { id, name } da FIR de origem
 let lastDest = null;   // { distNm, id, name, type }
 let lastTrack = 0;
+let consultationRevision = 0;
+// Recalculating the displayed coordinates should keep the report's provenance.
+let reportTarget = null;
 let operationBase = null;
 let currentOperationMode = null;
 let selectedFlightProfile = PROFILES.jato;
 
 export function setOperationBase(info) {
+  reportTarget = null;
   const previousBase = operationBase?.icao_code;
   operationBase = info;
 
@@ -41,6 +44,8 @@ export function setOperationBase(info) {
 export function initTrajectory() {
   document.getElementById('btn-trajectory')?.addEventListener('click', runOperation);
   document.getElementById('btn-trajectory-clear')?.addEventListener('click', () => {
+    document.getElementById('traj-to').value = '';
+    reportTarget = null;
     clearOperationResults();
   });
   document.getElementById('btn-origin-base')?.addEventListener('click', () => {
@@ -51,16 +56,21 @@ export function initTrajectory() {
     const a = document.getElementById('traj-from');
     const b = document.getElementById('traj-to');
     [a.value, b.value] = [b.value, a.value];
+    reportTarget = null;
+    clearOperationResults();
     updateOperationMode();
   });
 
   for (const id of ['traj-from', 'traj-to']) {
     const el = document.getElementById(id);
     el?.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') { e.preventDefault(); runOperation(); }
+      if (e.key === 'Enter' && !e.ctrlKey) { e.preventDefault(); runOperation(); }
     });
     el?.addEventListener('input', () => {
       el.value = el.value.toUpperCase();
+      if (id === 'traj-to') reportTarget = null;
+      // An in-flight lookup and any displayed route belong to the old pair.
+      clearOperationResults();
       updateOperationMode();
     });
   }
@@ -155,64 +165,62 @@ function escapeAttr(value) {
     .replace(/>/g, '&gt;');
 }
 
-export function setOperationToRadialMode() {
+function setOperationToRadialMode() {
   const from = document.getElementById('traj-from');
   if (from && operationBase) from.value = operationBase.icao_code;
   updateOperationMode();
 }
 
 export async function runOperation() {
+  const btn = document.getElementById('btn-trajectory');
+  if (btn.disabled) return;
+
   const fromEl = document.getElementById('traj-from');
   const toEl = document.getElementById('traj-to');
-  const fromRaw = fromEl?.value.trim().toUpperCase() || '';
-  const toRaw = toEl?.value.trim().toUpperCase() || '';
+  const fromRaw = fromEl.value.trim().toUpperCase();
+  const toRaw = toEl.value.trim().toUpperCase();
 
   if (!fromRaw || !toRaw) {
     showToast('Informe origem e destino', 'warning');
-    (fromRaw ? toEl : fromEl)?.focus();
+    (fromRaw ? toEl : fromEl).focus();
     return;
   }
 
-  const btn = document.getElementById('btn-trajectory');
-  const original = btn?.textContent || '';
+  const revision = ++consultationRevision;
   const radialMode = isBaseOrigin(fromRaw);
-  if (btn) {
-    btn.disabled = true;
-    btn.textContent = radialMode ? 'Calculando...' : 'Traçando...';
-  }
+  const base = operationBase;
+  btn.disabled = true;
+  btn.textContent = radialMode ? 'Calculando…' : 'Traçando…';
 
   try {
     if (radialMode) {
-      await runRadial(toRaw);
+      await runRadial(toRaw, base, revision);
     } else {
-      await runRoute(fromRaw, toRaw);
+      await runRoute(fromRaw, toRaw, base, revision);
     }
-    closeDrawerIfMobile();
   } catch (err) {
-    showToast(`Erro: ${err.message || err}`, 'error');
+    if (revision === consultationRevision) showToast(`Erro: ${err.message || err}`, 'error');
   } finally {
-    if (btn) {
-      btn.disabled = false;
-      btn.textContent = original;
-    }
+    btn.disabled = false;
     updateOperationMode();
   }
 }
 
-async function runRoute(fromRaw, toRaw) {
+async function runRoute(fromRaw, toRaw, base, revision) {
   const a = await lookupPoint(fromRaw);
   const b = await lookupPoint(toRaw);
+  if (revision !== consultationRevision) return;
 
   const traj = greatCirclePoints(a.lat, a.lon, b.lat, b.lon, 160);
   const dist = distanceNm(a.lat, a.lon, b.lat, b.lon);
   const tb = trueBearing(a.lat, a.lon, b.lat, b.lon);
   const mb = normalizeBearing(tb - (a.magnetic_variation ?? magneticDeclination(a.lat, a.lon)));
-  lastTrack = tb;
-
   const firsRaw = firSequenceAlong(traj);
   const tmasRaw = tmaEntriesAlong(traj, tmaGeoJSON);
   const routeTmas = tmasRaw.filter((t) => t.distNm >= ORIGIN_NM);
-  const tmaEntryLabels = await buildTmaEntryLabels(routeTmas, mb);
+  const tmaEntryLabels = await buildTmaEntryLabels(routeTmas, mb, base);
+  if (revision !== consultationRevision) return;
+  lastTrack = tb;
 
   const firEvents = firsRaw
     .filter((f) => f.distNm >= ORIGIN_NM)
@@ -238,7 +246,7 @@ async function runRoute(fromRaw, toRaw) {
     magBearing: mb,
     trueBearing: tb,
     distanceNm: dist,
-    baseIcao: operationBase?.icao_code,
+    baseIcao: base.icao_code,
     tmaEntries: tmaEntryLabels,
   });
   renderResult(a, b, dist, mb, tb);
@@ -250,53 +258,121 @@ async function runRoute(fromRaw, toRaw) {
   );
 }
 
-async function runRadial(toRaw) {
-  if (!operationBase) {
-    throw new Error('Aeródromo base não carregado');
-  }
+async function runRadial(toRaw, base, revision) {
+  const point = reportTarget?.input === toRaw ? reportTarget : await lookupPoint(toRaw);
+  const result = await calculateRdl(base.icao_code, point.lat, point.lon);
+  if (revision !== consultationRevision) return;
 
-  const point = await lookupPoint(toRaw);
-  const result = await calculateRdl(operationBase.icao_code, point.lat, point.lon);
+  setRadialTarget(result, point);
+  renderRadialResult(result);
 
-  result.target_name = point.name;
-  result.target_icao = point.identifier;
-  result.target_type = point.point_type;
-  result.target_info = point.info;
-
-  const targetFir = getFirForPoint(point.lat, point.lon);
-  const firInfo = getFirInfo(targetFir);
-  result.target_fir = targetFir;
-  result.target_fir_label = firInfo.label;
-
-  clearTrajectoryState();
-  displayResult(result);
-  showRdlOnMap(result);
-  updateRdlTarget(point, targetFir, firInfo);
-
-  if (point.point_type === 'COORD') {
-    const note = point.coord.assumed ? ' — assumi S/W, confira!' : '';
+  if (point.point_type === 'AIRCRAFT') {
+    showToast(`${point.name} · RDL ${result.formatted}`, 'info');
+  } else if (point.point_type === 'COORD') {
+    const note = point.coord.assumed ? ' (hemisfério S/W assumido)' : '';
     showToast(
-      `Coordenada ${point.name}${note} → RDL ${result.formatted} de ${operationBase.icao_code}`,
+      `Coordenada ${point.name}${note} → RDL ${result.formatted} de ${base.icao_code}`,
       point.coord.assumed ? 'warning' : 'success'
     );
   } else {
-    showToast(`${toRaw}: RDL ${result.formatted} | FIR ${targetFir}`, 'success');
+    showToast(`${toRaw}: RDL ${result.formatted} | FIR ${result.target_fir}`, 'success');
   }
 }
 
-async function buildTmaEntryLabels(tmas, headingMag) {
-  if (!operationBase) return [];
+export async function consultMapPoint(lat, lon, target) {
+  if (!operationBase) return;
+  setOperationToRadialMode();
+  const revision = ++consultationRevision;
+  const base = operationBase;
 
+  try {
+    const point = await consultationTarget(target);
+    const result = await calculateRdl(base.icao_code, lat, lon);
+    if (revision !== consultationRevision) return;
+
+    setRadialTarget(result, point);
+    document.getElementById('traj-to').value = destinationInput(result);
+    renderRadialResult(result, { reframe: false });
+  } catch (error) {
+    if (revision === consultationRevision) showToast(`Erro no cálculo: ${error.message || error}`, 'error');
+  }
+}
+
+async function consultationTarget(target) {
+  if (target?.aircraft) {
+    return {
+      identifier: 'MAP',
+      name: `${target.aircraft} · ${target.estimated ? 'posição estimada' : 'posição consultada'}`,
+      estimated: Boolean(target.estimated),
+      point_type: 'AIRCRAFT',
+    };
+  }
+  if (typeof target === 'string') {
+    return lookupPoint(target).catch(() => ({ identifier: target, name: target }));
+  }
+  return { identifier: 'MAP', name: 'Ponto no mapa' };
+}
+
+export function restoreConsultation(result) {
+  clearOperationResults();
+  setOperationToRadialMode();
+  document.getElementById('traj-to').value = destinationInput(result);
+  document.getElementById('view-historico').open = false;
+  renderRadialResult(result, { saveHistory: false });
+  document.getElementById('rdl-result').focus({ preventScroll: true });
+}
+
+function destinationInput(result) {
+  if (result.target_icao !== 'MAP') return result.target_icao;
+  const lat = result.point_lat;
+  const lon = result.point_lon;
+  return `${Math.abs(lat).toFixed(6)}${lat < 0 ? 'S' : 'N'} ${Math.abs(lon).toFixed(6)}${lon < 0 ? 'W' : 'E'}`;
+}
+
+function setRadialTarget(result, point) {
+  result.target_name = point.name;
+  result.estimated = Boolean(point.estimated);
+  result.target_icao = point.identifier;
+  result.target_type = point.point_type;
+  result.target_info = point.info;
+  result.target_fir = getFirForPoint(result.point_lat, result.point_lon);
+  result.target_fir_label = getFirInfo(result.target_fir).label;
+}
+
+function renderRadialResult(result, { saveHistory = true, reframe = true } = {}) {
+  clearTrajectoryState();
+  reportTarget = result.target_type === 'AIRCRAFT' ? {
+    input: destinationInput(result), identifier: 'MAP', point_type: 'AIRCRAFT',
+    name: result.target_name, estimated: result.estimated,
+    lat: result.point_lat, lon: result.point_lon,
+  } : null;
+  displayResult(result, { saveHistory });
+  showRdlOnMap(result, { reframe });
+
+  const label = document.getElementById('rdl-target-name');
+  if (result.target_icao === 'MAP') {
+    label.textContent = `${result.target_name} · ${result.point_lat.toFixed(4)}, ${result.point_lon.toFixed(4)}`;
+  } else {
+    const type = result.target_type && result.target_type !== 'AD' ? `[${result.target_type}] ` : '';
+    const name = result.target_name && result.target_name !== result.target_icao ? ` · ${result.target_name}` : '';
+    const info = result.target_info ? ` (${result.target_info})` : '';
+    label.textContent = `${type}${result.target_icao}${name}${info}`;
+  }
+  const fir = document.getElementById('rdl-fir');
+  fir.textContent = `${result.target_fir} (${result.target_fir_label})`;
+}
+
+async function buildTmaEntryLabels(tmas, headingMag, base) {
   return Promise.all(
     tmas.map(async (tma) => {
-      const rdl = await calculateRdl(operationBase.icao_code, tma.lat, tma.lon);
+      const rdl = await calculateRdl(base.icao_code, tma.lat, tma.lon);
       return {
         id: tma.id,
         name: tma.name,
         lat: tma.lat,
         lon: tma.lon,
         distNm: tma.distNm,
-        baseIcao: operationBase.icao_code,
+        baseIcao: base.icao_code,
         headingMag,
         rdl: rdl.formatted,
         radialMagnetic: rdl.radial_magnetic,
@@ -314,7 +390,6 @@ function updateOperationMode() {
   const from = document.getElementById('traj-from')?.value.trim().toUpperCase() || '';
   const radialMode = isBaseOrigin(from);
   const nextMode = radialMode ? 'rdl' : 'route';
-  const pill = document.getElementById('operation-mode-pill');
   const text = document.getElementById('operation-mode-text');
   const params = document.getElementById('flight-params-accordion');
   const btn = document.getElementById('btn-trajectory');
@@ -324,35 +399,17 @@ function updateOperationMode() {
   }
   currentOperationMode = nextMode;
 
-  if (pill) {
-    pill.textContent = radialMode ? 'RDL' : 'ROTA';
-    pill.classList.toggle('route', !radialMode);
-  }
   if (text) {
     text.textContent = radialMode
-      ? 'Origem na base: cálculo radial'
-      : 'Origem fora da base: rota e cruzamentos';
+      ? 'Digite o destino ou clique no mapa.'
+      : 'A rota mostra FIRs e TMAs no percurso.';
   }
   params?.classList.toggle('hidden', radialMode);
-  if (btn && !btn.disabled) btn.textContent = radialMode ? 'CALCULAR RDL' : 'TRAÇAR ROTA';
+  if (btn && !btn.disabled) btn.textContent = radialMode ? 'Calcular RDL' : 'Traçar rota';
 }
 
-function updateRdlTarget(point, targetFir, firInfo) {
-  const typeLabel = point.point_type === 'AD' ? '' : `[${point.point_type}] `;
-  const nameEl = document.getElementById('rdl-target-name');
-  if (nameEl) {
-    nameEl.textContent =
-      `${typeLabel}${point.identifier} - ${point.name} ${point.info ? '(' + point.info + ')' : ''}`;
-  }
-
-  const firEl = document.getElementById('rdl-fir');
-  if (firEl) {
-    firEl.textContent = `${targetFir} (${firInfo.label})`;
-    firEl.style.color = firInfo.color;
-  }
-}
-
-function clearOperationResults() {
+export function clearOperationResults() {
+  consultationRevision++;
   clearTrajectoryState();
   clearRdlResult();
   clearRdlVisuals();
@@ -416,7 +473,7 @@ function renderResult(a, b, dist, mb, tb) {
         <b>${b.identifier}</b>
       </div>
       <div class="instruments">
-        <div class="inst"><div class="inst-lbl">Dist</div><div class="inst-val">${dist.toFixed(0)}<span style="font-size:11px"> NM</span></div></div>
+        <div class="inst"><div class="inst-lbl">Dist</div><div class="inst-val">${dist.toFixed(0)}<span class="traj-unit"> NM</span></div></div>
         <div class="inst"><div class="inst-lbl">Mag</div><div class="inst-val">${pad3(mb)}°</div></div>
         <div class="inst"><div class="inst-lbl">True</div><div class="inst-val">${pad3(tb)}°</div></div>
       </div>

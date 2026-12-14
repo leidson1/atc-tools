@@ -12,10 +12,42 @@ O produto principal deste repositorio e a versao web publicada pelo GitHub Pages
 
 A pasta `src-tauri/` esta preservada apenas como legado. Ela nao e o caminho principal de build ou release hoje.
 
-## Módulos da versão 0.14
+## Radiais e plotagem no mesmo mapa
+
+A consulta e a plotagem usam o mesmo mapa. Um clique livre consulta a radial da base. Clicar em uma aeronave seleciona a ficha. Para consultar a posição marcada sem editá-la, pressione **R** e clique no ponto ou na etiqueta.
+
+### Registrar e atualizar posições
+
+| Ação | Como usar |
+| --- | --- |
+| Nova aeronave | **N** ou **Nova aeronave**. Marque a posição e a proa no mapa ou digite os valores. |
+| Nova posição | **P** ou **Nova posição**. Sem uma aeronave selecionada, abre a criação da primeira marcação. |
+| Alterar só a proa (HDG) | **H** ou dois cliques no ponto ou nos valores da etiqueta. Digite a proa ou clique no mapa. |
+| Editar o indicativo | Dois cliques no nome da etiqueta ou da lista. Na ficha, clique no nome com o lápis. |
+| Selecionar uma aeronave | Clique na lista, no ponto ou na etiqueta. As teclas **1** a **9** seguem a ordem da lista. |
+
+Digite `080` **Enter** `50` **Enter** `270` **Enter**. Os campos aceitam também Tab, espaço ou barra para avançar. Aceita-se vírgula ou ponto decimal. Em uma atualização, use `077` **Enter** `37,5` **Enter** **Enter** para manter a proa. Se preencher uma nova proa, ela vale a partir da posição atualizada.
+
+O número pequeno junto de cada ponto é o minuto UTC do registro. Só a aeronave selecionada mostra até três posições anteriores e suas proas tracejadas. **Histórico** oculta ou exibe esses pontos. A opção **Ligar pontos** acrescenta uma linha amarela discreta, desligada por padrão.
+
+### Estimativa opcional para estudo
+
+Na atualização de uma aeronave que já tem proa, **Estimar pela proa anterior** permite informar só a radial ou só a distância. A opção começa desmarcada. O cálculo usa o arco de círculo máximo que parte da última posição com a proa anterior e a declinação da base, sem correção de vento. A projeção só é aceita com um único cruzamento à frente, de 0,01 a 1.000 NM da base. Se houver duas possibilidades, nenhuma ou coincidência de linhas, informe as duas medidas.
+
+O sinal **≈** identifica uma posição estimada. Confira a prévia e confirme para registrar. Uma medida completa ou um clique no mapa registra a posição informada. Informar uma nova proa na mesma atualização não altera o cruzamento calculado.
+
+### Medições e traçados
+
+**E** mede entre dois pontos. **T** inicia um traçado. Clique nos vértices e use **Enter** ou **Concluir**. Durante o desenho, **Ctrl+Z** retira o último ponto e **Esc** cancela o gesto. Abra **Gerenciar** no rodapé do mapa para destacar um traçado pelo número e excluir o desejado pela lixeira. **Desfazer** ou **Ctrl+Z** recupera o traçado com seu número original.
+
+As marcações e consultas ficam na memória da aba, separadas por aeródromo, até recarregar a página. O link `?modulo=plotagem` abre o painel de aeronaves. Para experimentar, escolha **Ver exemplo com 3 aeronaves**.
+
+Ferramenta de estudo com posições fixas, sem vigilância ou alerta de conflito. Não usar para controle ou separação de tráfego.
+
+## Acessos da versão 0.15
 
 - [Radiais](https://leidson1.github.io/atc-tools/) mostra a radial e a distância junto ao cursor. Em Palmas, o mapa local entra por padrão se não houver preferência salva. A carta de fundo continua selecionável.
-- [Plotagem Manual](https://leidson1.github.io/atc-tools/?modulo=plotagem) abre com a base escolhida e sem marcações. O botão de exemplo cria três pontos fictícios. Use N para nova marcação, P para posição, D para direção, R para radial e E para régua. O desenho fica na memória da aba por base e se perde ao recarregar. Recurso de estudo, sem vigilância ou uso para separação de tráfego.
+- [Plotagem Manual](https://leidson1.github.io/atc-tools/?modulo=plotagem) abre o mesmo mapa com a aba **Aeronaves** selecionada. O exemplo mostra três aeronaves fictícias para testar a seleção e o histórico.
 - [Apoio Operacional](https://leidson1.github.io/atc-tools/?modulo=apoio) abre o catálogo. Na versão em arquivo único, os checklists funcionam sem internet. O PDF original é consultado online.
 
 Simulador APP e Treinar fraseologia estão pausados. Os módulos em `src/sim/` e `src/train/` permanecem no repositório, fora do pacote publicado.

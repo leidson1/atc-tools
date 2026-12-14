@@ -1,0 +1,90 @@
+.pl-estimates {
+  border-top: 1px solid var(--line);
+  margin-top: 5px;
+}
+.plot-shell .pl-estimates [data-act=estimate] {
+  display: flex;
+  width: 100%;
+  padding: 0 2px;
+  gap: 8px;
+  color: var(--ink);
+}
+.pl-estimates [data-act=estimate] b {
+  color: var(--sky);
+  margin-left: auto;
+  font-weight: 600;
+}
+.pl-estimates [aria-expanded=true] svg:last-child { transform: rotate(180deg); }
+.pl-speed-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--muted);
+}
+.plot-shell .pl-speed-line button { padding: 0 1px; color: var(--sky); min-height: 36px; }
+.pl-presets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin: 4px 0 10px;
+}
+.plot-shell .pl-presets [data-speed] {
+  align-items: center;
+  border-color: var(--edge);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 6px 2px;
+  font-size: 14px;
+}
+.plot-shell .pl-presets [data-speed] b { font: 600 15px/1.3 var(--mono); }
+.plot-shell .pl-presets [data-speed][aria-pressed=true] {
+  color: var(--sky);
+  border-color: var(--sky);
+  background: color-mix(in srgb, var(--sky) 9%, var(--surface));
+}
+.plot-shell .pl-estimates [data-event] {
+  justify-content: space-between;
+  width: 100%;
+  white-space: normal;
+  padding: 8px 2px;
+  text-align: left;
+  color: var(--ink);
+  font-weight: 400;
+  border-radius: 0;
+  border-top-color: var(--line);
+}
+.plot-shell .pl-estimates [data-event][aria-pressed=true] {
+  color: var(--sky);
+  background: color-mix(in srgb, var(--sky) 9%, var(--surface));
+}
+.pl-estimates [data-event] b { display: block; font-weight: 600; line-height: 1.24; }
+.pl-estimates small { font-size: 14px; display: block; color: var(--muted); }
+.pl-eta { white-space: nowrap; text-align: right; }
+.pl-estimates .pl-eta b { font: 700 16px var(--mono); color: var(--sky); }
+.pl-estimates p, .pl-popup .pl-speed-field p { color: var(--muted); font-size: 14px; line-height: 1.35; margin: 10px 0; }
+.pl-popup .pl-speed-field label { margin-bottom: 8px; }
+.pl-popup .pl-speed-field input { min-width: 0; width: 100%; }
+.pl-estimate-guide { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 5 4; }
+.pl-estimate-halo { stroke: var(--surface); stroke-width: 3; fill: var(--accent); }
+.pl-estimate-ring { fill: none; stroke: var(--accent); stroke-width: 1.8; }
+.pl-side:has(.pl-estimates [aria-expanded=true]) { padding-top: 16px; }
+.pl-side:has(.pl-estimates [aria-expanded=true]) .pl-list button[data-mark] { min-height: 40px; }
+.pl-side:has(.pl-estimates [aria-expanded=true]) .pl-detail { margin-top: 12px; }
+.pl-side:has(.pl-estimates [aria-expanded=true]) .pl-session { margin-top: 4px; }
+@media (min-width: 761px) {
+  .pl-side:has(.pl-estimates [aria-expanded=true]) .pl-create { margin: 11px 0 4px; }
+  .pl-side:has(.pl-estimates [aria-expanded=true]) .pl-card { padding-block: 3px; }
+  .pl-side:has(.pl-estimates [aria-expanded=true]) .pl-figures { margin: 4px 0 10px; }
+  .pl-side:has(.pl-estimates [aria-expanded=true]) .pl-options button { min-height: 34px; }
+  .pl-estimates [data-event] { padding-block: 6px; }
+  .plot-shell .pl-estimates [data-act=estimate] { min-height: 38px; }
+}
+@media (max-height: 800px) {
+  .pl-popup:has(.pl-speed-field) { padding: 18px 22px; }
+  .pl-popup:has(.pl-speed-field) label { margin: 8px 0; }
+  .pl-popup:has(.pl-speed-field) p { margin: 8px 0; }
+  .pl-popup:has(.pl-speed-field) .pl-pair { margin-top: 14px; }
+}

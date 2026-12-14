@@ -1,7 +1,7 @@
 import license from './geography/MUNICIPIOS-LICENSE.txt?raw';
 const paths = {
   radar: 'M21.5 12a9.5 9.5 0 1 1-9.5-9.5 M17 12a5 5 0 1 1-5-5 M12 12l8.5-8.5 M11 12h2 M12 11v2',
-  arrow: 'M19 12H5m7-7-7 7 7 7',
+  trace: 'M5 18 10 8l5 7 4-9 M7 19a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M12 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M21 4a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
   draw: 'M7 16 17 7 M5 15a3 3 0 1 0 .01 0 M19 2a3 3 0 1 0 .01 0',
   target: 'M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0 M12 1v5m0 12v5M1 12h5m12 0h5m-12 0h2',
   add: 'M5 12h14m-7-7v14',
@@ -29,14 +29,13 @@ const paths = {
 
 export const icon = (key) =>
   `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[key]}"/></svg>`;
-const shortcuts = { new: 'N', radial: 'R', ruler: 'E', move: 'P', orient: 'D', select: 'S' };
+const shortcuts = { new: 'N', select: 'R', ruler: 'E', trace: 'T', move: 'P', orient: 'H' };
 export const button = (action, key, label, text = '', extra = '') =>
-  `<button type="button" data-act="${action}" title="${label}${shortcuts[action] ? ' (' + shortcuts[action] + ')' : ''}" aria-label="${label}" ${shortcuts[action] ? `aria-keyshortcuts="${shortcuts[action]}"` : ``} ${extra}>${key ? icon(key) : ''}${text ? `<span>${text}</span>` : ''}${['radial', 'ruler', 'new', 'orient', 'move'].includes(action) ? `<kbd>${shortcuts[action]}</kbd>` : ''}</button>`;
+  `<button type="button" data-act="${action}" title="${label}${shortcuts[action] ? ' (' + shortcuts[action] + ')' : ''}" aria-label="${label}" ${shortcuts[action] ? `aria-keyshortcuts="${shortcuts[action]}"` : ``} ${extra}>${key ? icon(key) : ''}${text ? `<span>${text}</span>` : ''}${['select', 'ruler', 'new', 'orient', 'move', 'trace'].includes(action) ? `<kbd>${shortcuts[action]}</kbd>` : ''}</button>`;
 
 const layers = {
   cities: 'Cidades',
   rose: 'Rosa magnética',
-  rings: 'Anéis de distância',
   fx: 'Fixos',
   ad: 'Aeródromos',
   names: 'Nomes',
@@ -48,36 +47,42 @@ const layers = {
 export function layout(base) {
   return `<div class="pl-head">
     <strong class="pl-brand">${icon('radar')}ATC Tools</strong>
-    ${button('back', 'arrow', 'Voltar a Radiais', 'Radiais')}
-    <div class="pl-active">${icon('draw')}Plotagem manual</div>
+    <div class="pl-active">Radiais e plotagem</div>
+    <button class="pl-base" type="button" data-act="base" title="Alterar aeródromo base">${icon('pin')}<span>Base</span><b>${base}</b></button>
     <div class="pl-warning">${icon('info')}<span><span class="pl-study">Estudo · </span>Sem uso operacional</span></div>
     <div class="pl-clock"><time></time> UTC</div>
-    ${button('help', 'help', 'Como usar a plotagem')}
+    <div class="pl-actions"></div>
+    ${button('help', 'help', 'Como usar o mapa e os atalhos')}
     ${button('theme', 'sun', 'Alternar tema')}
     </div>
     <div class="pl-work">
-      <aside class="pl-side">
-        <div class="pl-upper">
-          <div class="pl-row"><h2>Aeronaves</h2><span class="pl-base">${icon('pin')} Base <b>${base}</b></span></div>
-          <div class="pl-create">${button('new', 'add', 'Nova aeronave', 'Nova aeronave')}${button('exact', null, 'Criar por radial e distância', 'Por valores')}</div>
-          <div class="pl-session"><span></span>${button('example', null, 'Carregar exercício fictício', 'Exemplo')}${button('reset', null, 'Limpar marcações', 'Limpar')}</div>
+      <aside class="pl-side" aria-label="Consulta e aeronaves">
+        <div class="pl-panes" role="group" aria-label="Conteúdo do painel">
+          <button type="button" data-pane="consult">${icon('target')}Consulta</button>
+          <button type="button" data-pane="aircraft">${icon('plane')}Aeronaves <b class="pl-count"></b></button>
         </div>
+        <div class="pl-lookup"></div>
+        <div class="pl-upper">
+          <div class="pl-session"><span></span>${button('example', null, 'Carregar exercício fictício', 'Exemplo')}${button('reset', null, 'Limpar todas as aeronaves', 'Limpar')}</div>
+        </div>
+        <form class="pl-entry" autocomplete="off" novalidate hidden></form>
         <div class="pl-list"></div>
         <div class="pl-detail"></div>
-        <div class="pl-footnote">${icon('info')}<span>Posições fixas. Recarregar apaga o desenho.</span></div>
+        <div class="pl-footnote">${icon('info')}<span>Posições manuais. Recarregar apaga as marcações.</span></div>
+        <div class="pl-version"></div>
       </aside>
-      <section class="pl-area" aria-label="Mapa de plotagem">
+      <section class="pl-area" aria-label="Mapa de radiais e plotagem">
         <div class="pl-bar">
           ${button('panel', 'panel', 'Abrir ou fechar painel')}
-          ${button('select', 'select', 'Selecionar marcação', 'Selecionar')}
-          ${button('radial', 'target', 'Consultar radial da base', 'Radial')}
+          ${button('select', 'target', 'Consultar radial de um ponto ou aeronave', 'Radial')}
+          ${button('new', 'add', 'Nova aeronave', 'Nova<span class="pl-long-label"> aeronave</span>')}
+          ${button('move', 'pin', 'Nova posição da aeronave selecionada', '<span class="pl-long-label">Nova </span>posição')}
           ${button('ruler', 'ruler', 'Medir entre dois pontos', 'Régua')}
+          ${button('trace', 'trace', 'Traçar uma linha por pontos', 'Traçado')}
           <i></i>${button('undo', 'undo', 'Desfazer última alteração', 'Desfazer')}
           <div class="pl-push"></div>
-          <label class="pl-basestyle">${icon('map')}<select aria-label="Mapa de fundo" title="Mapa de fundo">
-            <option value="local">Mapa local</option><option value="street">Ruas · online</option><option value="terrain">Relevo · online</option>
-          </select></label>
-          ${button('layers', 'layers', 'Mostrar camadas', 'Camadas')}
+          <div class="pl-basestyle"></div>
+          ${button('layers', 'layers', 'Camadas e exibição do mapa', 'Camadas')}
           ${button('expand', 'full', 'Ampliar ou restaurar mapa')}
         </div>
         <div class="pl-stage">
@@ -86,15 +91,20 @@ export function layout(base) {
           <div class="pl-labels"></div>
           <div class="pl-zoom">${button('in', 'add', 'Aproximar')}${button('out', 'minus', 'Afastar')}${button('home', 'target', 'Voltar à base')}</div>
           <div class="pl-tip" role="status"></div>
-          <div class="pl-reading"></div>
+          <div class="pl-measures">
+            <div class="pl-reading" hidden></div>
+            <div class="pl-traces" hidden>
+              <button type="button" class="pl-trace-toggle" data-act="traces" aria-expanded="false" aria-controls="trace-list"></button>
+              <div id="trace-list" role="group" aria-label="Gerenciar traçados" hidden></div>
+            </div>
+          </div>
           <div class="pl-map-attribution"><span>Natural Earth · </span><a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">© contribuidores do OpenStreetMap</a></div>
-          <div class="pl-layers" hidden>${Object.entries(layers)
+          <div class="pl-layers" hidden><div class="map-display" id="pl-display"></div>${Object.entries(layers)
             .map(
               ([key, name]) =>
-                `<label><input type="checkbox" data-layer="${key}" ${['ctr', 'ad', 'rings', 'fir'].includes(key) ? '' : 'checked'}>${name}</label>`,
+                `<label><input type="checkbox" data-layer="${key}" ${['ctr', 'ad', 'fir'].includes(key) ? '' : 'checked'}>${name}</label>`,
             )
             .join('')}</div>
-          ${button('mobile-new', 'add', 'Nova aeronave no mapa', 'Nova aeronave')}
         </div>
         <div class="pl-status"><div>${icon('target')}<span class="pl-current"></span></div><span class="pl-decl"></span><span class="pl-map-status" role="status">Mapa local</span></div>
       </section>
@@ -103,12 +113,21 @@ export function layout(base) {
 }
 
 export const help = `<h2>Como usar o mapa</h2>
-  <p><b>Atalhos</b> · <b>N</b> nova aeronave, <b>R</b> radial, <b>E</b> régua, <b>P</b> nova posição, <b>D</b> direção. Use <b>1 a 9</b> para escolher pela ordem na lista e <b>S</b> para selecionar.</p>
-  <p><b>Mapa local</b> usa dados offline. As opções Ruas e Relevo consultam a Esri. Se a conexão falhar, o mapa local reaparece.</p>
-  <p><b>Nova aeronave</b> cria um ponto no primeiro clique. Clique de novo para orientar a linha ou use “Só o ponto”. O número é automático.</p>
-  <p><b>Por valores</b> aceita radial magnética e distância a partir do ponto de referência do aeródromo (ARP). Se você digitar uma direção, a linha contínua terá 20 NM como referência gráfica.</p>
-  <p><b>Nova posição</b> guarda a marca anterior como um círculo pontilhado. A antiga direção sai do mapa até você traçar outra. Arrastar uma etiqueta move só o texto.</p>
-  <p><b>Radial</b> mede da base até um clique. A <b>Régua</b> mede entre dois cliques. Clique no centro de uma marcação para medir exatamente até ela.</p>
-  <p><b>Esc</b> cancela o gesto. <b>Desfazer</b> reverte alterações. A sessão fica em memória por base até recarregar a página.</p>
-  <p>Ângulos magnéticos usam a declinação da base. Distâncias em milhas náuticas. As linhas são retas na tela, sem correção de vento. Cruzamentos são apenas geométricos.</p>
-  <p>Exercício sem vigilância, previsão de posição ou alerta de conflito. Não usar para controle ou separação de tráfego.</p><details><summary>Fontes cartográficas</summary><p>Natural Earth · IBGE · OpenStreetMap (ODbL). Vias e margens detalhadas na região de Palmas. A escala de visualização limita os nomes e fixos exibidos.</p><p>Municípios brasileiros, Kelvin S. do Prado.</p><pre style="white-space:pre-wrap">${license}</pre></details>`;
+  <p>Clique no mapa para consultar a radial da base. Clique em uma aeronave para abrir sua ficha ou use <b>1 a 9</b> para selecioná-la pela ordem da lista. Para consultar a radial da posição marcada, pressione <b>R</b> e clique na aeronave.</p>
+  <h3>Aeronaves</h3>
+  <p><b>N · Nova aeronave</b> permite marcar a posição e depois a proa com o mouse. Pelo teclado, digite <b>080 ↵ 50 ↵ 270 ↵</b>. Enter avança da radial para a distância e depois para a proa. Na proa, Enter confirma. Você também pode avançar com espaço, barra ou Tab e usar vírgula ou ponto decimal.</p>
+  <p><b>P · Nova posição</b> atualiza a aeronave selecionada. Clique no mapa ou digite a radial e a distância. Pressione Enter na proa em branco para manter a anterior. Se informar outra proa, ela passa a valer no novo ponto. Sem aeronaves, P abre a primeira marcação.</p>
+  <p><b>H · Proa (HDG)</b> altera só a proa. Você também pode clicar duas vezes no ponto ou nos valores da etiqueta. Para alterar o indicativo, clique duas vezes no nome da etiqueta ou da lista. Arrastar a etiqueta move só o texto.</p>
+  <p><b>Histórico</b> mostra até três posições anteriores e as proas tracejadas da aeronave selecionada. Os números pequenos são os minutos UTC dos registros. Ative <b>Ligar pontos</b> para unir as posições com uma linha amarela.</p>
+  <h3>Posição estimada</h3>
+  <p>Ao atualizar, marque <b>Estimar pela proa anterior</b> se tiver só a radial ou só a distância. Confira a prévia marcada com <b>≈</b>. Se não houver um único cruzamento à frente, informe as duas medidas. A estimativa usa a proa anterior mesmo que você digite uma nova.</p>
+  <h3>Régua e traçados</h3>
+  <p><b>E</b> mede entre dois pontos. <b>T</b> inicia um traçado por cliques. Use <b>Enter</b> ou <b>Concluir</b> para terminar. Durante o desenho, <b>Ctrl+Z</b> retira o último ponto. <b>Esc</b> cancela o gesto e <b>S</b> volta à seleção.</p>
+  <p>Em <b>Gerenciar</b>, passe o mouse sobre o número para destacar a linha ou clique para manter o destaque. Use a lixeira do traçado desejado. <b>Desfazer</b> ou <b>Ctrl+Z</b> recupera a linha excluída.</p>
+  <p>As marcações ficam na memória da aba, separadas por base. Recarregar apaga a sessão.</p>
+  <details><summary>Referências e cálculos</summary>
+  <p>A radial e a distância partem do ARP da base. A proa magnética orienta o traço. A projeção parte da posição anterior e usa um arco de círculo máximo, sem correção de vento. O mapa representa os trechos por linhas retas. Uma proa digitada gera um segmento gráfico de 20 NM.</p>
+  <p>As estimativas de tempo usam o traçado e a velocidade no solo (GS) informada. Consideram os próximos 200 NM sem mudanças de velocidade ou altitude. Os tempos contam a partir da marcação e não acompanham o relógio.</p>
+  <p>O través corresponde à aproximação lateral a 90° da trajetória. Em SBPJ, a referência para o través é o VOR PMS. Nas demais bases, o ARP.</p></details>
+  <details><summary>Fontes cartográficas</summary><p>O mapa local funciona sem internet. Ruas, Cinza claro e Relevo consultam a Esri. O OpenStreetMap também usa a internet. Se a conexão falhar, o mapa local reaparece.</p><p>Natural Earth · IBGE · OpenStreetMap (ODbL). Vias e margens detalhadas na região de Palmas. A escala de visualização limita os nomes e fixos exibidos.</p><p>Municípios brasileiros, Kelvin S. do Prado.</p><pre style="white-space:pre-wrap">${license}</pre></details>
+  <p>Ferramenta de estudo, sem vigilância ou alerta de conflito. Não usar para controle ou separação de tráfego.</p>`;

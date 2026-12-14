@@ -1,0 +1,303 @@
+#consultation-panel {
+  --bg-card: var(--surface);
+  --bg-secondary: var(--raised);
+  --bg-input: var(--raised);
+  --border: var(--line);
+  --border-focus: var(--sky);
+  --text-primary: var(--ink);
+  --text-secondary: var(--muted);
+  --text-muted: var(--muted);
+  --font-mono: var(--mono);
+  --success: var(--sky);
+  --accent-light: var(--raised);
+  --accent-dim: color-mix(in srgb, var(--sky) 18%, transparent);
+  --glow: none;
+  color: var(--ink);
+  min-width: 0;
+}
+
+#view-operacao {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+#consultation-panel .route-stack {
+  display: grid;
+  gap: 6px;
+}
+
+#consultation-panel .route-field-label {
+  color: var(--ink);
+  min-height: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+#consultation-panel .route-field + .route-field-label {
+  margin-top: 4px;
+}
+
+#consultation-panel .route-field {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 4px 0 10px;
+  gap: 4px;
+  border-radius: 8px;
+}
+
+#consultation-panel .route-field > svg {
+  margin-right: 3px;
+}
+
+#consultation-panel .route-field input {
+  border: 0;
+  padding: 8px 0;
+  font-size: 16px;
+  letter-spacing: 0;
+}
+
+#consultation-panel input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+  font: 400 14px/1.35 'Segoe UI', system-ui, sans-serif;
+  letter-spacing: 0;
+}
+
+#consultation-panel .field-icon-btn {
+  width: 32px;
+  height: 36px;
+  padding: 0;
+  border-radius: 6px;
+  color: var(--muted);
+}
+
+#consultation-panel .field-icon-btn:hover,
+#consultation-panel .pl-consult-secondary:hover,
+#consultation-panel .history-item:hover {
+  background: var(--raised);
+  border-color: var(--edge);
+  color: var(--ink);
+}
+
+#consultation-panel :is(button, summary):focus-visible {
+  outline: 2px solid var(--sky);
+  outline-offset: 2px;
+}
+
+#consultation-panel .rota-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+#consultation-panel .pl-consult-submit,
+#consultation-panel .pl-consult-secondary {
+  justify-content: center;
+  min-height: 44px;
+  border-radius: 8px;
+  padding: 0 12px;
+  font-size: 15px;
+}
+
+#consultation-panel .pl-consult-submit:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+#consultation-panel .pl-consult-secondary {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.pl-consult-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+#consultation-panel .pl-consult-details {
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+#consultation-panel .pl-consult-details + .pl-consult-details {
+  margin-top: 0;
+}
+
+#consultation-panel .pl-consult-details > summary,
+#consultation-panel .panel-accordion > summary {
+  min-height: 44px;
+  padding: 11px 3px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  cursor: pointer;
+}
+
+#consultation-panel .panel-accordion > summary {
+  padding-inline: 10px;
+}
+
+#consultation-panel .panel-accordion > summary small {
+  font-size: 12px;
+}
+
+.pl-consult-base {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 14px;
+  padding-bottom: 12px;
+}
+
+.pl-consult-base strong,
+.pl-consult-base dd {
+  color: var(--ink);
+}
+
+.pl-consult-base dl {
+  display: grid;
+  margin: 6px 0 0;
+  gap: 4px;
+}
+
+.pl-consult-base dl div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+
+.pl-consult-base dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+#consultation-panel .result-card {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px;
+  animation: none;
+}
+
+#consultation-panel .result-head {
+  align-items: start;
+}
+
+#consultation-panel .result-title,
+#consultation-panel .traj-dest {
+  color: var(--ink);
+  font: 600 14px/1.4 'Segoe UI', system-ui, sans-serif;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  overflow: visible;
+}
+
+#consultation-panel .big-readout {
+  border: 0;
+  border-radius: 6px;
+  color: var(--sky);
+  background: var(--raised);
+}
+
+#consultation-panel .big-readout small,
+#consultation-panel .inst-lbl {
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+
+#consultation-panel #rdl-value {
+  font-size: 32px;
+}
+
+#consultation-panel .instruments {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+#consultation-panel .inst {
+  background: transparent;
+  border: 0;
+  padding-inline: 1px;
+}
+
+#consultation-panel .inst-val {
+  color: var(--ink);
+  font-size: 15px;
+}
+
+#consultation-panel .result-foot {
+  gap: 2px 12px;
+  flex-wrap: wrap;
+}
+
+#consultation-panel :is(.result-foot, .traj-kicker, .traj-route-line, .route-proa-pill, .traj-unit, .fp-field > span, .fp-field small, .tl-kind, .tl-sub, .tl-dur, .tl-badge, .level-hint) {
+  font-size: 12px;
+}
+
+#consultation-panel .fp-field small {
+  white-space: normal;
+}
+
+#consultation-panel .fp-field input {
+  font-size: 16px;
+  min-width: 0;
+}
+
+#consultation-panel .history-item {
+  text-align: left;
+  min-height: 44px;
+  gap: 8px;
+  color: var(--ink);
+}
+
+#consultation-panel .history-rdl {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  color: var(--ink);
+}
+
+#consultation-panel .history-meta {
+  flex: none;
+  font-size: 12px;
+}
+
+#consultation-panel .history-empty {
+  padding: 8px 0 12px;
+  text-align: left;
+  font-size: 14px;
+}
+
+#btn-clear-history {
+  margin: 8px 0;
+}
+
+.pl-unified .pl-side > .pl-version {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 12px 0 0;
+}
+
+#startup-actions {
+  padding: 24px;
+}
+
+#startup-actions p {
+  margin-bottom: 8px;
+}
+
+@media (pointer: coarse) {
+  #consultation-panel .field-icon-btn {
+    height: 44px;
+    width: 44px;
+  }
+}

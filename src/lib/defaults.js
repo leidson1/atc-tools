@@ -4,10 +4,12 @@ export const DEFAULT_AERODROMES = {
     name: 'Brigadeiro Lysias Rodrigues',
     city: 'Palmas',
     state: 'TO',
-    arp_lat: -10.2914,
-    arp_lon: -48.3569,
+    // AIP Brasil, SBPJ AD 2.2, itens 1 e 5. O WFS de ADs não informa declinação.
+    // https://aisweb.decea.mil.br/eaip/A%2018-2026_2026_10_01/eAIP/AD%202%20SBPJ-pt-BR.html
+    arp_lat: -10.29,
+    arp_lon: -48.357778,
     elevation_ft: 774.0,
-    magnetic_variation: -21.5,
+    magnetic_variation: -22,
   },
   SBBR: {
     icao_code: 'SBBR',

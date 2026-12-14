@@ -67,6 +67,7 @@ jobs:
         if: steps.check.outputs.changed == 'true'
         run: |
           node scripts/check-data.mjs --fail-on-change
+          npm test
           npm run build
           npm run build:single
 
@@ -85,12 +86,11 @@ jobs:
           fi
           echo "has_diff=true" >> "$GITHUB_OUTPUT"
 
-          # Se so o metadata mudou (D-AMDT nova do ROTAER ou revalidacao semanal
-          # sem dado novo), registra mas nao publica: o app gerado seria
-          # identico, porque ele nao usa nada do ROTAER.
+          # O app exibe a ultima sincronizacao. Republicar a metadata atualiza
+          # a data sem mudar o hash de conteudo nem pedir outro download.
           if [ "$mudados" = "src/data/metadata.json" ]; then
             echo "data_changed=false" >> "$GITHUB_OUTPUT"
-            echo "Only metadata changed; will commit without deploying."
+            echo "Only metadata changed; publishing the new sync timestamp."
           else
             echo "data_changed=true" >> "$GITHUB_OUTPUT"
             echo "Data files changed:"
@@ -118,13 +118,6 @@ jobs:
           git push origin "HEAD:${DEFAULT_BRANCH}" \
             || ( git pull --rebase origin "${DEFAULT_BRANCH}" \
                  && git push origin "HEAD:${DEFAULT_BRANCH}" )
-
-          # O commit so do metadata precisa entrar mesmo sem deploy: e a data dele
-          # que a revalidacao semanal do check-data usa como referencia.
-          if [ "$DATA_CHANGED" != "true" ]; then
-            echo "Metadata registrada; app inalterado, deploy dispensado."
-            exit 0
-          fi
 
           # Push via GITHUB_TOKEN nao dispara outros workflows; aciona o deploy explicitamente.
           gh workflow run deploy-pages.yml --ref "${DEFAULT_BRANCH}"

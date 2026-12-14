@@ -386,8 +386,43 @@
 .history-rdl { font-family: var(--font-mono); color: var(--accent); font-size: 13px; font-weight: 700; }
 .history-meta { font-size: 11px; color: var(--text-muted); }
 
-/* === Cache stats (settings) === */
-.cache-stats { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 12px; font-size: 13px; font-family: var(--font-mono); color: var(--text-secondary); }
+/* Dados da base local e comparação com a publicação web */
+#settings-modal .modal-content { max-height: 92vh; overflow-y: auto; }
+#settings-modal .modal-header { padding-block: 10px; }
+#settings-modal .btn-icon { width: 44px; height: 44px; color: var(--text-secondary); }
+#settings-modal .form-group label { color: var(--text-primary); font-size: 15px; }
+#settings-modal .form-hint { color: var(--text-secondary); font-size: 14px; margin-top: 6px; }
+#settings-default-aero { font-size: 16px; text-transform: uppercase; }
+#btn-save-settings { min-height: 44px; font-size: 15px; }
+.data-info {
+  border-top: 1px solid var(--border);
+  margin-top: 24px;
+  padding-top: 20px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.data-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; }
+.data-heading h3 { font-size: 16px; color: var(--text-primary); }
+#settings-version, .data-source { font-size: 13px; }
+#data-status { display: flex; gap: 8px; margin: 6px 0 16px; align-items: baseline; color: var(--text-primary); }
+#data-status::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+#data-status[data-state="same"]::before { background: var(--success); }
+#data-status:is([data-state="stale"], [data-state="different"], [data-state="unknown"])::before { background: var(--warning); }
+.data-info dl > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 2px 12px; margin-block: 8px; }
+.data-info dd { font-weight: 600; color: var(--text-primary); }
+.data-source { margin-top: 16px; }
+@media (max-width: 460px) {
+  .data-info dl > div:last-child { flex-direction: column; }
+}
 
 /* === Form group (settings/welcome) === */
 .form-group { margin-bottom: 16px; }

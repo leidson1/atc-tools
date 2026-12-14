@@ -78,6 +78,10 @@ O workflow `.github/workflows/check-data.yml` roda diariamente e executa:
 node scripts/check-data.mjs --fail-on-change
 ```
 
-Quando a fonte oficial divergir da fotografia gravada em `src/data/metadata.json`, o workflow falha para servir como alerta de atualizacao.
+A checagem compara os nove campos importados de cada AD e heliponto por ICAO, mesmo sem alteração de contagem ou emenda. As demais camadas continuam com a verificação de resumos e a revalidação completa a cada sete dias. Uma resposta de ADs incompleta, duplicada ou inválida interrompe a sincronização.
 
-O workflow `.github/workflows/update-data.yml` roda logo depois. Quando encontra mudanca oficial, ele executa `npm run data:sync`, valida build web/offline, cria a branch `data/update-official-sources` e abre um PR draft automatico para revisao humana antes da publicacao.
+O workflow `.github/workflows/update-data.yml` repete a checagem de forma independente. Quando necessário, executa `npm run data:sync`, confere a base, roda `npm test` e valida as versões web e offline. Publica os dados diretamente na branch padrão e aciona o GitHub Pages. Uma revalidação sem alteração dos dados atualiza a data de sincronização sem disparar aviso de novo download.
+
+Em **Configurações → Dados aeronáuticos**, a emenda é a da camada de ADs. A sincronização é a última coleta completa confirmada, em horário de Brasília. O indicador compara o conteúdo carregado com o publicado pelo ATC Tools. Ele não atesta a vigência operacional dos dados. A cópia offline continua disponível sem conexão e requer novo download quando os dados ou o aplicativo mudam.
+
+Os ADs do GeoAISWEB têm prioridade. Valores locais só completam campos ausentes de localidades que ainda constam na fonte. A camada de ADs não fornece declinação magnética. O Radiais usa a referência cadastrada quando disponível e identifica as estimativas na tela.

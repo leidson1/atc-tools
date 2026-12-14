@@ -1,4 +1,5 @@
 import { getApiConfig, saveApiConfig, getCacheStats } from './api.js';
+import { showDataStatus } from './version-indicator.js';
 import { showToast } from './results-panel.js';
 
 export function initSettings(onSave) {
@@ -11,6 +12,7 @@ export function initSettings(onSave) {
     await loadCurrentConfig();
     await loadCacheStats();
     modal.classList.remove('hidden');
+    showDataStatus();
   });
 
   btnClose.addEventListener('click', () => {
@@ -49,8 +51,8 @@ export function initSettings(onSave) {
 async function loadCacheStats() {
   try {
     const stats = await getCacheStats();
-    const el = document.getElementById('stats-text');
-    el.textContent = `${stats.total_ads} aeródromos + ${stats.waypoints} waypoints`;
+    document.getElementById('stats-ads').textContent = stats.total_ads.toLocaleString('pt-BR');
+    document.getElementById('stats-fixes').textContent = stats.waypoints.toLocaleString('pt-BR');
   } catch (err) {
     console.error('Failed to load cache stats:', err);
   }

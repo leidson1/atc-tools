@@ -32,6 +32,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Test before publishing
+        run: npm test
+
       - name: Build for Pages
         run: npm run build
 

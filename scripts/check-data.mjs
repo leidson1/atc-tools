@@ -4,6 +4,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { AERODROMES_LAYER, AERODROMES_PATH, aerodromesMatch, parseAerodromes } from './lib/aerodromes.mjs';
 import { WFS_BASES, fetchDecea, fetchWfs, isAcessoBloqueado, isNetworkError } from './lib/decea-fetch.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -16,7 +17,7 @@ const FAIL_ON_CHANGE = process.argv.includes('--fail-on-change');
 const SYNC_MAX_DIAS = 7;
 
 const LAYERS = [
-  { label: 'Aerodromos/Helipontos', layer: 'ICA:airport_heliport', local: 'src/data/aerodromes.json', uniqueField: 'localidade_id' },
+  { label: 'Aerodromos/Helipontos', layer: AERODROMES_LAYER, local: AERODROMES_PATH },
   { label: 'Fixos', layer: 'ICA:waypoint_aisweb', local: 'src/data/waypoints.json', uniqueField: 'ident' },
   { label: 'VOR', layer: 'ICA:vor' },
   { label: 'NDB', layer: 'ICA:ndb' },
@@ -25,11 +26,10 @@ const LAYERS = [
   { label: 'FIR', layer: 'ICA:fir', local: 'src/fir-boundaries.json', localGeoJson: true },
 ];
 
-function localCount(item) {
+function readLocalLayer(item) {
   if (!item.local) return null;
   try {
-    const data = JSON.parse(readFileSync(resolve(ROOT, item.local), 'utf8'));
-    return item.localGeoJson ? data.features?.length ?? null : data.length ?? null;
+    return JSON.parse(readFileSync(resolve(ROOT, item.local), 'utf8'));
   } catch {
     return null;
   }
@@ -80,20 +80,24 @@ async function fetchLayerSummary(item) {
   // So conta como porta usada a que de fato entregou a camada.
   basesUsadas.add(base);
   const data = await res.json();
+  const aerodromes = item.layer === AERODROMES_LAYER ? parseAerodromes(data) : null;
   const features = data.features || [];
   const amendments = features.map((f) => f.properties?.emenda);
   const futureAmendments = features.map((f) => f.properties?.emenda_futura);
-  const uniqueCount = item.uniqueField
+  const uniqueCount = aerodromes?.length ?? (item.uniqueField
     ? new Set(features.map((f) => String(f.properties?.[item.uniqueField] || '').trim()).filter(Boolean)).size
-    : null;
+    : null);
 
   return {
-    layer: item.layer,
-    officialCount: features.length,
-    comparableCount: uniqueCount ?? features.length,
-    uniqueCount,
-    amendment: summarize(amendments),
-    futureAmendment: summarize(futureAmendments),
+    aerodromes,
+    summary: {
+      layer: item.layer,
+      officialCount: features.length,
+      comparableCount: uniqueCount ?? features.length,
+      uniqueCount,
+      amendment: summarize(amendments),
+      futureAmendment: summarize(futureAmendments),
+    },
   };
 }
 
@@ -123,6 +127,7 @@ async function main() {
 
   const previous = readLocalMetadata();
   let shouldFail = false;
+  let aerodromesChanged = false;
   const falhas = [];
   const metadata = {
     generated_at: new Date().toISOString(),
@@ -146,10 +151,9 @@ async function main() {
   if (rotaerChanged) shouldFail = true;
 
   // Rede de seguranca. O ruido diario do PDF tinha um efeito colateral util:
-  // forcava um sync completo todo dia, o que pegava de brinde uma correcao do
-  // DECEA que nao alterasse contagem nem emenda de nenhuma camada. Sem ele,
-  // essa correcao passaria despercebida ate a proxima emenda; com este limite,
-  // e pega em no maximo SYNC_MAX_DIAS.
+  // forcava um sync completo todo dia, o que tambem pegava correcoes que nao
+  // alteravam contagem nem emenda. A checagem diaria compara o conteudo dos
+  // aerodromos diretamente. O limite cobre as demais camadas.
   const ultimaSync = Date.parse(previous?.generated_at || '');
   const idadeDias = Number.isFinite(ultimaSync) ? (Date.now() - ultimaSync) / 86_400_000 : null;
   const syncVencido = idadeDias !== null && idadeDias >= SYNC_MAX_DIAS;
@@ -173,12 +177,15 @@ async function main() {
   console.log('GeoAISWEB');
   for (const item of LAYERS) {
     try {
-      const summary = await fetchLayerSummary(item);
+      const { summary, aerodromes } = await fetchLayerSummary(item);
       metadata.layers[item.layer] = summary;
-      const local = localCount(item);
+      const data = readLocalLayer(item);
+      const local = item.localGeoJson ? data?.features?.length : data?.length;
       const previousLayer = previous?.layers?.[item.layer];
       const remoteChanged = hasChanged(summary, previousLayer);
-      if (remoteChanged) shouldFail = true;
+      const contentChanged = aerodromes !== null && !aerodromesMatch(data, aerodromes);
+      if (contentChanged) aerodromesChanged = true;
+      if (remoteChanged || contentChanged) shouldFail = true;
       const status = local == null
         ? ''
         : local === summary.comparableCount
@@ -186,7 +193,10 @@ async function main() {
           : `DIFERENTE local=${local}`;
       if (status.startsWith('DIFERENTE')) shouldFail = true;
       const unique = summary.uniqueCount == null ? '' : ` | unicos=${summary.uniqueCount}`;
-      const changed = remoteChanged ? ' | MUDOU' : '';
+      const changed = [
+        remoteChanged ? ' | MUDOU' : '',
+        contentChanged ? ' | CONTEUDO DIFERENTE' : '',
+      ].join('');
 
       console.log(`  ${item.label}: oficial=${summary.officialCount}${unique}${status ? ` | ${status}` : ''}${changed}`);
       console.log(`    emenda: ${summary.amendment}`);
@@ -249,6 +259,10 @@ async function main() {
   }
 
   if (WRITE_METADATA) {
+    if (aerodromesChanged) {
+      console.log('\nMetadata nao gravada: os aerodromos locais diferem da fonte oficial.');
+      process.exit(2);
+    }
     mkdirSync(dirname(METADATA_PATH), { recursive: true });
     writeFileSync(METADATA_PATH, `${JSON.stringify(metadata, null, 2)}\n`);
     console.log(`\nMetadata gravada em ${METADATA_PATH}`);

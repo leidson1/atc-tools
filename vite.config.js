@@ -27,17 +27,25 @@ function readDataInfo() {
   let hash = null;
   try {
     const h = createHash('sha1');
-    for (const f of DATA_FILES) h.update(readFileSync(new URL(`./${f}`, import.meta.url)));
+    // O Git pode trocar LF por CRLF no Windows. Isso não é uma mudança de dados.
+    for (const f of DATA_FILES) {
+      h.update(readFileSync(new URL(`./${f}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n'));
+    }
     hash = h.digest('hex').slice(0, 12);
   } catch {
     hash = null;
   }
 
   let amendment = null;
+  let syncedAt = null;
+  let adAmendments = [];
   try {
     const meta = JSON.parse(
       readFileSync(new URL('./src/data/metadata.json', import.meta.url), 'utf8')
     );
+    syncedAt = meta.generated_at || null;
+    const adLayer = meta.layers?.['ICA:airport_heliport'];
+    adAmendments = [...new Set(adLayer?.amendment?.match(/\d{4}-\d{2}-\d{2}/g) || [])].sort();
     // Campo no formato "2026-09-03Z (6077)", ou varias emendas separadas por
     // virgula quando a camada esta mista. Fica a mais recente.
     const datas = DATA_LAYERS.flatMap(
@@ -48,7 +56,7 @@ function readDataInfo() {
     amendment = null;
   }
 
-  return { hash, amendment };
+  return { hash, amendment, syncedAt, adAmendments };
 }
 
 const dataInfo = readDataInfo();
@@ -69,6 +77,8 @@ function versionJsonPlugin() {
               released: new Date().toISOString(),
               data_hash: dataInfo.hash,
               data_amendment: dataInfo.amendment,
+              data_synced_at: dataInfo.syncedAt,
+              ad_amendments: dataInfo.adAmendments,
               // Lido por copias offline da 0.11.7, que comparam esta data com
               // a embutida e avisam se a remota for mais nova. Antes era o
               // horario da checagem diaria; agora e a emenda, que so avanca
@@ -94,8 +104,11 @@ export default defineConfig({
   clearScreen: false,
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
+    __SINGLE_FILE__: JSON.stringify(singleFile),
     __DATA_HASH__: JSON.stringify(dataInfo.hash),
     __DATA_AMENDMENT__: JSON.stringify(dataInfo.amendment),
+    __DATA_SYNCED_AT__: JSON.stringify(dataInfo.syncedAt),
+    __AD_AMENDMENTS__: JSON.stringify(dataInfo.adAmendments),
   },
   server: {
     port: 1420,

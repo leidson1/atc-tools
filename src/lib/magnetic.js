@@ -27,6 +27,17 @@ export function magneticDeclination(lat, lon) {
   return weightSum > 0 ? valueSum / weightSum : -21.0;
 }
 
+// A rosa e os cálculos de RDL usam a mesma referência, inclusive para 0°.
+export function declinationForBase(info) {
+  return info.magnetic_variation ?? magneticDeclination(info.arp_lat, info.arp_lon);
+}
+
+export function formatDeclination(decl, estimated = false) {
+  const magnitude = Number(Math.abs(decl).toFixed(1));
+  const direction = decl < 0 ? ' W' : decl > 0 ? ' E' : '';
+  return `${magnitude}°${direction}${estimated ? ' (est.)' : ''}`;
+}
+
 export function trueToMagnetic(trueBearing, lat, lon) {
   const decl = magneticDeclination(lat, lon);
   return normalizeBearing(trueBearing - decl);

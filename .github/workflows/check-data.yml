@@ -37,7 +37,7 @@ jobs:
           elif [ "$status" -eq 2 ]; then
             # Nova emenda/camada alterada, ou revalidacao semanal (ver
             # SYNC_MAX_DIAS em check-data.mjs). O motivo esta no log acima.
-            echo "::notice title=Sincronizacao pendente::Mudanca nas fontes oficiais ou revalidacao semanal. O workflow Update Official Data vai sincronizar; so publica se algum dado mudar."
+            echo "::notice title=Sincronizacao pendente::Mudanca nas fontes oficiais ou revalidacao semanal. O workflow Update Official Data vai sincronizar e publicar a referencia atualizada."
           elif [ "$status" -eq 3 ]; then
             echo "::warning title=Fontes oficiais indisponiveis::DECEA inacessivel (rede) apos varias tentativas. Verificacao pulada; tenta novamente amanha."
           elif [ "$status" -eq 4 ]; then

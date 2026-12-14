@@ -1,31 +1,9 @@
-import rawAerodromes from '../data/aerodromes.json';
-import rawWaypoints from '../data/waypoints.json';
-import { DEFAULT_AERODROMES } from './defaults.js';
+import rawAerodromes from '../data/aerodromes.json' with { type: 'json' };
+import rawWaypoints from '../data/waypoints.json' with { type: 'json' };
+import { createAerodromeCatalog } from './aerodrome-catalog.js';
 
-const aerodromes = new Map();
+const aerodromes = createAerodromeCatalog(rawAerodromes);
 const waypoints = new Map();
-
-for (const ad of rawAerodromes) {
-  aerodromes.set(ad.icao.toUpperCase(), {
-    icao_code: ad.icao.toUpperCase(),
-    name: ad.name,
-    city: ad.city,
-    state: ad.uf,
-    arp_lat: ad.lat,
-    arp_lon: ad.lon,
-    elevation_ft: ad.elevation_ft ?? 0,
-    magnetic_variation: null,
-    type: ad.type || 'AD',
-    use: ad.use || '',
-    operation: ad.operation || '',
-    fir: ad.fir || '',
-    amendment: ad.amendment || '',
-  });
-}
-
-for (const [icao, info] of Object.entries(DEFAULT_AERODROMES)) {
-  aerodromes.set(icao, { ...aerodromes.get(icao), ...info });
-}
 
 for (const wpt of rawWaypoints) {
   const id = wpt.id.toUpperCase();

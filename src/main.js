@@ -8,6 +8,7 @@ import './styles/train.css';
 
 import { calculateRdl, getAerodromeInfo } from './api.js';
 import { clearTrajectory, initMap, setAerodrome, showRdlOnMap } from './map.js';
+import { declinationForBase, formatDeclination } from './lib/magnetic.js';
 import { drawCompassRose } from './compass-rose.js';
 import { initAirspaceLayers, toggleLayer } from './airspace-layers.js';
 import { getFirForPoint, getFirInfo } from './fir-data.js';
@@ -28,6 +29,7 @@ let baseAerodrome = null;
 let map = null;
 
 async function init() {
+  initVersionIndicator();
   // Show welcome screen on first run - waits for user to select base AD
   const selectedBase = await showWelcomeIfNeeded();
 
@@ -56,9 +58,6 @@ async function init() {
 
   // Initialize mobile drawer
   initDrawer();
-
-  // Initialize version indicator (offline build only)
-  initVersionIndicator();
 
   // Initialize trajectory / TMA crossing tool
   initTrajectory();
@@ -149,14 +148,12 @@ function setBaseAerodrome(info) {
   document.getElementById('base-icao').textContent = info.icao_code;
   document.getElementById('base-city').textContent = `${info.city}/${info.state}`;
   document.getElementById('base-arp').textContent = `${info.arp_lat.toFixed(4)}, ${info.arp_lon.toFixed(4)}`;
-  document.getElementById('base-elev').textContent = `${info.elevation_ft} ft`;
+  document.getElementById('base-elev').textContent = info.elevation_ft == null ? '—' : `${info.elevation_ft} ft`;
   document.getElementById('base-fir').textContent = `${baseFir} (${firInfo.label})`;
   document.getElementById('base-fir').style.color = firInfo.color;
 
-  const varMag = info.magnetic_variation;
-  document.getElementById('base-var').textContent = varMag
-    ? `${Math.abs(varMag).toFixed(1)}° ${varMag < 0 ? 'W' : 'E'}`
-    : '--';
+  const decl = declinationForBase(info);
+  document.getElementById('base-var').textContent = formatDeclination(decl, info.magnetic_variation == null);
 
   // Update RDL label
   const rdlBaseLabel = document.getElementById('rdl-base-icao');
@@ -167,7 +164,6 @@ function setBaseAerodrome(info) {
   setAerodrome(info.arp_lat, info.arp_lon, info.name, info.icao_code);
 
   // Draw compass rose
-  const decl = varMag || -21;
   drawCompassRose(map, info.arp_lat, info.arp_lon, decl);
 
   updateStatus(`FIR ${baseFir}`);

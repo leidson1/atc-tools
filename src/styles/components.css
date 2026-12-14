@@ -6,6 +6,8 @@
   right: 0;
   bottom: 0;
   background: linear-gradient(135deg, #f0f2f5 0%, #e0e7ef 100%);
+  overflow-y: auto;
+  padding-block: 16px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -15,7 +17,8 @@
 .welcome-card {
   background: #ffffff;
   border-radius: 16px;
-  padding: 48px 40px;
+  padding: 40px 32px;
+  margin-block: auto;
   width: 440px;
   max-width: 90vw;
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
@@ -63,8 +66,8 @@
 }
 
 .welcome-hint {
-  font-size: 11px;
-  color: var(--text-muted);
+  font-size: 14px;
+  color: var(--text-secondary);
   margin-bottom: 12px;
   line-height: 1.5;
 }
@@ -121,8 +124,14 @@
 
 .welcome-version {
   margin-top: 16px;
-  font-size: 11px;
-  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+#welcome-ad-input::placeholder { color: var(--text-secondary); letter-spacing: 1px; font-size: 14px; }
+@media (max-width: 460px) {
+  .welcome-card { padding: 28px 20px; }
 }
 
 /* === Update Banner === */

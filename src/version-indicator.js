@@ -1,3 +1,5 @@
+import { formatAmendment, formatSyncDate, publicationStatus } from './lib/data-status.js';
+
 const VERSION_URL = 'https://leidson1.github.io/atc-tools/version.json';
 const APP_VERSION = (typeof __APP_VERSION__ !== 'undefined') ? __APP_VERSION__ : 'dev';
 // Identidade dos dados oficiais embutidos neste build: hash do conteúdo e a
@@ -5,19 +7,12 @@ const APP_VERSION = (typeof __APP_VERSION__ !== 'undefined') ? __APP_VERSION__ :
 const DATA_HASH = (typeof __DATA_HASH__ !== 'undefined') ? __DATA_HASH__ : null;
 const DATA_AMENDMENT = (typeof __DATA_AMENDMENT__ !== 'undefined') ? __DATA_AMENDMENT__ : null;
 
-// "2026-09-03" -> "03/09/2026". Formata a string à mão: new Date("2026-09-03")
-// é meia-noite UTC, que no fuso de Brasília ainda é o dia anterior. Aceitar só
-// esse formato também garante que nada além de dígitos vá parar no innerHTML.
-function formatarEmenda(ymd) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd || '');
-  return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
-}
+const DATA_SYNCED_AT = typeof __DATA_SYNCED_AT__ !== 'undefined' ? __DATA_SYNCED_AT__ : null;
+const AD_AMENDMENTS = typeof __AD_AMENDMENTS__ !== 'undefined' ? __AD_AMENDMENTS__ : [];
+const adDates = AD_AMENDMENTS.map(formatAmendment).filter(Boolean).join(', ');
 
 function isOfflineBuild() {
-  // The single-file build is loaded from file:// or has no path / lives outside /atc-tools/
-  if (location.protocol === 'file:') return true;
-  // Otherwise we're being served from somewhere — likely the GH Pages site or a local server
-  return false;
+  return __SINGLE_FILE__ || location.protocol === 'file:';
 }
 
 function showUpdateBanner(texto) {
@@ -39,47 +34,86 @@ function showUpdateBanner(texto) {
 }
 
 function injectVersionLabel() {
-  // Always show version in the welcome screen and as a small footer in settings
-  const welcomeVer = document.querySelector('.welcome-version');
-  if (!welcomeVer) return;
-  // A emenda dos dados importa mais que a versão do app: é ela que diz se a
-  // TMA/CTR e os aeródromos em mãos ainda valem.
-  const emenda = formatarEmenda(DATA_AMENDMENT);
-  const dados = emenda ? ` · dados: emenda ${emenda}` : '';
-  welcomeVer.textContent = `v${APP_VERSION}${isOfflineBuild() ? ' (offline)' : ''}${dados}`;
+  const version = `v${APP_VERSION}${isOfflineBuild() ? ' · offline' : ''}`;
+  document.querySelector('.welcome-version').textContent = adDates
+    ? `${version} · ADs de ${adDates}` : version;
+  document.getElementById('settings-version').textContent = version;
+  document.getElementById('ad-amendment').textContent = adDates || 'Indisponível';
+  document.getElementById('sync-date').textContent = formatSyncDate(DATA_SYNCED_AT);
+}
+
+let pendingVersion;
+async function fetchVersion() {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 6000);
+  try {
+    const url = isOfflineBuild() ? VERSION_URL : new URL('version.json', document.baseURI);
+    const res = await fetch(url, { cache: 'no-store', signal: controller.signal });
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+function getPublishedVersion() {
+  pendingVersion ??= fetchVersion().finally(() => { pendingVersion = null; });
+  return pendingVersion;
+}
+
+export async function showDataStatus() {
+  const el = document.getElementById('data-status');
+  el.dataset.state = 'pending';
+  el.textContent = 'Conferindo a publicação…';
+  const published = await getPublishedVersion();
+  const { state, syncedAt } = publicationStatus(DATA_HASH, DATA_SYNCED_AT, published);
+  const remoteDates = Array.isArray(published?.ad_amendments)
+    ? published.ad_amendments.map(formatAmendment).filter(Boolean).join(', ') : '';
+  // A emenda pode mudar mesmo quando nenhum dos campos importados mudou.
+  // Só aceite a referência mais recente se o conteúdo também coincidir.
+  const reference = remoteDates && syncedAt && syncedAt === published.data_synced_at
+    && state !== 'different' && state !== 'unknown' ? remoteDates : adDates;
+  document.getElementById('ad-amendment').textContent = reference || 'Indisponível';
+  const messages = {
+    same: 'Dados iguais aos da versão publicada',
+    unknown: 'Não foi possível conferir a publicação.',
+    stale: 'Há 7 dias ou mais sem sincronização confirmada.',
+    different: isOfflineBuild()
+      ? 'Dados diferentes da publicação. Baixe a nova cópia.'
+      : 'Dados diferentes da publicação. Recarregue a página.',
+  };
+  document.getElementById('sync-date').textContent = formatSyncDate(syncedAt);
+  el.dataset.state = state;
+  el.textContent = messages[state];
 }
 
 async function checkRemoteVersion() {
   if (!isOfflineBuild()) return;
-  try {
-    const res = await fetch(VERSION_URL, { cache: 'no-store' });
-    if (!res.ok) return;
-    const data = await res.json();
+  const data = await getPublishedVersion();
+  if (!data) return;
 
-    // Versao nova do app.
-    if (data?.version && data.version !== APP_VERSION) {
-      showUpdateBanner(
-        `Nova versão disponível: <strong>v${data.version}</strong> (você está em v${APP_VERSION})`
-      );
-      return;
-    }
+  // Versao nova do app.
+  if (typeof data.version === 'string' && /^\d+\.\d+\.\d+$/.test(data.version) && data.version !== APP_VERSION) {
+    showUpdateBanner(
+      `Nova versão disponível: <strong>v${data.version}</strong> (você está em v${APP_VERSION})`
+    );
+    return;
+  }
 
-    // Mesma versão do app, dados oficiais diferentes: o caso comum, já que o
-    // DECEA publica emenda a cada ciclo AIRAC e a versão do app quase nunca
-    // muda. Compara o conteúdo, não datas — a data de geração mudava a cada
-    // checagem diária mesmo sem dado novo, e o aviso aparecia todo dia.
-    if (data?.data_hash && DATA_HASH && data.data_hash !== DATA_HASH) {
-      const remota = formatarEmenda(data.data_amendment);
-      const local = formatarEmenda(DATA_AMENDMENT);
-      showUpdateBanner(
-        remota && remota !== local
-          ? `Nova emenda dos dados oficiais: <strong>${remota}</strong>` +
-              (local ? ` (esta cópia é da emenda ${local})` : '')
-          : 'Os dados oficiais foram corrigidos depois que esta cópia foi baixada'
-      );
-    }
-  } catch {
-    // Silently fail - no internet or CORS, etc.
+  // Mesma versão do app, dados oficiais diferentes: o caso comum, já que o
+  // DECEA publica emenda a cada ciclo AIRAC e a versão do app quase nunca
+  // muda. Compara o conteúdo, não datas — a data de geração mudava a cada
+  // checagem diária mesmo sem dado novo, e o aviso aparecia todo dia.
+  if (data?.data_hash && DATA_HASH && data.data_hash !== DATA_HASH) {
+    const remota = formatAmendment(data.data_amendment);
+    const local = formatAmendment(DATA_AMENDMENT);
+    showUpdateBanner(
+      remota && remota !== local
+        ? `Nova emenda dos dados oficiais: <strong>${remota}</strong>` +
+            (local ? ` (esta cópia é da emenda ${local})` : '')
+        : 'Os dados oficiais foram corrigidos depois que esta cópia foi baixada'
+    );
   }
 }
 

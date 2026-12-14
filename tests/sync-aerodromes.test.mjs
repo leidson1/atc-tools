@@ -1,0 +1,257 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { pathToFileURL } from 'node:url';
+import { AERODROMES_LAYER, AERODROMES_PATH, aerodromesMatch, parseAerodromes } from '../scripts/lib/aerodromes.mjs';
+
+function feature(overrides = {}, geometry = { type: 'Point', coordinates: [-49.5, -10.5] }) {
+  return {
+    type: 'Feature',
+    properties: {
+      localidade_id: 'SBXX',
+      nome: ' Aerodromo ',
+      cidade: ' Cidade ',
+      uf: 'TO',
+      tipo: 'AD',
+      fir: 'SBBS',
+      longitude_dec: -48.35650001,
+      latitude_dec: -10.29150001,
+      elevacao: 236,
+      elev_uom: 'M',
+      emenda: '2026-11-26Z',
+      ...overrides,
+    },
+    geometry,
+  };
+}
+
+function collection(features = [feature()], overrides = {}) {
+  return {
+    type: 'FeatureCollection',
+    features,
+    totalFeatures: features.length,
+    numberMatched: features.length,
+    numberReturned: features.length,
+    ...overrides,
+  };
+}
+
+test('normaliza os campos gravados e preserva zero como coordenada ou elevacao validas', () => {
+  const data = collection([feature({ localidade_id: ' sbxx ', latitude_dec: '0', elevacao: 0 })]);
+  assert.deepEqual(parseAerodromes(data), [{
+    icao: 'SBXX',
+    name: 'Aerodromo',
+    city: 'Cidade',
+    uf: 'TO',
+    lat: 0,
+    lon: -48.3565,
+    type: 'AD',
+    fir: 'SBBS',
+    elevation_ft: 0,
+  }]);
+  assert.equal(parseAerodromes(collection())[0].elevation_ft, 774);
+});
+
+test('usa a geometria valida com propriedades ausentes e mantem elevacao ausente como null', () => {
+  const geometry = { type: 'MultiPoint', coordinates: [[-48, -10]] };
+  const [item] = parseAerodromes(collection([feature({
+    latitude_dec: null,
+    longitude_dec: '',
+    elevacao: null,
+    fir: null,
+  }, geometry)]));
+  assert.deepEqual([item.lat, item.lon, item.elevation_ft, item.fir], [-10, -48, null, '']);
+});
+
+test('rejeita unidade desconhecida e valor de elevacao nao numerico', () => {
+  for (const elev_uom of ['FAH', null]) {
+    assert.throws(
+      () => parseAerodromes(collection([feature({ elev_uom })])),
+      /unidade de elevacao invalida/
+    );
+  }
+  for (const elevacao of ['abc', '', [], false, 1e308]) {
+    assert.throws(() => parseAerodromes(collection([feature({ elevacao })])), /elevacao invalida/);
+  }
+  const [feet] = parseAerodromes(collection([feature({ elevacao: '25', elev_uom: 'FT' })]));
+  assert.equal(feet.elevation_ft, 25);
+  const [unknown] = parseAerodromes(collection([feature({ elevacao: null, elev_uom: null })]));
+  assert.equal(unknown.elevation_ft, null);
+});
+
+test('compara por ICAO sem depender da ordem de registros ou campos', () => {
+  const data = collection([feature(), feature({ localidade_id: 'SBYY' })]);
+  const local = parseAerodromes(data).reverse().map((item) => Object.fromEntries(Object.entries(item).reverse()));
+  data.features.reverse();
+  data.features[0].properties.gid = 37;
+  data.features[1].properties.emenda = '2026-12-24Z';
+  assert.equal(aerodromesMatch(local, parseAerodromes(data)), true);
+  assert.equal(aerodromesMatch([local[0], local[0]], parseAerodromes(data)), false);
+  assert.equal(aerodromesMatch(null, parseAerodromes(data)), false);
+});
+
+test('detecta cada campo importado com contagem e emenda iguais', () => {
+  const local = parseAerodromes(collection());
+  const changes = {
+    localidade_id: 'SBYY',
+    nome: 'Outro aerodromo',
+    cidade: 'Outra cidade',
+    uf: 'GO',
+    latitude_dec: -10.2916,
+    longitude_dec: -48.3566,
+    tipo: 'HP',
+    fir: 'SBAZ',
+    elevacao: 255,
+    elev_uom: 'FT',
+  };
+  for (const [field, value] of Object.entries(changes)) {
+    const official = parseAerodromes(collection([feature({ [field]: value })]));
+    assert.equal(aerodromesMatch(local, official), false, field);
+  }
+  assert.equal(aerodromesMatch(local, parseAerodromes(collection([feature({ latitude_dec: -10.2915 })]))), true);
+});
+
+test('aceita inclusao e remocao quando o GeoAISWEB confirma o total', () => {
+  const before = parseAerodromes(collection());
+  const after = parseAerodromes(collection([feature(), feature({ localidade_id: 'SBYY' })]));
+  assert.equal(aerodromesMatch(before, after), false);
+  assert.equal(aerodromesMatch(after, before), false);
+});
+
+test('rejeita resposta vazia, truncada ou sem total verificado', () => {
+  assert.throws(() => parseAerodromes({ error: 'WFS' }), /sem localidades/);
+  assert.throws(() => parseAerodromes(collection([])), /sem localidades/);
+  for (const field of ['numberMatched', 'totalFeatures', 'numberReturned']) {
+    assert.throws(() => parseAerodromes(collection([feature()], { [field]: 2 })), new RegExp(field));
+  }
+  assert.throws(
+    () => parseAerodromes(collection([feature()], { totalFeatures: null, numberMatched: 'unknown' })),
+    /sem total/
+  );
+  assert.equal(parseAerodromes(collection([feature()], { numberMatched: 'unknown', totalFeatures: '1' })).length, 1);
+});
+
+test('rejeita ICAO duplicado mesmo com caixa e espacos diferentes', () => {
+  assert.throws(
+    () => parseAerodromes(collection([feature(), feature({ localidade_id: ' sbxx ', nome: 'Outro' })])),
+    /duplicada: SBXX/
+  );
+});
+
+test('rejeita registros que seriam descartados por codigo ou coordenadas invalidas', () => {
+  assert.throws(() => parseAerodromes(collection([feature({ localidade_id: ' ' })])), /linha 1/);
+  for (const bad of [null, '', [], false, 'abc', 91]) {
+    assert.throws(
+      () => parseAerodromes(collection([feature({ latitude_dec: bad }, null)])),
+      /coordenadas validas/
+    );
+  }
+  assert.throws(
+    () => parseAerodromes(collection([feature({ longitude_dec: 181 }, { type: 'Point', coordinates: [181, 0] })])),
+    /coordenadas validas/
+  );
+  assert.throws(
+    () => parseAerodromes(collection([feature({ longitude_dec: null, latitude_dec: null }, { type: 'Point', coordinates: '12' })])),
+    /coordenadas validas/
+  );
+});
+
+function sandbox(t) {
+  const root = mkdtempSync(join(tmpdir(), 'atc-aerodromes-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, 'src', 'data'), { recursive: true });
+  cpSync(new URL('../scripts/', import.meta.url), join(root, 'scripts'), { recursive: true });
+
+  const localPath = join(root, AERODROMES_PATH);
+  writeFileSync(localPath, JSON.stringify(parseAerodromes(collection())) + '\n');
+  const metadataPath = join(root, 'src', 'data', 'metadata.json');
+  writeFileSync(metadataPath, JSON.stringify({
+    generated_at: new Date().toISOString(),
+    layers: {
+      [AERODROMES_LAYER]: {
+        layer: AERODROMES_LAYER,
+        officialCount: 1,
+        comparableCount: 1,
+        uniqueCount: 1,
+        amendment: '2026-11-26Z (1)',
+        futureAmendment: '-',
+      },
+    },
+  }));
+
+  const mockPath = join(root, 'mock-fetch.mjs');
+  writeFileSync(mockPath, [
+    "import { readFileSync } from 'node:fs';",
+    "const official = JSON.parse(readFileSync(new URL('./source.json', import.meta.url), 'utf8'));",
+    'let requests = 0;',
+    'globalThis.fetch = async (input) => {',
+    '  const url = new URL(input);',
+    '  const layer = url.searchParams.get("typeNames");',
+    '  if (!layer) return new Response();',
+    '  if (layer !== "ICA:airport_heliport") return Response.json({ features: [] });',
+    '  if (++requests > 1) throw new Error("Consulta repetida dos aerodromos");',
+    '  return Response.json(official);',
+    '};',
+  ].join('\n'));
+
+  return {
+    localPath,
+    metadataPath,
+    run(payload, script, ...args) {
+      writeFileSync(join(root, 'source.json'), JSON.stringify(payload));
+      const child = spawnSync(process.execPath, [
+        '--import', pathToFileURL(mockPath).href, join(root, 'scripts', script), ...args,
+      ], { cwd: root, encoding: 'utf8', timeout: 10_000 });
+      if (child.error) throw child.error;
+      return child;
+    },
+  };
+}
+
+test('checagem sinaliza a mudanca e a sincronizacao grava os mesmos registros comparados', (t) => {
+  const fixture = sandbox(t);
+  const unchanged = fixture.run(collection(), 'check-data.mjs', '--fail-on-change');
+  assert.equal(unchanged.status, 0, unchanged.stderr + unchanged.stdout);
+
+  const updated = collection([feature({ nome: 'Novo nome' })]);
+  const check = fixture.run(updated, 'check-data.mjs', '--fail-on-change');
+  assert.equal(check.status, 2, check.stderr + check.stdout);
+  assert.match(check.stdout, /CONTEUDO DIFERENTE/);
+  assert.doesNotMatch(check.stdout, /MUDOU/);
+
+  const previousMetadata = readFileSync(fixture.metadataPath, 'utf8');
+  const mismatch = fixture.run(updated, 'check-data.mjs', '--write-metadata');
+  assert.equal(mismatch.status, 2, mismatch.stderr + mismatch.stdout);
+  assert.equal(readFileSync(fixture.metadataPath, 'utf8'), previousMetadata);
+
+  const sync = fixture.run(updated, 'sync-aerodromes.mjs');
+  assert.equal(sync.status, 0, sync.stderr + sync.stdout);
+  assert.deepEqual(JSON.parse(readFileSync(fixture.localPath, 'utf8')), parseAerodromes(updated));
+
+  const saved = fixture.run(updated, 'check-data.mjs', '--write-metadata');
+  assert.equal(saved.status, 0, saved.stderr + saved.stdout);
+  assert.match(saved.stdout, /Metadata gravada/);
+
+  const synced = fixture.run(updated, 'check-data.mjs', '--fail-on-change');
+  assert.equal(synced.status, 0, synced.stderr + synced.stdout);
+});
+
+test('resposta parcial falha na checagem e preserva o arquivo durante sync', (t) => {
+  const fixture = sandbox(t);
+  const before = readFileSync(fixture.localPath, 'utf8');
+  const previousMetadata = readFileSync(fixture.metadataPath, 'utf8');
+  const partial = collection([feature()], { numberMatched: 2 });
+
+  const check = fixture.run(partial, 'check-data.mjs', '--fail-on-change', '--write-metadata');
+  assert.equal(check.status, 4, check.stderr + check.stdout);
+  assert.match(check.stdout, /resposta incompleta/);
+  assert.equal(readFileSync(fixture.metadataPath, 'utf8'), previousMetadata);
+
+  const sync = fixture.run(partial, 'sync-aerodromes.mjs');
+  assert.equal(sync.status, 1, sync.stderr + sync.stdout);
+  assert.match(sync.stderr, /resposta incompleta/);
+  assert.equal(readFileSync(fixture.localPath, 'utf8'), before);
+});

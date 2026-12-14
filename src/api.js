@@ -7,7 +7,7 @@ import {
 } from './lib/data-loader.js';
 import { trueBearing, normalizeBearing } from './lib/bearing.js';
 import { distanceNm } from './lib/haversine.js';
-import { magneticDeclination } from './lib/magnetic.js';
+import { declinationForBase } from './lib/magnetic.js';
 import { getConfig, saveConfig } from './lib/storage.js';
 import { parseCoordinate } from './lib/coord-parser.js';
 
@@ -16,6 +16,7 @@ function aerodromeToNavPoint(info) {
   return {
     identifier: info.icao_code,
     point_type: type,
+    magnetic_variation: info.magnetic_variation,
     name: info.name,
     lat: info.arp_lat,
     lon: info.arp_lon,
@@ -55,10 +56,7 @@ export async function calculateRdl(aerodromeIcao, pointLat, pointLon) {
 
   const trueBrg = trueBearing(aero.arp_lat, aero.arp_lon, pointLat, pointLon);
 
-  const decl =
-    aero.magnetic_variation != null
-      ? aero.magnetic_variation
-      : magneticDeclination(aero.arp_lat, aero.arp_lon);
+  const decl = declinationForBase(aero);
 
   const magBrg = normalizeBearing(trueBrg - decl);
   const dist = distanceNm(aero.arp_lat, aero.arp_lon, pointLat, pointLon);

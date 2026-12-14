@@ -206,7 +206,7 @@ async function runRoute(fromRaw, toRaw) {
   const traj = greatCirclePoints(a.lat, a.lon, b.lat, b.lon, 160);
   const dist = distanceNm(a.lat, a.lon, b.lat, b.lon);
   const tb = trueBearing(a.lat, a.lon, b.lat, b.lon);
-  const mb = normalizeBearing(tb - magneticDeclination(a.lat, a.lon));
+  const mb = normalizeBearing(tb - (a.magnetic_variation ?? magneticDeclination(a.lat, a.lon)));
   lastTrack = tb;
 
   const firsRaw = firSequenceAlong(traj);

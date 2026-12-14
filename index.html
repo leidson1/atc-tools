@@ -198,24 +198,30 @@
       <div class="modal-content">
         <div class="modal-header">
           <h2>Configurações</h2>
-          <button id="btn-close-settings" class="btn-icon">✕</button>
+          <button id="btn-close-settings" class="btn-icon" aria-label="Fechar configurações">✕</button>
         </div>
         <div class="modal-body">
           <div class="form-group">
-            <label for="settings-default-aero">Aeródromo Base</label>
+            <label for="settings-default-aero">Aeródromo de referência</label>
             <input type="text" id="settings-default-aero" placeholder="SBPJ" maxlength="4" />
-            <small class="form-hint">O aeródromo de referência para todos os cálculos de RDL</small>
+            <small class="form-hint">Origem padrão das radiais e distâncias.</small>
           </div>
-          <button id="btn-save-settings" class="btn-primary btn-full">Salvar Configurações</button>
+          <button id="btn-save-settings" class="btn-primary btn-full">Salvar configurações</button>
 
-          <hr style="margin: 20px 0; border-color: var(--border);" />
-
-          <div class="form-group">
-            <label>Banco de Dados</label>
-            <div id="cache-stats" class="cache-stats">
-              <span id="stats-text">Carregando...</span>
+          <section class="data-info" aria-labelledby="data-heading">
+            <div class="data-heading">
+              <h3 id="data-heading">Dados aeronáuticos</h3>
+              <span id="settings-version"></span>
             </div>
-          </div>
+            <p id="data-status" role="status">Conferindo a publicação…</p>
+            <dl>
+              <div><dt>ADs e helipontos</dt><dd id="stats-ads">—</dd></div>
+              <div><dt>Fixos</dt><dd id="stats-fixes">—</dd></div>
+              <div><dt>Emenda dos ADs</dt><dd id="ad-amendment">—</dd></div>
+              <div><dt>Última sincronização</dt><dd id="sync-date">—</dd></div>
+            </dl>
+            <p class="data-source">GeoAISWEB · DECEA</p>
+          </section>
         </div>
       </div>
     </div>
@@ -240,16 +246,16 @@
         </p>
 
         <div class="welcome-form">
-          <label class="welcome-label">Selecione seu Aeródromo Base</label>
-          <p class="welcome-hint">Esse será o aeródromo de referência para todos os cálculos de RDL. Você pode alterar depois nas configurações.</p>
-          <input type="text" id="welcome-ad-input" class="welcome-input" placeholder="Digite o ICAO (ex: SBPJ, SBMA, SBBR)" maxlength="4" autocomplete="off" />
+          <label class="welcome-label" for="welcome-ad-input">Selecione seu aeródromo base</label>
+          <p class="welcome-hint">Você pode alterar a referência das radiais em Configurações.</p>
+          <input type="text" id="welcome-ad-input" class="welcome-input" placeholder="ICAO (ex. SBPJ)" maxlength="4" autocomplete="off" />
           <div id="welcome-ad-info" class="welcome-ad-info hidden">
             <span id="welcome-ad-name">--</span>
           </div>
         </div>
 
         <button id="btn-welcome-start" class="btn-primary btn-full welcome-btn" disabled>INICIAR</button>
-        <p class="welcome-version">v0.9.3</p>
+        <p class="welcome-version"></p>
       </div>
     </div>
 

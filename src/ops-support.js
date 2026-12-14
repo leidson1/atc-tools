@@ -1,6 +1,7 @@
 // Apoio Operacional — checklists interativos baseados nos documentos oficiais
 // (CIRCEA 100-56 + MODELO APP PJ 2024/01). Texto fiel; UI guia o passo-a-passo.
 
+import { mountOpsCatalog } from './ops-catalog.js';
 import catalog from './data/protocols/catalog.json';
 import avsec2 from './data/protocols/avsec-anexo-2.json';
 import avsec3 from './data/protocols/avsec-anexo-3.json';
@@ -40,19 +41,32 @@ let session = null;
 let tickTimer = null;
 // Step que está com input de anotação aberto (UI state, não persiste).
 let editingNoteStepKey = null;
+let sessionView = {};
+
+function resetSessionView() {
+  editingNoteStepKey = null;
+  sessionView = {
+    mode: 'list',
+    pane: 'checklist',
+    current: selectInitialStep()?.key,
+    expanded: true,
+    pendingOnly: false,
+    contextOpen: Boolean(session.protocol.intro || session.protocol.note),
+    eventDraft: '',
+    noteDraft: '',
+  };
+}
 
 // ============================================================
 // Ícones SVG (Lucide-like)
 // ============================================================
 const I = (inner, size = 20) =>
-  `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
+  `<svg aria-hidden="true" focusable="false" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
 
 const ICONS = {
   back:        I('<path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>'),
   close:       I('<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>'),
   pdf:         I('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="13" y2="17"/>'),
-  plus:        I('<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>'),
-  pin:         I('<path d="M12 22s-7-5.5-7-12a7 7 0 0 1 14 0c0 6.5-7 12-7 12z"/><circle cx="12" cy="10" r="2.5"/>'),
   rotateCcw:   I('<polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>'),
   trash:       I('<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'),
   user:        I('<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>'),
@@ -66,21 +80,27 @@ const ICONS = {
   alertCircle: I('<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>'),
   // ações em passos
   phone:       I('<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.37 1.9.72 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.35 1.85.59 2.81.72A2 2 0 0 1 22 16.92z"/>'),
-  bell:        I('<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>'),
-  eye:         I('<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>'),
   pencil:      I('<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="m18.5 2.5 3 3L12 15l-4 1 1-4 9.5-9.5z"/>'),
-  move:        I('<polyline points="5 9 2 12 5 15"/><polyline points="9 5 12 2 15 5"/><polyline points="15 19 12 22 9 19"/><polyline points="19 9 22 12 19 15"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/>'),
-  radio:       I('<circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.48m-8.48 0a6 6 0 0 1 0-8.48m11.31-2.83a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/>'),
-  refresh:     I('<polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>'),
-  headphones:  I('<path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3v5zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3v5z"/>'),
-  users:       I('<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'),
-  shield:      I('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>'),
-  maximize:    I('<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>'),
   check:       I('<polyline points="20 6 9 17 4 12"/>'),
-  lifebuoy:    I('<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><line x1="4.93" y1="4.93" x2="9.17" y2="9.17"/><line x1="14.83" y1="14.83" x2="19.07" y2="19.07"/><line x1="14.83" y1="9.17" x2="19.07" y2="4.93"/><line x1="14.83" y1="9.17" x2="18.36" y2="5.64"/><line x1="4.93" y1="19.07" x2="9.17" y2="14.83"/>'),
-  send:        I('<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>'),
   flag:        I('<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>'),
-  dot:         I('<circle cx="12" cy="12" r="3.5"/>', 20),
+  clock:       I('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 17),
+  timer:       I('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6m3 4 2-2"/>', 17),
+  list:        I('<path d="m3 5 2 2 3-3m-5 8 2 2 3-3m-5 8 2 2 3-3m5-11h8m-8 7h8m-8 7h8"/>', 18),
+  focus:       I('<path d="M4 8V4h4m8 0h4v4m0 8v4h-4m-8 0H4v-4"/>', 18),
+  history:     I('<path d="M3 10a9 9 0 1 1 1.7 8m-2-11v4h4m5-4v5l3 2"/>', 18),
+  filter:      I('<path d="M3 5h18M6 12h12m-9 7h6"/>', 17),
+  more:        I('<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'),
+  moon:        I('<path d="M20.9 13.3A9 9 0 0 1 10.7 3.1 9 9 0 1 0 20.9 13.3Z"/>'),
+  sun:         I('<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>'),
+  left:        I('<path d="m14 17-5-5 5-5"/>', 16),
+  right:       I('<path d="m10 17 5-5-5-5"/>', 16),
+  down:        I('<path d="m7 10 5 5 5-5"/>', 16),
+  up:          I('<path d="m7 14 5-5 5 5"/>', 16),
+  branch:      I('<path d="M5 3v8a3 3 0 0 0 3 3h11m-4-4 4 4-4 4"/>', 16),
+  minus:       I('<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>', 17),
+  message:     I('<path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/>', 17),
+  arrowUp:     I('<path d="M12 19V5m-6 6 6-6 6 6"/>', 20),
+  heart:       I('<path d="M20.8 5.7a5.3 5.3 0 0 0-7.5 0L12 7l-1.3-1.3a5.3 5.3 0 1 0-7.5 7.5L12 22l8.8-8.8a5.3 5.3 0 0 0 0-7.5ZM4 12h4l2-3 2 6 2-3h6"/>', 29),
 };
 
 const GROUP_ICON = {
@@ -90,26 +110,6 @@ const GROUP_ICON = {
   'siren':          ICONS.siren,
   'alert-circle':   ICONS.alertCircle,
 };
-
-function iconForStep(text) {
-  const t = (text || '').toLowerCase();
-  if (/comunicar|informar|notificar|transmitir|repassar/.test(t)) return ICONS.phone;
-  if (/acionar|sirene|alarme|toque|hot[\s-]?line/.test(t)) return ICONS.bell;
-  if (/identificar|avisar|verificar|estar atento|confirmar|certificar/.test(t)) return ICONS.eye;
-  if (/registrar|preencher|lro|fnco|preservar/.test(t)) return ICONS.pencil;
-  if (/orientar|deslocar|trajetória|posição|área|taxiar|estacionamento/.test(t)) return ICONS.move;
-  if (/restringir|alocar.{0,15}frequência|frequência exclusiva/.test(t)) return ICONS.radio;
-  if (/retransmitir/.test(t)) return ICONS.refresh;
-  if (/atender|chamada/.test(t)) return ICONS.headphones;
-  if (/manter informado/.test(t)) return ICONS.shield;
-  if (/aumentar|separação|mínim/.test(t)) return ICONS.maximize;
-  if (/autorizar|aprovar/.test(t)) return ICONS.check;
-  if (/prestar|assistência|salvaguardar/.test(t)) return ICONS.lifebuoy;
-  if (/fornecer/.test(t)) return ICONS.send;
-  if (/solicitar|obter|coletar/.test(t)) return ICONS.users;
-  if (/tomar.{0,15}medida|adotar|providenciar|emitir|reserva de pista|avaliar/.test(t)) return ICONS.flag;
-  return ICONS.dot;
-}
 
 // ============================================================
 // Init + wire do botão do header
@@ -132,13 +132,6 @@ function openApoio() {
 }
 
 function getProtocol(id) { return PROTOCOLS[id] || null; }
-
-function countActionable(p) {
-  let n = 0;
-  const w = (a) => { for (const s of a || []) { n++; if (s.children) w(s.children); } };
-  w(p.steps);
-  return n;
-}
 
 // ============================================================
 // Tela cheia (fullscreen) — catálogo
@@ -163,24 +156,12 @@ function closeFullscreen() {
 }
 
 function openCatalogScreen() {
+  stopTicker();
   const el = ensureFullscreen();
-  el.className = 'ops-fullscreen';
-  el.innerHTML = `
-    <header class="ops-fs-header">
-      <button class="ops-fs-back" type="button" id="ops-fs-close" aria-label="Fechar">
-        ${ICONS.close}<span>Fechar</span>
-      </button>
-      <div class="ops-fs-title">
-        <span class="ops-fs-eyebrow">APOIO OPERACIONAL</span>
-        <h1>Procedimentos &amp; checklists</h1>
-      </div>
-      <div class="ops-fs-spacer"></div>
-    </header>
-    <div class="ops-fs-body">
-      ${renderActiveSessionBanner()}
-      <p class="ops-fs-lead">Escolha o procedimento que se aplica. Ações marcadas <strong>carimbam horário</strong> automaticamente. Você também pode <strong>registrar acontecimentos</strong> livres na linha do tempo e abrir o <strong>PDF original</strong> a qualquer momento.</p>
-      ${catalog.groups.map(renderGroupCard).join('')}
-    </div>`;
+  mountOpsCatalog(el, {
+    groups: catalog.groups, getProtocol, groupIcons: GROUP_ICON, icons: ICONS,
+    banner: renderActiveSessionBanner(), escapeHTML,
+  });
 
   el.querySelector('#ops-fs-close')?.addEventListener('click', closeFullscreen);
   el.querySelector('#ops-banner-resume')?.addEventListener('click', () => openSessionScreen());
@@ -221,37 +202,6 @@ function renderActiveSessionBanner() {
         <button type="button" id="ops-banner-discard" class="ops-active-banner-discard">Descartar</button>
       </div>
     </div>`;
-}
-
-function renderGroupCard(group) {
-  const protocols = group.protocols.map(getProtocol).filter(Boolean);
-  const icon = GROUP_ICON[group.icon] || ICONS.clipboard;
-  const pdf = protocols[0]?.pdf;
-  const pdfBtn = pdf ? `<a class="ops-pdf-link" href="#" data-pdf="${escapeAttr(pdf.file)}" data-page="${pdf.page}" title="Abrir documento oficial">${ICONS.pdf}<span>PDF</span></a>` : '';
-  return `
-    <section class="ops-group-card ops-color-${group.color}">
-      <div class="ops-group-card-head">
-        <div class="ops-group-icon">${icon}</div>
-        <div class="ops-group-card-titles">
-          <div class="ops-group-card-title">${escapeHTML(group.title)}</div>
-          <div class="ops-group-card-sub">${escapeHTML(group.subtitle)}</div>
-          <div class="ops-group-card-source">${escapeHTML(group.source)}</div>
-        </div>
-        ${pdfBtn}
-      </div>
-      <div class="ops-protocol-grid">
-        ${protocols.map((p) => `
-          <button type="button" class="ops-protocol-card ops-color-${group.color}" data-start="${escapeAttr(p.id)}">
-            <div class="ops-protocol-card-num">${countActionable(p)}</div>
-            <div class="ops-protocol-card-body">
-              <div class="ops-protocol-card-title">${escapeHTML(p.title)}</div>
-              ${p.subtitle ? `<div class="ops-protocol-card-sub">${escapeHTML(p.subtitle)}</div>` : ''}
-            </div>
-            <div class="ops-protocol-card-go">▸</div>
-          </button>
-        `).join('')}
-      </div>
-    </section>`;
 }
 
 // ============================================================
@@ -365,6 +315,7 @@ function startSession(protocolId) {
     steps: flattenSteps(protocol.steps),
     events: [],
   };
+  resetSessionView();
   saveToStorage();
   openSessionScreen();
 }
@@ -372,7 +323,8 @@ function startSession(protocolId) {
 function openSessionScreen() {
   if (!session) return;
   const el = ensureFullscreen();
-  el.className = `ops-fullscreen ops-color-${session.protocol.color}`;
+  if (!sessionView.mode) resetSessionView();
+  el.className = `ops-fullscreen ops-session-shell ops-color-${session.protocol.color}`;
   renderSessionScreen(el);
   startTicker();
   if (!session.identified) showIdentifyModal();
@@ -429,131 +381,398 @@ function showIdentifyModal() {
   setTimeout(() => modal.querySelector('#ops-id-name')?.focus(), 50);
 }
 
+function selectInitialStep() {
+  return session.steps.find((step) => step.status === 'pending') || session.steps[0];
+}
+
 function renderSessionScreen(el) {
   const p = session.protocol;
-  const done = session.steps.filter((s) => s.status === 'done' || s.status === 'na').length;
-  const pct = Math.round((done / session.steps.length) * 100);
+  const oldScroll = Object.fromEntries([...el.querySelectorAll('[data-ops-scroll]')].map((region) =>
+    [region.dataset.opsScroll, region.scrollTop]));
+  const focused = el.contains(document.activeElement) ? document.activeElement : null;
+  const focusKey = focused?.dataset.focusKey || (focused?.matches(':focus-visible') ? focused.id : '');
+  const selection = focused?.matches('input[type="text"]')
+    ? [focused.selectionStart, focused.selectionEnd]
+    : null;
+  const optionsOpen = el.querySelector('.ops-session-options')?.open;
+  const group = catalog.groups.find((item) => item.protocols.includes(p.id));
   const pdf = p.pdf;
-  const pdfBtn = pdf ? `<button type="button" class="ops-fs-pdf" data-pdf="${escapeAttr(pdf.file)}" data-page="${pdf.page}">${ICONS.pdf}<span>Ver PDF original</span></button>` : '';
+  const chosen = session.steps.find((step) => step.key === sessionView.current) || selectInitialStep();
+  sessionView.current = chosen?.key;
+  const dark = document.documentElement.dataset.theme === 'dark';
 
+  el.dataset.mode = sessionView.mode;
+  el.dataset.pane = sessionView.pane;
   el.innerHTML = `
-    <header class="ops-fs-header ops-session-fs-header">
-      <button class="ops-fs-back" type="button" id="ops-fs-back" aria-label="Voltar ao catálogo (mantém sessão)">
-        ${ICONS.back}<span>Catálogo</span>
-      </button>
-      <button class="ops-session-cancel" type="button" id="ops-cancel-btn" title="Cancelar este procedimento (descarta tudo)" aria-label="Cancelar procedimento">
-        ${ICONS.trash}<span>Cancelar</span>
-      </button>
-      <div class="ops-fs-title">
-        <span class="ops-fs-eyebrow">${escapeHTML(p.source)}</span>
-        <h1>${escapeHTML(p.title)}</h1>
-        ${p.subtitle ? `<div class="ops-fs-sub">${escapeHTML(p.subtitle)}</div>` : ''}
-      </div>
-      <div class="ops-session-headside">
-        <button type="button" class="ops-operator-chip ${(session.operator || session.position) ? 'filled' : ''}" id="ops-operator-chip" title="Identificação do operador (clique para editar)">
-          ${ICONS.user}
-          <span>${(session.operator || session.position)
-            ? `${escapeHTML(session.operator || '—')}${session.position ? ' &nbsp;·&nbsp; <strong>' + escapeHTML(session.position) + '</strong>' : ''}`
-            : 'Identificar'}</span>
-        </button>
-        <button type="button" class="ops-clock-reset" id="ops-clock-reset" title="Reiniciar cronômetro" aria-label="Reiniciar cronômetro">
-          ${ICONS.rotateCcw}
-        </button>
-        <div class="ops-session-clock">
-          <span class="ops-session-clock-elapsed" id="ops-clock-elapsed">00:00</span>
-          <span class="ops-session-clock-start">início ${fmtHHMMSS(session.startedAt)}</span>
+    <header class="ops-session-bar">
+      <div class="ops-session-inner ops-session-toolbar">
+        <div class="ops-session-brandline">
+          <button type="button" class="ops-session-back" id="ops-fs-back" aria-label="Voltar ao catálogo" title="Voltar ao catálogo (mantém sessão)">
+            ${ICONS.back}<span>Catálogo</span>
+          </button>
+          <div class="ops-session-brand"><strong>ATC Tools</strong><span>Apoio Operacional</span></div>
         </div>
-        ${pdfBtn}
+        <div class="ops-session-switch" role="group" aria-label="Modo de exibição">
+          ${viewButton('mode', 'list', 'Lista', ICONS.list, sessionView.mode)}
+          ${viewButton('mode', 'focus', 'Foco', ICONS.focus, sessionView.mode)}
+        </div>
+        <div class="ops-session-tools">
+          <button type="button" id="ops-theme-toggle" class="ops-session-icon" aria-label="${dark ? 'Usar tema claro' : 'Usar tema escuro'}" title="${dark ? 'Usar tema claro' : 'Usar tema escuro'}">
+            ${dark ? ICONS.sun : ICONS.moon}
+          </button>
+          <details class="ops-session-options"${optionsOpen ? ' open' : ''}>
+            <summary class="ops-session-icon" data-focus-key="options" aria-label="Opções da sessão" title="Opções da sessão">${ICONS.more}</summary>
+            <div class="ops-session-menu">
+              <button type="button" id="ops-operator-chip">${ICONS.user}<span>${escapeHTML([session.operator, session.position].filter(Boolean).join(' · ') || 'Identificar operador')}</span></button>
+              <button type="button" id="ops-clock-reset">${ICONS.rotateCcw}<span>Reiniciar cronômetro</span></button>
+              <button type="button" id="ops-cancel-btn">${ICONS.trash}<span>Cancelar procedimento</span></button>
+            </div>
+          </details>
+        </div>
       </div>
     </header>
-
-    <div class="ops-fs-progress">
-      <div class="ops-fs-progress-bar" style="width:${pct}%"></div>
-      <div class="ops-fs-progress-text">${done} de ${session.steps.length} ações &nbsp;·&nbsp; ${pct}%</div>
-    </div>
-
-    <div class="ops-fs-body">
-      ${p.intro ? `<div class="ops-fs-intro">${fmtText(p.intro)}</div>` : ''}
-      ${p.note ? `<div class="ops-fs-note"><strong>NOTA:</strong> ${fmtText(p.note)}</div>` : ''}
-
-      <div class="ops-steps">
-        ${session.steps.map(renderStepCard).join('')}
-      </div>
-
-      <div class="ops-events">
-        <div class="ops-events-head">
-          <div class="ops-events-title">${ICONS.pin}<span>Acontecimentos do evento</span></div>
-          <small>cada anotação grava o horário automaticamente</small>
+    <div class="ops-session-inner ops-session-workspace">
+      <section class="ops-session-summary" aria-label="Ficha atual">
+        <div class="ops-session-identity">
+          <div class="ops-session-emblem">${p.id === 'app-emerg-medica' ? ICONS.heart : GROUP_ICON[group?.icon] || ICONS.clipboard}</div>
+          <div>
+            <h1>${escapeHTML(p.title)}</h1>
+            <div class="ops-session-meta">
+              ${p.subtitle ? `<span>${escapeHTML(p.subtitle)}</span>` : ''}
+              ${pdf ? `<button type="button" class="ops-session-source" id="ops-source" title="Abrir PDF original">${ICONS.pdf}<span>${escapeHTML(p.source || 'Ver PDF original')}</span></button>` : escapeHTML(p.source)}
+            </div>
+          </div>
         </div>
-        <div class="ops-events-list">
-          ${session.events.length ? session.events.map(renderEventRow).join('') : '<div class="ops-events-empty">Nenhum acontecimento registrado ainda.</div>'}
+        <div class="ops-session-summary-actions">
+          <div class="ops-session-time">
+            <span>${ICONS.timer} Decorrido</span>
+            <strong id="ops-clock-elapsed">00:00</strong>
+          </div>
+          <div class="ops-session-time">
+            <span>${ICONS.clock} Hora UTC</span>
+            <strong id="ops-clock-utc">${fmtHHMMSS(Date.now())}</strong>
+          </div>
+          <button type="button" class="ops-session-review" id="ops-finish-btn">${ICONS.flag}<span>Revisar e encerrar</span></button>
         </div>
-        <form class="ops-events-form" id="ops-event-form">
-          <input type="text" id="ops-event-input" placeholder="Anotar um acontecimento (ex.: 'reserva de pista coordenada com TWR')" maxlength="240" autocomplete="off" />
-          <button type="submit" class="ops-events-add">${ICONS.plus}<span>Registrar</span></button>
-        </form>
+      </section>
+      <div class="ops-session-body">
+        ${sessionView.mode === 'focus' && chosen ? renderFocusWorkspace(chosen) : renderListWorkspace(chosen)}
       </div>
-    </div>
+      <nav class="ops-session-dock" aria-label="Seções">
+        ${renderPaneButtons()}
+        <button type="button" data-ops-ui="review" data-focus-key="review-mobile">${ICONS.flag} Revisar</button>
+      </nav>
+    </div>`;
 
-    <footer class="ops-fs-footer">
-      <button type="button" class="ops-footer-btn ops-footer-export" id="ops-export-btn">${ICONS.download}<span>Exportar registro</span></button>
-      <button type="button" class="ops-footer-btn ops-footer-finish" id="ops-finish-btn">${ICONS.check}<span>Finalizar evento</span></button>
-    </footer>`;
-
-  el.querySelector('#ops-fs-back')?.addEventListener('click', () => openCatalogScreen());
-  el.querySelector('#ops-cancel-btn')?.addEventListener('click', cancelSession);
-  el.querySelector('#ops-clock-reset')?.addEventListener('click', resetClock);
-  el.querySelector('#ops-operator-chip')?.addEventListener('click', showIdentifyModal);
-  el.querySelector('.ops-fs-pdf')?.addEventListener('click', () => openPdfRef(pdf.file, pdf.page));
+  updateClock();
+  const options = el.querySelector('.ops-session-options');
+  el.addEventListener('pointerdown', closeSessionOptionsOutside);
+  options.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && options.open) {
+      options.open = false;
+      options.querySelector('summary').focus();
+    }
+  });
+  el.querySelectorAll('[data-ops-ui]').forEach((button) => {
+    button.addEventListener('click', () => handleSessionView(button.dataset.opsUi, button.dataset.value));
+  });
+  el.querySelector('#ops-fs-back').addEventListener('click', openCatalogScreen);
+  el.querySelector('#ops-cancel-btn').addEventListener('click', () => { options.open = false; cancelSession(); });
+  el.querySelector('#ops-clock-reset').addEventListener('click', () => { options.open = false; resetClock(); });
+  el.querySelector('#ops-operator-chip').addEventListener('click', () => { options.open = false; showIdentifyModal(); });
+  el.querySelector('#ops-theme-toggle').addEventListener('click', () => {
+    document.getElementById('btn-theme')?.click();
+    refreshUI();
+  });
+  el.querySelector('#ops-source')?.addEventListener('click', () => openPdfRef(pdf.file, pdf.page));
   el.querySelector('#ops-export-btn')?.addEventListener('click', exportSession);
-  el.querySelector('#ops-finish-btn')?.addEventListener('click', finishSession);
-  el.querySelector('#ops-event-form')?.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const input = document.getElementById('ops-event-input');
-    const txt = input?.value.trim();
-    if (txt) { addEvent(txt); input.value = ''; }
+  el.querySelector('#ops-finish-btn').addEventListener('click', finishSession);
+
+  const eventInput = el.querySelector('#ops-event-input');
+  eventInput?.addEventListener('input', () => {
+    sessionView.eventDraft = eventInput.value;
+    el.querySelector('.ops-ledger-send').disabled = !eventInput.value.trim();
+  });
+  el.querySelector('#ops-event-form')?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const text = eventInput.value.trim();
+    if (text) {
+      sessionView.eventDraft = '';
+      addEvent(text);
+      el.querySelector('.ops-ledger-stream')?.scrollTo(0, 0);
+      el.querySelector('#ops-event-input')?.focus({ preventScroll: true });
+    }
   });
   el.querySelectorAll('[data-step-key]').forEach((card) => {
     const key = card.dataset.stepKey;
     card.querySelector('.ops-step-btn-done')?.addEventListener('click', () => toggleStep(key, 'done'));
     card.querySelector('.ops-step-btn-undo')?.addEventListener('click', () => toggleStep(key, 'pending'));
     card.querySelector('.ops-step-btn-na')?.addEventListener('click', () => promptNa(key));
-    card.querySelectorAll('.ops-step-contact').forEach((cb) => {
-      cb.addEventListener('click', () => recordContact(key, cb.dataset.contact));
+    card.querySelectorAll('.ops-step-contact').forEach((button) => {
+      button.addEventListener('click', () => recordContact(key, button.dataset.contact));
     });
-    // Anotações por passo
     card.querySelector('.ops-step-note-add')?.addEventListener('click', () => startNoteEdit(key));
     card.querySelector('.ops-step-note-save')?.addEventListener('click', () => saveNoteEdit(key));
     card.querySelector('.ops-step-note-cancel')?.addEventListener('click', cancelNoteEdit);
     const noteInput = card.querySelector('#ops-step-note-input');
-    if (noteInput) {
-      noteInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') { e.preventDefault(); saveNoteEdit(key); }
-        else if (e.key === 'Escape') { e.preventDefault(); cancelNoteEdit(); }
-      });
-    }
-    card.querySelectorAll('.ops-step-note-del').forEach((b) => {
-      b.addEventListener('click', () => removeStepNote(key, parseInt(b.dataset.noteIdx, 10)));
+    noteInput?.addEventListener('input', () => { sessionView.noteDraft = noteInput.value; });
+    noteInput?.addEventListener('keydown', (event) => {
+      if (event.isComposing) return;
+      if (event.key === 'Enter') { event.preventDefault(); saveNoteEdit(key); }
+      else if (event.key === 'Escape') { event.preventDefault(); cancelNoteEdit(); }
+    });
+    card.querySelectorAll('.ops-step-note-del').forEach((button) => {
+      button.addEventListener('click', () => removeStepNote(key, Number(button.dataset.noteIdx)));
     });
   });
-  el.querySelectorAll('.ops-event-del').forEach((b) => {
-    b.addEventListener('click', () => removeEvent(parseInt(b.dataset.idx, 10)));
+  el.querySelectorAll('.ops-event-del').forEach((button) => {
+    button.addEventListener('click', () => removeEvent(Number(button.dataset.idx)));
   });
+
+  el.querySelectorAll('[data-ops-scroll]').forEach((region) => {
+    region.scrollTop = oldScroll[region.dataset.opsScroll] || 0;
+  });
+
+  if (focusKey) {
+    const same = [...el.querySelectorAll('[data-focus-key], [id]')].find((element) =>
+      (element.dataset.focusKey || element.id) === focusKey && element.getClientRects().length);
+    const fallback = [...el.querySelectorAll('[data-ops-ui="pick"]')].find((element) =>
+      element.dataset.value === chosen?.key && element.getClientRects().length);
+    const target = same || fallback;
+    target?.focus({ preventScroll: true });
+    if (selection && target?.id === focused.id) target.setSelectionRange(...selection);
+  }
+}
+
+function closeSessionOptionsOutside(event) {
+  const options = event.currentTarget.querySelector('.ops-session-options');
+  if (options?.open && !options.contains(event.target)) options.open = false;
+}
+
+function viewButton(action, value, label, icon, active, key = value) {
+  return `<button type="button" data-ops-ui="${action}" data-value="${value}" data-focus-key="${action}-${key}" aria-pressed="${value === active}">${icon}<span>${label}</span></button>`;
+}
+
+function renderPaneButtons(location = 'dock') {
+  return viewButton('pane', 'checklist', 'Checklist', ICONS.list, sessionView.pane, `checklist-${location}`) +
+    viewButton('pane', 'record', 'Registro', ICONS.history, sessionView.pane, `record-${location}`);
+}
+
+function currentSessionProgress() {
+  const done = session.steps.filter((step) => step.status === 'done').length;
+  const na = session.steps.filter((step) => step.status === 'na').length;
+  return { done, na, pending: session.steps.length - done - na };
+}
+
+function renderSessionProgress() {
+  const { done, na, pending } = currentSessionProgress();
+  return `<div class="ops-session-progress" role="status" aria-label="${done} concluídos, ${na} não aplicáveis, ${pending} pendentes">
+    <div class="ops-session-tracks" aria-hidden="true">${session.steps.map((step) => `<i class="ops-progress-${step.status}"></i>`).join('')}</div>
+    <span><b>${done}</b> de ${session.steps.length}${na ? ` · ${na} N/A` : ''}</span>
+  </div>`;
+}
+
+function renderProtocolContext() {
+  const { intro, note } = session.protocol;
+  if (!intro && !note) return '';
+  return `<details class="ops-protocol-context"${sessionView.contextOpen ? ' open' : ''}>
+    <summary data-ops-ui="context" data-focus-key="context">${ICONS.clipboard}<span>Orientações da ficha</span></summary>
+    <div>${intro ? `<p>${fmtText(intro)}</p>` : ''}${note ? `<p><strong>Nota</strong> ${fmtText(note)}</p>` : ''}</div>
+  </details>`;
+}
+
+function renderStepTag(step) {
+  const label = step.key.toUpperCase();
+  const mark = step.status === 'done' ? ICONS.check : step.status === 'na' ? ICONS.minus : escapeHTML(label);
+  return `<span class="ops-item-tag ops-progress-${step.status}" aria-hidden="true">${mark}</span>`;
+}
+
+function renderItemButton(step, chosen, inList) {
+  const active = step.key === chosen?.key;
+  const label = step.key.toUpperCase();
+  const stamp = step.completedAt ? fmtHHMMSS(step.completedAt) : '';
+  const status = step.status === 'na' ? 'N/A' : step.status === 'done' ? 'Concluído' : 'Pendente';
+  const notes = step.notes?.length ? ICONS.pencil : '';
+  return `<button type="button" class="ops-item-button" data-ops-ui="pick" data-value="${escapeAttr(step.key)}"
+      data-focus-key="pick-${escapeAttr(step.key)}" aria-label="Item ${escapeAttr(label)}. ${escapeAttr(step.text.replaceAll('**', ''))}. ${status}"
+      ${inList ? `aria-expanded="${active && sessionView.expanded}"` : active ? 'aria-current="step"' : ''}>
+    ${step.parent ? `<span class="ops-item-hook" aria-hidden="true">${ICONS.branch}</span>` : ''}
+    ${renderStepTag(step)}
+    <span class="ops-item-label">${fmtText(step.text)}</span>
+    ${notes ? `<span class="ops-item-annotation" title="Contém anotação">${notes}</span>` : ''}
+    ${stamp && inList ? `<span class="ops-item-time ops-progress-${step.status}">${step.status === 'na' ? 'N/A · ' : ''}${stamp}</span>` : ''}
+    <span class="ops-item-chevron" aria-hidden="true">${inList ? (active && sessionView.expanded ? ICONS.up : ICONS.down) : ICONS.right}</span>
+  </button>`;
+}
+
+function renderListWorkspace(chosen) {
+  const visible = session.steps.filter((step) => !sessionView.pendingOnly || step.status === 'pending');
+  const rows = visible.map((step) => {
+    const active = step.key === chosen?.key && sessionView.expanded;
+    return `<article class="ops-item-row ${active ? 'ops-item-active' : ''}${step.parent ? ' ops-item-child' : ''}" data-status="${step.status}">
+      ${renderItemButton(step, chosen, true)}
+      ${active ? renderStepCard(step) : ''}
+    </article>`;
+  }).join('');
+  return `<section class="ops-session-panel ops-checklist-panel" aria-label="Checklist">
+    <header class="ops-session-panelhead">
+      <h2>Checklist</h2>${renderSessionProgress()}
+      <button type="button" class="ops-session-filter" data-ops-ui="filter" data-focus-key="filter" aria-pressed="${sessionView.pendingOnly}" title="Mostrar apenas itens pendentes">${ICONS.filter}<span>Pendentes</span></button>
+    </header>
+    <div class="ops-checklist-rows" data-ops-scroll="checklist">
+      ${renderProtocolContext()}
+      ${rows || '<div class="ops-session-empty">Nenhum item pendente.<button type="button" data-ops-ui="filter">Ver todos os itens</button></div>'}
+    </div>
+  </section>${renderSessionLedger()}`;
+}
+
+function renderFocusWorkspace(step) {
+  const index = session.steps.indexOf(step);
+  const status = step.status === 'done' ? 'Concluído' : step.status === 'na' ? 'Não aplicável' : 'Pendente';
+  return `<aside class="ops-session-panel ops-index-panel" aria-label="Navegação da ficha">
+    <div class="ops-index-tabs" role="group" aria-label="Painel lateral">${renderPaneButtons('index')}</div>
+    ${sessionView.pane === 'record' ? renderSessionLedger() : `
+      <div class="ops-index-meta">${renderSessionProgress()}</div>
+      <div class="ops-index-list" data-ops-scroll="index">
+        ${session.steps.map((item) => `<div class="ops-index-row${item.parent ? ' ops-item-child' : ''}">${renderItemButton(item, step, false)}</div>`).join('')}
+      </div>`}
+  </aside>
+  <section class="ops-session-panel ops-focus-panel" aria-label="Item em foco">
+    <nav class="ops-mobile-items" aria-label="Ir para um item">
+      ${session.steps.map((item) => `<button type="button" data-ops-ui="pick" data-value="${escapeAttr(item.key)}" aria-label="Item ${escapeAttr(item.key.toUpperCase())}"${item === step ? ' aria-current="step"' : ''}>${renderStepTag(item)}</button>`).join('')}
+    </nav>
+    <div class="ops-focus-context">${renderProtocolContext()}</div>
+    <div class="ops-focus-content" data-ops-scroll="focus">
+      <div class="ops-focus-step">
+        <div class="ops-focus-label"><h2>Item ${escapeHTML(step.key.toUpperCase())}</h2><span class="ops-focus-state ops-progress-${step.status}">${status}</span></div>
+        ${renderStepCard(step)}
+      </div>
+    </div>
+    <nav class="ops-focus-nav" aria-label="Navegação entre itens">
+      <button type="button" data-ops-ui="move" data-value="-1" data-focus-key="previous" ${index === 0 ? 'disabled' : ''}>${ICONS.left} Anterior</button>
+      <span>${index + 1} de ${session.steps.length}</span>
+      <button type="button" data-ops-ui="move" data-value="1" data-focus-key="next" ${index === session.steps.length - 1 ? 'disabled' : ''}>Próximo ${ICONS.right}</button>
+    </nav>
+  </section>`;
+}
+
+function renderSessionLedger() {
+  // Exibe os carimbos ativos da sessão sem duplicar registros na persistência.
+  const entries = [{ kind: 'start', ts: session.startedAt, icon: ICONS.timer, title: 'Início do cronômetro' }];
+  session.events.forEach((event, idx) => entries.push({ ...event, idx, kind: 'event', icon: ICONS.message, title: 'Acontecimento' }));
+  for (const step of session.steps) {
+    const label = `Item ${step.key.toUpperCase()}`;
+    if (step.completedAt && step.status !== 'pending') entries.push({
+      kind: step.status,
+      icon: step.status === 'done' ? ICONS.check : ICONS.minus,
+      ts: step.completedAt,
+      title: step.status === 'done' ? `${label} · Concluído` : `${label} · N/A`,
+      text: step.status === 'na' ? step.naReason : '',
+      stepKey: step.key,
+    });
+    for (const contact of step.contactedWith || []) entries.push({
+      kind: 'contact', icon: ICONS.phone, ts: contact.when, title: `${label} · Contato`, text: contact.tag, stepKey: step.key,
+    });
+    for (const note of step.notes || []) entries.push({
+      kind: 'note', icon: ICONS.pencil, ts: note.ts, title: `${label} · Anotação`, text: note.text, stepKey: step.key,
+    });
+  }
+  entries.sort((a, b) => b.ts - a.ts);
+  return `<section class="ops-session-panel ops-ledger-panel" aria-label="Registro da sessão">
+    <header class="ops-session-panelhead">
+      <h2>Registro</h2>
+      <button type="button" class="ops-ledger-export" id="ops-export-btn" title="Exportar registro em TXT" aria-label="Exportar registro em TXT">${ICONS.download}</button>
+    </header>
+    <ol class="ops-ledger-stream" data-ops-scroll="ledger">
+      ${entries.map(renderLedgerEntry).join('')}
+    </ol>
+    <form class="ops-ledger-form" id="ops-event-form">
+      <label for="ops-event-input">Anotação rápida</label>
+      <div class="ops-ledger-editor">
+        <input type="text" id="ops-event-input" placeholder="Registrar acontecimento…" maxlength="240" autocomplete="off" value="${escapeAttr(sessionView.eventDraft)}" />
+        <button type="submit" class="ops-ledger-send"${sessionView.eventDraft.trim() ? '' : ' disabled'} aria-label="Registrar acontecimento" title="Registrar acontecimento">${ICONS.arrowUp}</button>
+      </div>
+      <small>${ICONS.clock} Horário UTC registrado automaticamente</small>
+    </form>
+  </section>`;
+}
+
+function renderLedgerEntry(entry) {
+  const { idx, icon, kind, title, ts, text, stepKey } = entry;
+  const name = stepKey
+    ? `<button type="button" class="ops-ledger-jump" data-ops-ui="open-item" data-value="${escapeAttr(stepKey)}">${escapeHTML(title)}</button>`
+    : `<strong>${escapeHTML(title)}</strong>`;
+  return `<li class="ops-ledger-entry" data-kind="${kind}">
+    <span class="ops-ledger-dot" aria-hidden="true">${icon}</span>
+    <div>
+      <div class="ops-ledger-entrytop">${name}<time>${fmtHHMMSS(ts)}</time></div>
+      ${text ? `<p>${escapeHTML(text)}</p>` : ''}
+    </div>
+    ${idx !== undefined ? `<button type="button" class="ops-event-del" data-idx="${idx}" data-focus-key="event-${idx}" aria-label="Remover acontecimento" title="Remover acontecimento">${ICONS.close}</button>` : ''}
+  </li>`;
+}
+
+function handleSessionView(action, value) {
+  const step = session.steps.find((item) => item.key === sessionView.current);
+  if (action === 'context') {
+    sessionView.contextOpen = !sessionView.contextOpen;
+    return;
+  }
+  if (action === 'review') {
+    finishSession();
+    return;
+  }
+  if (action === 'mode') {
+    if (sessionView.mode === value) return;
+    sessionView.mode = value;
+    sessionView.pane = 'checklist';
+    sessionView.pendingOnly = false;
+    sessionView.expanded = true;
+  } else if (action === 'pane') {
+    if (sessionView.pane === value) return;
+    sessionView.pane = value;
+  } else if (action === 'filter') {
+    sessionView.pendingOnly = !sessionView.pendingOnly;
+    if (sessionView.pendingOnly && step?.status !== 'pending') {
+      sessionView.current = session.steps.find((item) => item.status === 'pending')?.key;
+      sessionView.expanded = true;
+    }
+  } else if (action === 'pick' || action === 'open-item') {
+    sessionView.expanded = action === 'open-item' || step?.key !== value || !sessionView.expanded;
+    sessionView.current = value;
+    if (action === 'open-item') {
+      sessionView.pendingOnly = false;
+      sessionView.pane = 'checklist';
+    }
+  } else if (action === 'move') {
+    const adjacent = session.steps[session.steps.indexOf(step) + Number(value)];
+    if (adjacent) sessionView.current = adjacent.key;
+  }
+  refreshUI();
+  if (sessionView.current !== step?.key || action === 'mode' || action === 'open-item') revealCurrentStep(action === 'open-item');
+}
+
+function revealCurrentStep(moveFocus = false) {
+  const root = document.getElementById(FS_ID);
+  root?.querySelector('.ops-focus-content')?.scrollTo(0, 0);
+  const row = [...root.querySelectorAll('[data-ops-ui="pick"]')].find((item) =>
+    item.dataset.value === sessionView.current && item.getClientRects().length);
+  row?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  if (moveFocus) row?.focus({ preventScroll: true });
 }
 
 function renderStepCard(s) {
-  const indent = s.depth * 22;
-  const icon = iconForStep(s.text);
   const stamp = s.completedAt ? fmtHHMMSS(s.completedAt) : '';
   const isParent = isParentStep(s);
   const withContacts = hasContacts(s) && !isParent;
 
-  const contactsRow = withContacts ? `
-    <div class="ops-step-contacts">
+  const contactsRow = hasContacts(s) ? `
+    <div class="ops-step-contacts"><span class="ops-contacts-label">Contatos</span>
       ${s.contacts.map((c) => {
+        if (isParent) return `<span class="ops-contact-reference">${ICONS.phone}<span>${escapeHTML(c)}</span></span>`;
         const rec = s.contactedWith.find((x) => x.tag === c);
-        return `<button type="button" class="ops-step-contact ${rec ? 'recorded' : ''}" data-contact="${escapeAttr(c)}">
-          ${ICONS.phone}<span>${escapeHTML(c)}</span>${rec ? `<small>${fmtHHMM(rec.when)}</small>` : ''}
+        return `<button type="button" class="ops-step-contact ${rec ? 'recorded' : ''}" data-contact="${escapeAttr(c)}" data-focus-key="contact-${escapeAttr(s.key)}-${escapeAttr(c)}" aria-pressed="${Boolean(rec)}">
+          ${rec ? ICONS.check : ICONS.phone}<span>${escapeHTML(c)}</span>${rec ? `<small>${fmtHHMM(rec.when)}</small>` : ''}
         </button>`;
       }).join('')}
     </div>` : '';
@@ -566,7 +785,7 @@ function renderStepCard(s) {
         <div class="ops-step-note">
           <span class="ops-step-note-time">${fmtHHMM(n.ts)}</span>
           <span class="ops-step-note-text">${escapeHTML(n.text)}</span>
-          <button type="button" class="ops-step-note-del" data-note-idx="${i}" title="Remover anotação">×</button>
+          <button type="button" class="ops-step-note-del" data-note-idx="${i}" aria-label="Remover anotação" title="Remover anotação">×</button>
         </div>
       `).join('')}
     </div>` : '';
@@ -574,7 +793,7 @@ function renderStepCard(s) {
   // Form inline pra adicionar nova anotação (quando este passo é o ativo)
   const noteForm = editingNoteStepKey === s.key ? `
     <div class="ops-step-note-form">
-      <input type="text" id="ops-step-note-input" placeholder="Anotação rápida sobre esta ação…" maxlength="240" autocomplete="off" />
+      <input type="text" id="ops-step-note-input" aria-label="Anotação sobre este item" placeholder="Anotação rápida sobre esta ação…" maxlength="240" autocomplete="off" value="${escapeAttr(sessionView.noteDraft)}" />
       <button type="button" class="ops-step-note-save">Salvar</button>
       <button type="button" class="ops-step-note-cancel">Cancelar</button>
     </div>` : '';
@@ -594,62 +813,60 @@ function renderStepCard(s) {
     // Tem contatos: clicar nos chips já conclui — sem botão manual.
     if (s.status === 'done') {
       actions = `<span class="ops-step-stamp ops-step-stamp-done">${ICONS.check}<span>${stamp}</span></span>
-                 <button type="button" class="ops-step-btn-undo">Desfazer</button>`;
+                 <button type="button" class="ops-step-btn-undo" data-focus-key="undo-${escapeAttr(s.key)}">${ICONS.rotateCcw} Desfazer</button>`;
     } else if (s.status === 'na') {
-      actions = `<span class="ops-step-stamp ops-step-stamp-na">⊘ N/A</span>
-                 <button type="button" class="ops-step-btn-undo">Desfazer</button>`;
+      actions = `<span class="ops-step-stamp ops-step-stamp-na">⊘ N/A${stamp ? ` · ${stamp}` : ''}</span>
+                 <button type="button" class="ops-step-btn-undo" data-focus-key="undo-${escapeAttr(s.key)}">${ICONS.rotateCcw} Desfazer</button>`;
     } else {
       const remaining = s.contacts.length - s.contactedWith.length;
       const msg = remaining === s.contacts.length
         ? `Clique nos contatos acima conforme acioná-los — conclui automaticamente`
         : `Faltam ${remaining} de ${s.contacts.length} contatos`;
       actions = `<small class="ops-step-progress">${msg}</small>
-                 <button type="button" class="ops-step-btn-na">N/A</button>`;
+                 <button type="button" class="ops-step-btn-na" data-focus-key="na-${escapeAttr(s.key)}" aria-label="Marcar como não aplicável">N/A</button>`;
     }
   } else {
     // Comum (sem filhos, sem contatos): botão Concluir manual
     if (s.status === 'done') {
       actions = `<span class="ops-step-stamp ops-step-stamp-done">${ICONS.check}<span>${stamp}</span></span>
-                 <button type="button" class="ops-step-btn-undo">Desfazer</button>`;
+                 <button type="button" class="ops-step-btn-undo" data-focus-key="undo-${escapeAttr(s.key)}">${ICONS.rotateCcw} Desfazer</button>`;
     } else if (s.status === 'na') {
-      actions = `<span class="ops-step-stamp ops-step-stamp-na">⊘ N/A</span>
-                 <button type="button" class="ops-step-btn-undo">Desfazer</button>`;
+      actions = `<span class="ops-step-stamp ops-step-stamp-na">⊘ N/A${stamp ? ` · ${stamp}` : ''}</span>
+                 <button type="button" class="ops-step-btn-undo" data-focus-key="undo-${escapeAttr(s.key)}">${ICONS.rotateCcw} Desfazer</button>`;
     } else {
-      actions = `<button type="button" class="ops-step-btn-done">${ICONS.check}<span>Concluir</span></button>
-                 <button type="button" class="ops-step-btn-na">N/A</button>`;
+      actions = `<button type="button" class="ops-step-btn-done" data-focus-key="done-${escapeAttr(s.key)}">${ICONS.check}<span>Concluir</span></button>
+                 <button type="button" class="ops-step-btn-na" data-focus-key="na-${escapeAttr(s.key)}" aria-label="Marcar como não aplicável">N/A</button>`;
     }
   }
 
   // Botão discreto "Anotar" disponível em qualquer passo (não em modo edição)
   const noteBtn = editingNoteStepKey === s.key
     ? ''
-    : `<button type="button" class="ops-step-note-add" title="Adicionar anotação para este passo">${ICONS.pencil}<span>Anotar</span></button>`;
+    : `<button type="button" class="ops-step-note-add" data-focus-key="annotate-${escapeAttr(s.key)}" title="Adicionar anotação para este passo">${ICONS.pencil}<span>Anotar</span></button>`;
   actions = actions + noteBtn;
 
-  const klass = `ops-step ops-step-${s.status}${isParent ? ' ops-step-parent' : ''}${s.depth > 0 ? ' ops-step-child' : ''}`;
   return `
-    <article class="${klass}" data-step-key="${escapeAttr(s.key)}" style="margin-left:${indent}px">
-      <div class="ops-step-icon">${icon}</div>
-      <div class="ops-step-body">
-        <div class="ops-step-head">
-          <span class="ops-step-num">${escapeHTML(String(s.n))}</span>
-          <span class="ops-step-text">${fmtText(s.text)}</span>
-        </div>
-        ${contactsRow}
-        ${naLine}
-        ${notesBlock}
-        ${noteForm}
-        <div class="ops-step-actions">${actions}</div>
-      </div>
-    </article>`;
+    <div class="ops-step-detail" data-step-key="${escapeAttr(s.key)}">
+      ${sessionView.mode === 'focus' ? `<p class="ops-focus-instruction">${fmtText(s.text)}</p>` : ''}
+      ${contactsRow}
+      ${naLine}
+      ${notesBlock}
+      ${noteForm}
+      <div class="ops-step-actions">${actions}</div>
+    </div>`;
 }
 
-function renderEventRow(ev, idx) {
-  return `<div class="ops-event-row">
-    <span class="ops-event-time">${fmtHHMMSS(ev.ts)}</span>
-    <span class="ops-event-text">${escapeHTML(ev.text)}</span>
-    <button type="button" class="ops-event-del" data-idx="${idx}" title="Remover">×</button>
-  </div>`;
+function refreshAfterMark(step) {
+  const shouldAdvance = step.status !== 'pending' && sessionView.current === step.key && editingNoteStepKey !== step.key;
+  const index = session.steps.indexOf(step);
+  const next = shouldAdvance && (session.steps.slice(index + 1).find((item) => item.status === 'pending') ||
+    session.steps.find((item) => item.status === 'pending'));
+  if (next) {
+    sessionView.current = next.key;
+    sessionView.expanded = true;
+  }
+  refreshUI();
+  if (next) revealCurrentStep();
 }
 
 function toggleStep(key, newStatus) {
@@ -666,7 +883,7 @@ function toggleStep(key, newStatus) {
   }
   updateParentStatus(s.parent);
   saveToStorage();
-  refreshUI();
+  refreshAfterMark(s);
 }
 
 function promptNa(key) {
@@ -679,12 +896,13 @@ function promptNa(key) {
   s.completedAt = Date.now();
   updateParentStatus(s.parent);
   saveToStorage();
-  refreshUI();
+  refreshAfterMark(s);
 }
 
 function recordContact(stepKey, tag) {
   const s = session.steps.find((x) => x.key === stepKey);
   if (!s) return;
+  const previousStatus = s.status;
   const existing = s.contactedWith.find((x) => x.tag === tag);
   if (existing) {
     s.contactedWith = s.contactedWith.filter((x) => x.tag !== tag);
@@ -701,7 +919,8 @@ function recordContact(stepKey, tag) {
   }
   updateParentStatus(s.parent);
   saveToStorage();
-  refreshUI();
+  if (s.status !== previousStatus) refreshAfterMark(s);
+  else refreshUI();
 }
 
 function hasContacts(s) { return s.contacts && s.contacts.length > 0; }
@@ -759,6 +978,7 @@ function removeStepNote(stepKey, idx) {
 }
 
 function startNoteEdit(stepKey) {
+  sessionView.noteDraft = '';
   editingNoteStepKey = stepKey;
   refreshUI();
   setTimeout(() => {
@@ -769,13 +989,16 @@ function startNoteEdit(stepKey) {
 
 function cancelNoteEdit() {
   editingNoteStepKey = null;
+  sessionView.noteDraft = '';
   refreshUI();
+  document.querySelector('.ops-step-note-add')?.focus({ preventScroll: true });
 }
 
 function saveNoteEdit(stepKey) {
   const input = document.getElementById('ops-step-note-input');
   const text = input?.value || '';
   editingNoteStepKey = null;
+  sessionView.noteDraft = '';
   if (text.trim()) {
     addStepNote(stepKey, text);
   } else {
@@ -808,8 +1031,11 @@ function stopTicker() { if (tickTimer) { clearInterval(tickTimer); tickTimer = n
 function updateClock() {
   const el = document.getElementById('ops-clock-elapsed');
   if (!el || !session) return;
-  const sec = Math.floor((Date.now() - session.startedAt) / 1000);
+  const now = Date.now();
+  const sec = Math.floor((now - session.startedAt) / 1000);
   el.textContent = fmtDuration(sec);
+  const utc = document.getElementById('ops-clock-utc');
+  if (utc) utc.textContent = fmtHHMMSS(now);
 }
 
 // ============================================================
@@ -827,13 +1053,15 @@ function showFinishModal(pending) {
   const modal = document.createElement('div');
   modal.id = 'ops-finish-modal';
   modal.className = 'ops-identify-modal';
+  modal.setAttribute('role', 'dialog');
+  modal.setAttribute('aria-modal', 'true');
+  modal.setAttribute('aria-labelledby', 'ops-finish-title');
   const list = pending.length === 0
     ? '<p class="ops-finish-allgood">✓ Todas as ações foram concluídas ou marcadas como Não Aplicáveis.</p>'
     : `<div class="ops-finish-pending">
-         <div class="ops-finish-warn">⚠ Ainda há <strong>${pending.length}</strong> ação${pending.length === 1 ? '' : 'ões'} pendente${pending.length === 1 ? '' : 's'}:</div>
+         <div class="ops-finish-warn"><strong>${pending.length}</strong> ${pending.length === 1 ? 'ação pendente' : 'ações pendentes'}</div>
          <ul class="ops-finish-pending-list">
-           ${pending.slice(0, 8).map((s) => `<li><span class="ops-finish-num">${escapeHTML(String(s.n))}</span> ${escapeHTML(s.text.length > 110 ? s.text.slice(0, 107) + '…' : s.text)}</li>`).join('')}
-           ${pending.length > 8 ? `<li class="ops-finish-more">… e mais ${pending.length - 8}</li>` : ''}
+           ${pending.map((step) => `<li><button type="button" class="ops-finish-item" data-review-key="${escapeAttr(step.key)}"><span class="ops-finish-num">${escapeHTML(step.key.toUpperCase())}</span><span>${fmtText(step.text)}</span>${ICONS.right}</button></li>`).join('')}
          </ul>
        </div>`;
   modal.innerHTML = `
@@ -841,7 +1069,7 @@ function showFinishModal(pending) {
       <div class="ops-identify-header">
         <div class="ops-identify-icon">${ICONS.check}</div>
         <div>
-          <h3>Finalizar evento</h3>
+          <h3 id="ops-finish-title">Revisar e encerrar</h3>
           <p>O registro vai ser exportado em <strong>.txt</strong> e a sessão será encerrada para começar uma nova.</p>
         </div>
       </div>
@@ -853,7 +1081,21 @@ function showFinishModal(pending) {
       </div>
     </div>`;
   document.body.appendChild(modal);
-  const close = () => modal.remove();
+  const trigger = document.activeElement;
+  const close = () => {
+    modal.remove();
+    trigger?.focus({ preventScroll: true });
+  };
+  modal.querySelector('#ops-finish-cancel').focus({ preventScroll: true });
+  modal.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') close();
+  });
+  modal.querySelectorAll('[data-review-key]').forEach((button) => {
+    button.addEventListener('click', () => {
+      close();
+      handleSessionView('open-item', button.dataset.reviewKey);
+    });
+  });
   modal.querySelector('#ops-finish-cancel').addEventListener('click', close);
   modal.querySelector('#ops-finish-export').addEventListener('click', () => {
     exportSession();

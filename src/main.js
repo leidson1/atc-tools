@@ -3,8 +3,6 @@ import './styles/panel.css';
 import './styles/map.css';
 import './styles/components.css';
 import './styles/ops-support.css';
-import './styles/sim.css';
-import './styles/train.css';
 
 import { calculateRdl, getAerodromeInfo } from './api.js';
 import { clearTrajectory, initMap, setAerodrome, showRdlOnMap } from './map.js';
@@ -21,8 +19,6 @@ import { initTrajectory, runOperation, setOperationBase, setOperationToRadialMod
 import { initAerodromeLayer, toggleAerodromeLayer } from './aerodrome-layer.js';
 import { initLiveTraffic, toggleLiveTraffic } from './live-traffic.js';
 import { initOpsSupport } from './ops-support.js';
-import { initSim } from './sim/sim-main.js';
-import { initTrain } from './train/train-main.js';
 
 // App state
 let baseAerodrome = null;
@@ -34,7 +30,7 @@ async function init() {
   const selectedBase = await showWelcomeIfNeeded();
 
   // Initialize map
-  map = initMap('map', onMapClick);
+  map = initMap('map', onMapClick, selectedBase);
 
   // Initialize airspace layers
   initAirspaceLayers(map);
@@ -43,12 +39,6 @@ async function init() {
 
   // Initialize operations support module (checklists)
   initOpsSupport();
-
-  // Simulador APP (treino)
-  initSim();
-
-  // Initialize training module (phraseology lessons)
-  initTrain();
 
   // Initialize settings
   initSettings(onSettingsSave);
@@ -74,8 +64,7 @@ async function init() {
   setupLayerToggle('btn-toggle-tma', 'tma');
   setupLayerToggle('btn-toggle-ctr', 'ctr');
 
-  // FIR + TMA ligados por padrão (CTR / AD ficam livres pro usuário)
-  document.getElementById('btn-toggle-fir')?.click();
+  // A terminal começa visível. As outras camadas ficam disponíveis no cabeçalho.
   document.getElementById('btn-toggle-tma')?.click();
 
   // Aerodrome layer toggle (canvas)
@@ -106,7 +95,7 @@ async function init() {
 
   // Keyboard shortcut: Ctrl+Enter to calculate
   document.addEventListener('keydown', (e) => {
-    if (e.ctrlKey && e.key === 'Enter') {
+    if (e.ctrlKey && e.key === 'Enter' && !document.querySelector('dialog[open], .ops-fullscreen, .modal:not(.hidden)')) {
       runOperation();
     }
   });
@@ -114,8 +103,26 @@ async function init() {
   // Load base aerodrome
   await loadBaseAerodrome();
 
-  // Focus on destination input
-  document.getElementById('traj-to')?.focus();
+  const plotButton = document.getElementById('btn-open-plot');
+  plotButton.addEventListener('click', async () => {
+    if (!baseAerodrome) return showToast('Escolha um aeródromo de referência.');
+    plotButton.disabled = true;
+    try {
+      const { openPlot } = await import('./plot/plot.js');
+      openPlot(baseAerodrome, { onClose: () => plotButton.focus() });
+    } catch (error) {
+      console.error('Plotagem manual', error);
+      showToast('Não foi possível abrir a plotagem. Recarregue a página e tente novamente.', 'error');
+    } finally {
+      plotButton.disabled = false;
+    }
+  });
+
+  // O link direto respeita a base escolhida e nunca preenche o exercício.
+  const entry = new URLSearchParams(location.search).get('modulo');
+  if (entry === 'plotagem') plotButton.click();
+  else if (entry === 'apoio') document.getElementById('btn-open-apoio').click();
+  else document.getElementById('traj-to')?.focus();
 }
 
 async function loadBaseAerodrome() {
@@ -161,7 +168,7 @@ function setBaseAerodrome(info) {
   setOperationBase(info);
 
   // Update map
-  setAerodrome(info.arp_lat, info.arp_lon, info.name, info.icao_code);
+  setAerodrome(info.arp_lat, info.arp_lon, info.name, info.icao_code, decl, info.magnetic_variation == null);
 
   // Draw compass rose
   drawCompassRose(map, info.arp_lat, info.arp_lon, decl);

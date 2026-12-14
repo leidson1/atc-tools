@@ -1,0 +1,108 @@
+.ops-fullscreen.ops-catalog::before { display: none; }
+.ops-index-bar {
+  display: flex;
+  align-items: stretch;
+  gap: 26px;
+  padding: 0 max(24px, (100% - 1400px) / 2);
+  background: var(--header-bg);
+  color: var(--header-text);
+  border-bottom: 1px solid var(--border);
+}
+.ops-index-bar > *, .ops-index-head > div, .ops-index-group button, .ops-index-title label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ops-index-bar > * { min-height: 60px; padding: 0 6px; font-size: 15px; }
+.ops-index-bar button, .ops-index-group button {
+  font-family: inherit;
+  color: inherit;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+.ops-index-bar button:hover { text-decoration: underline; }
+.ops-index-bar svg, .ops-index-head svg { width: 20px; height: 20px; }
+.ops-index-bar strong { box-shadow: inset 0 -3px #61dcff; }
+.ops-index-bar strong svg { color: #9eeaff; }
+.ops-index-body { margin: 0 auto; width: min(93%, 1400px); padding: 32px 0; }
+.ops-index-title { display: flex; gap: 16px; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+.ops-index-title h1 { font-size: 30px; letter-spacing: -.035em; }
+.ops-index-title label {
+  max-width: 100%;
+  width: 380px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+}
+.ops-index-title label:focus-within { outline: 2px solid var(--border-focus); }
+.ops-index-title input {
+  font: inherit;
+  font-size: 15px;
+  color: var(--text-primary);
+  height: 46px;
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  outline: 0;
+  background: transparent;
+}
+.ops-index-title input::placeholder { color: var(--text-secondary); }
+.ops-index-grid { display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 20px; }
+.ops-index-grid:not(.is-filtered) .ops-color-orange { grid-row: span 2; }
+.ops-index-grid.is-filtered { align-items: start; }
+.ops-index-group {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-top: 5px solid var(--ops-c);
+  border-radius: 14px;
+  overflow: hidden;
+  min-width: 0;
+  --index-ink: var(--ops-c2);
+}
+[data-theme="dark"] .ops-index-group {
+  --index-ink: color-mix(in srgb, var(--ops-c), white 55%);
+  border-top-color: var(--index-ink);
+}
+.ops-index-head { background: var(--ops-tint); padding: 12px 20px 15px; }
+.ops-index-head > div { font-size: 14px; font-weight: 700; color: var(--index-ink); }
+.ops-index-head h2 { margin-top: 7px; font-size: clamp(17px, 1.38vw, 21px); line-height: 1.24; letter-spacing: -.02em; }
+.ops-index-head [data-pdf] { gap: 5px; margin-left: auto; padding: 7px 0 7px 10px; font-size: 13px; font-weight: 600; }
+.ops-index-head [data-pdf] svg { width: 15px; height: 15px; }
+.ops-index-head [data-pdf]:hover { text-decoration: underline; }
+.ops-index-group [data-start] {
+  flex: 1;
+  text-align: left;
+  min-height: 57px;
+  font-size: 15px;
+  font-weight: 600;
+  padding: 12px 20px;
+}
+.ops-index-group [data-start] + [data-start] { border-top: 1px solid var(--border); }
+.ops-index-group [data-start]:hover { background: var(--ops-tint); }
+.ops-index-group [data-start]:focus-visible { outline: 2px solid var(--index-ink); outline-offset: -3px; }
+.ops-index-group [data-start] span { flex: 1; }
+.ops-index-group [data-start] small { color: var(--text-secondary); font-size: 14px; font-weight: 400; }
+.ops-index-group [data-start] svg { color: var(--index-ink); }
+.ops-index-help, .ops-index-status:not(:empty) { margin-top: 20px; color: var(--text-secondary); font-size: 14px; }
+.ops-index-group[hidden], .ops-index-group button[hidden] { display: none; }
+
+@media (max-width: 1080px) {
+  .ops-index-grid { grid-template-columns: 1fr 1fr; gap: 16px; }
+}
+@media (max-width: 720px) {
+  .ops-index-bar { padding: 0 12px; gap: 12px; }
+  .ops-index-bar > * { min-height: 50px; font-size: 14px; gap: 6px; }
+  .ops-index-body { padding: 18px 0 26px; }
+  .ops-index-title { align-items: stretch; flex-direction: column; gap: 12px; margin-bottom: 16px; }
+  .ops-index-title h1 { font-size: 24px; }
+  .ops-index-title label { width: 100%; }
+  .ops-index-title input { font-size: 16px; }
+  .ops-index-grid { grid-template-columns: 1fr; }
+  .ops-index-head, .ops-index-group [data-start] { padding: 10px 14px; }
+  .ops-index-group [data-start] { min-height: 50px; }
+}

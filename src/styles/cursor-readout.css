@@ -1,0 +1,36 @@
+.map-pointer-value {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1100;
+  display: grid;
+  gap: 2px;
+  padding: 7px 12px 8px;
+  max-width: calc(100% - 16px);
+  background: #102537;
+  color: #fff;
+  border: 1px solid #7796ab;
+  border-left: 4px solid #54eacb;
+  border-radius: 7px;
+  box-shadow: 0 3px 9px #001e3830;
+  pointer-events: none;
+  user-select: none;
+  font:
+    600 14px/1.3 'Segoe UI',
+    sans-serif;
+  white-space: nowrap;
+}
+.map-pointer-value[hidden] {
+  display: none;
+}
+.map-pointer-value span {
+  color: #c9e0ee;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.map-pointer-value strong {
+  font:
+    700 19px/1.2 Consolas,
+    monospace;
+  letter-spacing: 0.1px;
+}

@@ -9,15 +9,17 @@ let compassLayer = null;
 export function drawCompassRose(map, lat, lon, magneticDeclination) {
   removeCompassRose(map);
 
-  const size = 0.8; // degrees (approximate visual size)
+  // Fit a square in Mercator pixels, even away from the equator.
+  const size = 1.0;
+  const width = size/Math.cos(lat*Math.PI/180);
   const bounds = [
-    [lat - size, lon - size],
-    [lat + size, lon + size],
+    [lat - size, lon - width],
+    [lat + size, lon + width],
   ];
 
   const svg = createCompassRoseSvg(magneticDeclination);
   compassLayer = L.svgOverlay(svg, bounds, {
-    opacity: 0.4,
+    opacity: 0.72,
     interactive: false,
     className: 'compass-rose-container',
   }).addTo(map);
@@ -79,14 +81,14 @@ function createCompassRoseSvg(declination) {
     line.setAttribute('opacity', isCardinal ? '0.85' : isMajor ? '0.6' : isTen ? '0.45' : '0.3');
     g.appendChild(line);
 
-    // Radial labels every 10° (cardinals as letters, others as 01..35)
-    if (isTen) {
+    // Labels every 30° with upright magnetic bearings.
+    if (isMajor) {
       const labelR = 110;
       const lx = labelR * Math.cos(rad);
       const ly = labelR * Math.sin(rad);
 
       const cardinalLabels = { 0: 'N', 90: 'E', 180: 'S', 270: 'W' };
-      const label = cardinalLabels[i] || String(i / 10).padStart(2, '0');
+      const label = cardinalLabels[i] || String(i).padStart(3, '0');
 
       const text = document.createElementNS(svgNS, 'text');
       text.setAttribute('x', lx.toFixed(2));

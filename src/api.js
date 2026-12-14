@@ -61,11 +61,12 @@ export async function calculateRdl(aerodromeIcao, pointLat, pointLon) {
   const magBrg = normalizeBearing(trueBrg - decl);
   const dist = distanceNm(aero.arp_lat, aero.arp_lon, pointLat, pointLon);
 
-  const formatted = `${String(Math.round(magBrg)).padStart(3, '0')}/${dist.toFixed(1)}`;
+  const formatted = `${String(Math.round(magBrg) % 360).padStart(3, '0')}/${dist.toFixed(1)}`;
 
   return {
-    radial_magnetic: Math.round(magBrg * 10) / 10,
-    radial_true: Math.round(trueBrg * 10) / 10,
+    radial_magnetic: (Math.round(magBrg * 10) % 3600) / 10,
+    radial_true: (Math.round(trueBrg * 10) % 3600) / 10,
+    declination_estimated: aero.magnetic_variation == null,
     distance_nm: Math.round(dist * 10) / 10,
     magnetic_declination: decl,
     aerodrome_icao: icao,

@@ -1,6 +1,11 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { attachBasemap, addBasemapControl } from './basemap.js';
+import { cursorReadout } from './lib/cursor-readout.js';
+import { measure } from './lib/plot-geometry.js';
+import { formatDeclination } from './lib/magnetic.js';
+import { readout } from './plot/drawing.js';
+let reference=null;
 
 let map = null;
 let basemap = null;
@@ -35,11 +40,11 @@ const tmaEntryIcon = L.divIcon({
   iconAnchor: [8, 8],
 });
 
-export function initMap(containerId, onClick) {
+export function initMap(containerId, onClick, baseIcao) {
   onMapClick = onClick;
 
   map = L.map(containerId, {
-    center: [-10.2914, -48.3569], // SBPJ default
+    center: [-10.29, -48.357778], // SBPJ default
     zoom: 8,
     zoomControl: false,
     attributionControl: true,
@@ -50,28 +55,53 @@ export function initMap(containerId, onClick) {
 
   // Fundo claro fixo: os rótulos de FIR e os ícones usam halo branco, que
   // some sobre carta escura. Trocar o tema do mapa exigiria revisar aquilo.
-  basemap = attachBasemap(map, { theme: 'light' });
-  addBasemapControl(map, basemap);
-
-  // Cursor coordinates display
-  map.on('mousemove', (e) => {
-    const el = document.getElementById('cursor-coords');
-    if (el) {
-      el.textContent = `${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)}`;
+  const container=map.getContainer();
+  const tip=cursorReadout(container,'.leaflet-control,.leaflet-popup,.rdl-terminal');
+  const coords=document.getElementById('cursor-coords');
+  let background;
+  const credit='<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© contribuidores do OpenStreetMap</a> · Natural Earth';
+  // The vector map remains underneath the web tiles if connectivity is lost.
+  async function localLayer(){
+    if(!background){
+      background=import('./plot/basemap.js').then(({createPlotBase})=>{
+        map.attributionControl.addAttribution(credit);
+        return createPlotBase(map,{lat:0,lon:0,id:''},0,{geographyOnly:true});
+      }).catch(err=>{background=null;console.warn('Mapa local indisponível',err);});
     }
+    return background;
+  }
+  // O recorte de Palmas inclui o reservatório e as vias. A escolha salva
+  // do usuário sempre prevalece quando há conexão.
+  basemap = attachBasemap(map, {
+    theme: 'light',
+    localLayer,
+    initial: baseIcao === 'SBPJ' ? 'local' : null,
   });
-
-  // Click to calculate
-  map.on('click', (e) => {
-    if (onMapClick) {
-      onMapClick(e.latlng.lat, e.latlng.lng);
+  addBasemapControl(map,basemap);
+  map.on('mousemove', (e) => {
+    if(!reference || e.originalEvent?.target.closest('.leaflet-control,.leaflet-popup') || e.originalEvent?.buttons){
+      tip.hide();return;
     }
+    const {lat,lng}=e.latlng.wrap(),origin=map.latLngToContainerPoint([reference.lat,reference.lon]);
+    if(coords)coords.textContent=`${lat.toFixed(4)}, ${lng.toFixed(4)}   ·   DM ${reference.dm}`;
+    let value;
+    try{value=readout(measure(reference,{lat,lon:lng},reference.decl));}
+    catch{value=origin.distanceTo(e.containerPoint)<1?'— · 0.0 NM':'Rumo indefinido';}
+    tip.display(e.containerPoint,'Radial · '+reference.id,value,origin);
+  });
+  map.on('movestart mouseout mousedown',()=>tip.hide());
+  container.addEventListener('pointerleave',()=>tip.hide());
+  map.on('click', (e) => {
+    tip.hide();
+    const {lat,lng}=e.latlng.wrap();
+    if (onMapClick) onMapClick(lat,lng);
   });
 
   return map;
 }
 
-export function setAerodrome(lat, lon, name, icao) {
+export function setAerodrome(lat, lon, name, icao, decl, estimated) {
+  reference={lat,lon,id:icao,decl,dm:formatDeclination(decl,estimated)};
   if (!map) return;
 
   // Remove previous marker
@@ -88,8 +118,12 @@ export function setAerodrome(lat, lon, name, icao) {
       offset: [0, -16],
     });
 
-  // Center map on aerodrome
-  map.setView([lat, lon], 8);
+  const coords=document.getElementById('cursor-coords');
+  if(coords)coords.textContent=icao+' · DM '+reference.dm;
+  // Leave space for the local terminal on desktop.
+  const wide=map.getSize().x>=1100;
+  map.setView([lat, lon],wide?9:8,{animate:false});
+  if(wide)map.panBy([-172,0],{animate:false});
 
   // Draw distance circles
   clearDistanceCircles();
@@ -97,11 +131,12 @@ export function setAerodrome(lat, lon, name, icao) {
 }
 
 function drawDistanceCircles(lat, lon) {
-  const intervals = [5, 10, 15, 20, 30, 50, 100]; // NM
+  const intervals = [10, 20, 30, 50]; // NM
   const nmToMeters = 1852;
 
   intervals.forEach((nm) => {
     const circle = L.circle([lat, lon], {
+      interactive: false,
       radius: nm * nmToMeters,
       color: 'rgba(0, 119, 182, 0.3)',
       weight: 1,
@@ -110,8 +145,10 @@ function drawDistanceCircles(lat, lon) {
     }).addTo(map);
 
     // Add distance label
-    const labelLat = lat + (nm * nmToMeters) / 111320;
-    const label = L.marker([labelLat, lon], {
+    const labelLat = lat - (nm * nmToMeters * .5) / 111320;
+    const labelLon = lon - (nm * nmToMeters * Math.sqrt(.75)) / (111320 * Math.cos(lat*Math.PI/180));
+    const label = L.marker([labelLat, labelLon], {
+      interactive: false,
       icon: L.divIcon({
         className: 'distance-label',
         html: `${nm} NM`,

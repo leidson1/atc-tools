@@ -1,4 +1,5 @@
 import L from 'leaflet';
+import { terminalLabels } from './lib/terminal-labels.js';
 import firGeoJSON from './fir-boundaries.json';
 import tmaGeoJSON from './tma-boundaries.json';
 import ctrGeoJSON from './ctr-boundaries.json';
@@ -26,12 +27,12 @@ const STYLES = {
     labelSize: '12px',
   },
   tma: {
-    color: '#9b5de5',
-    weight: 1.8,
-    opacity: 0.7,
-    dashArray: '6 4',
-    fillColor: 'rgba(155, 93, 229, 0.06)',
-    fillOpacity: 0.06,
+    color: '#6843b5',
+    weight: 2.8,
+    opacity: 0.92,
+    dashArray: '12 4',
+    fillColor: '#8963d5',
+    fillOpacity: 0.045,
     labelColor: '#9b5de5',
     labelSize: '10px',
   },
@@ -54,6 +55,8 @@ let mapRef = null;
  */
 export function initAirspaceLayers(map) {
   mapRef = map;
+  map.on('moveend zoomend resize',labelTerminals);
+  map.on('movestart',()=>mapRef.getContainer().querySelectorAll('.rdl-terminal').forEach(el=>el.remove()));
 }
 
 /**
@@ -80,6 +83,7 @@ export function toggleLayer(type) {
     info.visible = true;
   }
 
+  if (type==='tma') labelTerminals();
   return info.visible;
 }
 
@@ -112,6 +116,16 @@ function createLayer(type) {
   // Add labels at polygon centroids (only for FIR - TMAs and CTRs have too many)
   if (type === 'fir') {
     addFirLabels(info, style);
+  }
+}
+
+function labelTerminals(){
+  const container=mapRef.getContainer();
+  container.querySelectorAll('.rdl-terminal').forEach(el=>el.remove());
+  if(!layers.tma.visible)return;
+  for(const {name,x,y} of terminalLabels(mapRef)){
+    const badge=L.DomUtil.create('span','rdl-terminal',container);
+    badge.style.left=x+'px';badge.style.top=y+'px';badge.textContent=name;
   }
 }
 

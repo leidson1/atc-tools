@@ -12,6 +12,14 @@ O produto principal deste repositorio e a versao web publicada pelo GitHub Pages
 
 A pasta `src-tauri/` esta preservada apenas como legado. Ela nao e o caminho principal de build ou release hoje.
 
+## Módulos da versão 0.14
+
+- [Radiais](https://leidson1.github.io/atc-tools/) mostra a radial e a distância junto ao cursor. Em Palmas, o mapa local entra por padrão se não houver preferência salva. A carta de fundo continua selecionável.
+- [Plotagem Manual](https://leidson1.github.io/atc-tools/?modulo=plotagem) abre com a base escolhida e sem marcações. O botão de exemplo cria três pontos fictícios. Use N para nova marcação, P para posição, D para direção, R para radial e E para régua. O desenho fica na memória da aba por base e se perde ao recarregar. Recurso de estudo, sem vigilância ou uso para separação de tráfego.
+- [Apoio Operacional](https://leidson1.github.io/atc-tools/?modulo=apoio) abre o catálogo. Na versão em arquivo único, os checklists funcionam sem internet. O PDF original é consultado online.
+
+Simulador APP e Treinar fraseologia estão pausados. Os módulos em `src/sim/` e `src/train/` permanecem no repositório, fora do pacote publicado.
+
 ## Desenvolvimento
 
 ```bash

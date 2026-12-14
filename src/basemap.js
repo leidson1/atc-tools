@@ -73,6 +73,14 @@ export const PROVIDERS = {
   ],
 };
 
+export const TERRAIN = {
+  id: 'esri-terrain',
+  nome: 'Esri Relevo',
+  url: `${ESRI}/World_Topo_Map/MapServer/tile/{z}/{y}/{x}`,
+  opts: {maxZoom:18,maxNativeZoom:16,attribution:ATTR_ESRI},
+  filter:'saturate(.65) contrast(.95)'
+};
+
 const STORAGE_KEY = 'atc-basemap';
 
 const JANELA_MS = 12000; // janela deslizante de avaliação
@@ -99,11 +107,12 @@ function lerPreferencia() {
  * "API KEY REQUIRED", que para o Leaflet é sucesso. Contra esse caso a defesa
  * é a troca manual (escolher/`?basemap=`), não a automática.
  */
-export function attachBasemap(map, { theme = 'light', onChange } = {}) {
-  const lista = PROVIDERS[theme] || PROVIDERS.light;
+export function attachBasemap(map, { theme = 'light', onChange, localLayer, initial } = {}) {
+  const lista = [...(PROVIDERS[theme] || PROVIDERS.light)];
+  if(localLayer)lista.push(TERRAIN,{id:'local',nome:'Mapa local · offline',opts:{maxZoom:18}});
   const cont = map.getContainer();
 
-  const preferido = lerPreferencia();
+  const preferido = lerPreferencia() || initial;
   const iPreferido = lista.findIndex((p) => p.id === preferido);
 
   // Sem nenhuma camada o Leaflet devolve maxZoom Infinity. Fixar no maior
@@ -146,6 +155,25 @@ export function attachBasemap(map, { theme = 'light', onChange } = {}) {
     if (i >= lista.length) return semBasemap();
 
     const p = lista[i];
+    if (p.id === 'local') {
+      if (adiado) clearTimeout(adiado);
+      adiado = null;
+      if (layer) soltar(layer);
+      idx = i;
+      layer = null;
+      trocando = false;
+      cont.classList.remove('bm-offline');
+      cont.classList.add('use-local');
+      aplicarFiltro(null);
+      localLayer().then((loaded) => {
+        if (idx !== i || loaded) return;
+        if (!porFalha && navigator.onLine) usar(0);
+        else semBasemap();
+      });
+      if (onChange) onChange(p, i);
+      return;
+    }
+    cont.classList.remove('use-local');
     const nova = L.tileLayer(p.url, p.opts);
     nova.on('tileerror', onErro);
     nova.on('tileload', onSucesso);
@@ -162,7 +190,7 @@ export function attachBasemap(map, { theme = 'light', onChange } = {}) {
         // O filtro entra junto com a remoção: aplicado antes, valeria para a
         // camada antiga ainda visível durante a graça (ex.: inverteria um
         // tile claro por 1,5s ao cair para o fallback invertido).
-        aplicarFiltro(p.filter);
+        if(layer===nova)aplicarFiltro(p.filter);
       };
       nova.once('load', trocar);
       setTimeout(trocar, GRACA_MS);
@@ -261,7 +289,7 @@ export function attachBasemap(map, { theme = 'light', onChange } = {}) {
     }
   }
 
-  usar(iPreferido >= 0 ? iPreferido : 0);
+  usar(localLayer&&!navigator.onLine ? lista.length-1 : iPreferido >= 0 ? iPreferido : 0);
 
   return {
     atual: () => lista[idx] || null,

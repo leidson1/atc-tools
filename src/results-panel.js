@@ -1,3 +1,5 @@
+import { formatDeclination } from './lib/magnetic.js';
+
 const MAX_HISTORY = 50;
 let history = [];
 let currentResult = null;
@@ -13,7 +15,7 @@ export function displayResult(result, options = {}) {
   document.getElementById('rdl-mag').textContent = `${result.radial_magnetic.toFixed(1)}°`;
   document.getElementById('rdl-true').textContent = `${result.radial_true.toFixed(1)}°`;
   document.getElementById('rdl-dist').textContent = `${result.distance_nm.toFixed(1)} NM`;
-  document.getElementById('rdl-decl').textContent = `${result.magnetic_declination.toFixed(1)}°`;
+  document.getElementById('rdl-decl').textContent = formatDeclination(result.magnetic_declination, result.declination_estimated);
 
   if (saveHistory) addToHistory(result);
 }

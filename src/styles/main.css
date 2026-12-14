@@ -200,6 +200,27 @@ body {
   letter-spacing: 1px;
 }
 
+.btn-plot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid rgba(255,255,255,.45);
+  border-radius: 999px;
+  background: rgba(255,255,255,.1);
+  color: var(--header-text);
+  font: 700 13px var(--font-main);
+  cursor: pointer;
+}
+.btn-plot:hover { background: rgba(255,255,255,.2); }
+.btn-plot:disabled { cursor: progress; }
+@media (max-width: 790px) {
+  #header .header-right { gap: 4px; }
+  #header .header-right > button span { display: none; }
+  #header .header-right > button { padding-inline: 7px; }
+  #header .header-left { align-items: center; white-space: nowrap; }
+}
+
 /* === Layer Toggle Buttons === */
 .layer-toggles {
   display: flex;
@@ -550,14 +571,14 @@ input[type="password"]::placeholder {
 @media (max-width: 640px) {
   #header {
     display: grid;
-    grid-template-columns: 44px minmax(0, 1fr) repeat(5, 44px);
+    grid-template-columns: 44px minmax(0, 1fr) repeat(4, 44px);
     grid-template-rows: 44px 44px;
     height: 96px;
     padding: 0 8px 8px;
   }
   #header .header-left, #header .header-right { display: contents; }
-  #header .base-tag { grid-area: 2 / 1 / 3 / 3; padding-left: 8px; font-size: 12px; }
-  #header .layer-toggles { grid-area: 2 / 3 / 3 / -1; }
+  #header .base-tag { grid-area: 2 / 1 / 3 / 3; justify-self: start; padding-left: 8px; font-size: 12px; }
+  #header .layer-toggles { grid-area: 2 / 2 / 3 / -1; justify-self: end; width: min(220px, calc(100vw - 112px)); }
   #header .btn-layer { flex: 1; padding: 0 4px; height: 44px; font-size: 12px; color: var(--header-text); }
   #header .header-right > button {
     margin: 0;
@@ -568,7 +589,6 @@ input[type="password"]::placeholder {
     background: transparent;
     border: none;
   }
-  #header .btn-sim span { display: none; }
   #panel, .panel-backdrop, #update-banner { top: 96px; }
 }
 @media (max-width: 355px) {

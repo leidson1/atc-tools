@@ -1,0 +1,232 @@
+/* Keep the collapse control next to the pane it affects, even after folding. */
+.pl-unified .pl-panes [data-act=panel] {
+  color: var(--muted);
+  padding: 0;
+}
+.pl-unified .pl-panes :is(.pl-grip, .pl-float-grip) { display: none; }
+.pl-unified .pl-panes [data-act=panel] svg { width: 17px; }
+.pl-unified .pl-bar [data-act=panel] {
+  color: var(--sky);
+  flex: none;
+}
+/* Narrow drag target with a rounded thumb. Keep the system bar in forced colors. */
+@media (forced-colors: none) {
+  .pl-unified :is(.pl-side, .pl-list, .pl-layers, .map-picker__panel, #trace-list, .pl-popup) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--edge) transparent;
+  }
+  @supports selector(::-webkit-scrollbar) {
+    .pl-unified :is(.pl-side, .pl-list, .pl-layers, .map-picker__panel, #trace-list, .pl-popup) {
+      scrollbar-width: auto;
+      scrollbar-color: auto;
+    }
+    .pl-unified ::-webkit-scrollbar { width: 8px; height: 8px; }
+    .pl-unified ::-webkit-scrollbar-track { background: transparent; }
+    .pl-unified ::-webkit-scrollbar-button { display: none; }
+    .pl-unified ::-webkit-scrollbar-thumb {
+      border: 2px solid transparent;
+      border-radius: 12px;
+      background: var(--edge);
+      background-clip: padding-box;
+    }
+    .pl-unified ::-webkit-scrollbar-thumb:hover { background-color: var(--muted); }
+  }
+}
+.pl-unified .pl-list:not(:empty) {
+  max-height: 210px;
+  overflow-y: auto;
+}
+@media (min-width: 761px) {
+  body:has(.pl-unified) #toast-container { top: 78px; bottom: auto; pointer-events: none; }
+  .pl-unified .pl-stage > .pl-side {
+    --tab-height: 68px;
+    --panel-padding: 14px;
+    position: absolute;
+    left: var(--panel-x, 14px);
+    top: var(--panel-y, 14px);
+    width: 336px;
+    max-height: min(676px, calc(100% - 44px));
+    padding: 0 var(--panel-padding) 12px;
+    scroll-padding-top: var(--tab-height);
+    overscroll-behavior: contain;
+    border: 1px solid var(--edge);
+    border-radius: 12px;
+    box-shadow: 0 1px 3px #071d3918, 0 6px 20px #071d3924;
+  }
+  .pl-unified .pl-stage > .pl-side.pl-dragging {
+    box-shadow: 0 8px 24px #071d3933;
+  }
+  .pl-unified .pl-stage .pl-panes {
+    grid-template-rows: 24px 44px;
+    height: var(--tab-height);
+    margin: 0 calc(-1 * var(--panel-padding)) 12px;
+  }
+  .pl-unified .pl-stage .pl-float-grip {
+    grid-column: 1 / -1;
+    display: grid;
+    place-items: center;
+    height: 24px;
+    background: var(--raised);
+    border-bottom: 1px solid var(--line);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+  }
+  .pl-unified .pl-float-grip::before {
+    content: '';
+    width: 32px;
+    height: 4px;
+    border-radius: 4px;
+    background: var(--edge);
+  }
+  .pl-unified .pl-float-grip:is(:hover, :focus-visible)::before { background: var(--sky); }
+  .pl-unified .pl-float-grip:focus-visible { outline: 2px solid var(--sky); outline-offset: -3px; }
+  .pl-unified .pl-dragging .pl-float-grip { cursor: grabbing; }
+  .pl-unified .pl-stage .pl-panes button { min-height: 44px; font-size: 15px; }
+  .pl-unified .pl-bar [data-act=panel] { border-color: var(--edge); }
+  .pl-unified .pl-side .pl-footnote { padding-top: 9px; }
+  .pl-unified .pl-side > .pl-version { margin: 8px 0 0; }
+  .pl-unified .pl-stage .pl-create button {
+    gap: 4px;
+    padding-inline: 5px;
+    font-size: 14px;
+  }
+  .pl-unified .pl-upper:not([hidden]):has(.pl-empty[hidden]) {
+    position: sticky;
+    top: var(--tab-height);
+    background: var(--surface);
+    padding-top: 12px;
+    margin-top: -12px;
+    z-index: 2;
+  }
+  .pl-unified .pl-side .pl-create { margin-bottom: 2px; }
+  .pl-unified .pl-session [data-act=reset] { min-height: 34px; }
+  .pl-unified .pl-session:not([hidden]) { min-height: 34px; }
+  .pl-unified .pl-list:not(:empty) { gap: 2px; max-height: 182px; }
+  .pl-unified .pl-list button[data-mark] { min-height: 44px; }
+  .pl-unified .pl-detail:not(:empty) { margin-top: 12px; }
+  .pl-unified .pl-side .pl-card { padding: 3px 12px 6px; }
+  .pl-unified .pl-side .pl-card label { margin: 0; min-height: 35px; }
+  .pl-unified .pl-side .pl-card .pl-row button { min-height: 38px; }
+  .pl-unified .pl-stage .pl-side:has(.pl-estimates) .pl-upper { position: static; }
+  .pl-unified .pl-side .pl-figures { margin: 4px 0 9px; }
+  .pl-unified .pl-side:has(.pl-entry:not([hidden])) .pl-upper { display: none; }
+}
+@media (min-width: 761px) and (max-width: 1099px) {
+  .pl-unified .pl-stage > .pl-side {
+    max-height: min(500px, max(220px, 45%), calc(100% - 28px));
+  }
+}
+@media (min-width: 761px) and (max-height: 815px) {
+  .pl-unified .pl-list:not(:empty) { max-height: 118px; }
+  .pl-unified .pl-side .pl-show-estimates { margin-top: 2px; }
+  .pl-unified .pl-list button[data-mark] { min-height: 38px; }
+  .pl-unified .pl-stage > .pl-side { padding-bottom: 8px; }
+  .pl-unified .pl-side .pl-footnote { padding-top: 5px; }
+  .pl-unified .pl-side > .pl-version { margin-top: 2px; }
+  .pl-unified .pl-side .pl-card .pl-row button { min-height: 35px; }
+  .pl-unified .pl-side .pl-figures { margin: 2px 0 5px; }
+  .pl-unified .pl-detail:not(:empty) { margin-top: 10px; }
+}
+@media (max-width: 760px) {
+  body:has(.pl-unified) #toast-container {
+    top: 66px;
+    bottom: auto;
+    right: auto;
+    left: 8px;
+    max-width: calc(100% - 78px);
+    pointer-events: none;
+  }
+  /* The sheet occupies its own row. Leaflet always uses the remaining space. */
+  .pl-unified .pl-side {
+    --tab-height: 60px;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --sheet-height: calc(var(--tab-height) + var(--safe-bottom));
+    flex: none;
+    height: var(--sheet-height);
+    min-height: 0;
+    padding: 0 16px max(12px, var(--safe-bottom));
+    scroll-padding-top: var(--tab-height);
+    border: 0;
+    box-shadow: 0 -1px 0 var(--edge), 0 -4px 12px #061c3610;
+    overscroll-behavior: contain;
+  }
+  .pl-unified .pl-panes {
+    height: var(--tab-height);
+    margin: 0 -16px 10px;
+    padding: 12px 4px 0;
+    touch-action: none;
+    user-select: none;
+  }
+  .pl-unified .pl-panes button { gap: 5px; font-size: 15px; }
+  .pl-unified .pl-panes .pl-grip {
+    position: absolute;
+    display: flex;
+    top: 0;
+    left: calc(50% - 56px);
+    width: 112px;
+    height: 22px;
+    min-height: 0;
+    padding: 0 0 6px;
+    touch-action: none;
+    z-index: 1;
+    cursor: ns-resize;
+  }
+  .pl-unified .pl-panes .pl-grip::before {
+    content: '';
+    width: 44px;
+    height: 4px;
+    background: var(--edge);
+    border-radius: 4px;
+  }
+  .pl-unified .pl-panes .pl-grip:hover:not(:disabled) { background: transparent; }
+  .pl-unified .pl-panes .pl-grip:focus-visible::before { background: var(--sky); }
+  .pl-unified:not(.pl-open) .pl-side:not(:has(.pl-entry:not([hidden]))) {
+    padding-bottom: var(--safe-bottom);
+    overflow: hidden;
+  }
+  .pl-unified:not(.pl-open) .pl-panes { margin-bottom: 0; border-bottom: 0; }
+  .pl-unified:not(.pl-open) .pl-side > :not(.pl-panes, .pl-entry) { display: none; }
+  .pl-unified.pl-open .pl-side {
+    --sheet-height: min(43%, 350px, max(126px, calc(100% - 238px)));
+  }
+  .pl-unified.pl-tall .pl-side {
+    --sheet-height: min(60%, max(152px, calc(100% - 274px)));
+  }
+  .pl-unified .pl-empty { padding: 2px 0 12px; }
+  .pl-unified .pl-empty h3 { margin-bottom: 3px; font-size: 17px; }
+  .pl-unified .pl-empty p { font-size: 14px; }
+  .pl-unified .pl-session { font-size: 14px; }
+  .pl-unified .pl-create { margin-bottom: 0; }
+  /* Three rows below the actions, or five with the drawer extended. */
+  .pl-unified .pl-list:not(:empty) { gap: 1px; max-height: 134px; }
+  .pl-unified.pl-tall .pl-list:not(:empty) { max-height: 224px; }
+  .pl-unified .pl-list button[data-mark] { min-height: 44px; }
+  .pl-unified .pl-detail { margin-top: 10px; }
+  .pl-unified .pl-footnote { padding-top: 10px; }
+  .pl-unified .pl-footnote [data-act=example] { margin-bottom: 0; }
+  .pl-unified .pl-side > .pl-version { margin: 5px 0 0; }
+  .pl-unified .pl-side:has(.pl-entry:not([hidden])) { border-radius: 14px 14px 0 0; }
+  .pl-unified .pl-stage { min-height: 0; }
+  /* A vertical stack covers the second position in the portrait example. */
+  .pl-unified .pl-zoom { display: flex; max-height: calc(100% - 20px); overflow: auto; }
+  .pl-unified .pl-zoom button:last-child {
+    border-top-color: transparent;
+    border-left-color: var(--line);
+    border-radius: 0 8px 8px 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .pl-unified.pl-open .pl-side { animation: pl-reveal .18s ease-out; }
+    .pl-unified.pl-tall .pl-side { animation-name: pl-extend; }
+  }
+}
+@media (max-width: 760px) and (max-height: 740px) {
+  .pl-unified .pl-list:not(:empty) { max-height: 89px; }
+  .pl-unified.pl-tall .pl-list:not(:empty) { max-height: 134px; }
+}
+@media (max-width: 760px) and (max-height: 610px) {
+  .pl-unified.pl-open .pl-zoom { top: 5px; right: 5px; }
+  .pl-unified.pl-open .pl-zoom button { width: 36px; min-height: 36px; }
+}
+@keyframes pl-reveal { from { transform: translateY(36px); } }
+@keyframes pl-extend { from { transform: translateY(26px); } }

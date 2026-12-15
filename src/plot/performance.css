@@ -1,20 +1,20 @@
-.pl-estimates {
-  border-top: 1px solid var(--line);
-  margin-top: 5px;
-}
-.plot-shell .pl-estimates [data-act=estimate] {
-  display: flex;
+.plot-shell .pl-show-estimates {
   width: 100%;
-  padding: 0 2px;
-  gap: 8px;
-  color: var(--ink);
-}
-.pl-estimates [data-act=estimate] b {
+  border-color: var(--line);
   color: var(--sky);
-  margin-left: auto;
-  font-weight: 600;
+  min-height: 40px;
+  margin-top: 4px;
 }
-.pl-estimates [aria-expanded=true] svg:last-child { transform: rotate(180deg); }
+.pl-show-estimates b { font: 600 15px var(--mono); margin-left: auto; }
+.pl-estimate-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--line);
+}
+.pl-estimate-title strong { color: var(--accent); font: 700 17px var(--mono); }
+.pl-estimate-title [data-act=estimate] { margin-left: auto; color: var(--sky); padding-inline: 5px; }
 .pl-speed-line {
   display: flex;
   justify-content: space-between;
@@ -70,18 +70,6 @@
 .pl-estimate-guide { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 5 4; }
 .pl-estimate-halo { stroke: var(--surface); stroke-width: 3; fill: var(--accent); }
 .pl-estimate-ring { fill: none; stroke: var(--accent); stroke-width: 1.8; }
-.pl-side:has(.pl-estimates [aria-expanded=true]) { padding-top: 16px; }
-.pl-side:has(.pl-estimates [aria-expanded=true]) .pl-list button[data-mark] { min-height: 40px; }
-.pl-side:has(.pl-estimates [aria-expanded=true]) .pl-detail { margin-top: 12px; }
-.pl-side:has(.pl-estimates [aria-expanded=true]) .pl-session { margin-top: 4px; }
-@media (min-width: 761px) {
-  .pl-side:has(.pl-estimates [aria-expanded=true]) .pl-create { margin: 11px 0 4px; }
-  .pl-side:has(.pl-estimates [aria-expanded=true]) .pl-card { padding-block: 3px; }
-  .pl-side:has(.pl-estimates [aria-expanded=true]) .pl-figures { margin: 4px 0 10px; }
-  .pl-side:has(.pl-estimates [aria-expanded=true]) .pl-options button { min-height: 34px; }
-  .pl-estimates [data-event] { padding-block: 6px; }
-  .plot-shell .pl-estimates [data-act=estimate] { min-height: 38px; }
-}
 @media (max-height: 800px) {
   .pl-popup:has(.pl-speed-field) { padding: 18px 22px; }
   .pl-popup:has(.pl-speed-field) label { margin: 8px 0; }

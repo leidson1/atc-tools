@@ -61,6 +61,29 @@ function readDataInfo() {
 
 const dataInfo = readDataInfo();
 
+// O arquivo único guarda as fichas, fontes e prévias fora do JavaScript executável.
+function offlineDocuments() {
+  return {
+    name: 'atc-offline-documents',
+    transformIndexHtml: {
+      order: 'post',
+      handler() {
+        const fichas = JSON.parse(readFileSync(new URL('./src/data/protocols/fichas.json', import.meta.url), 'utf8'));
+        const previas = JSON.parse(readFileSync(new URL('./src/data/protocols/previas.json', import.meta.url), 'utf8'));
+        const assets = {
+          'data-ops-pdf': new Set(Object.values(fichas).flatMap(item => [item.file, 'pdfs/' + item.source])),
+          'data-ops-page': Object.values(previas).flatMap(pages => pages.map(page => page.file)),
+        };
+        return Object.entries(assets).flatMap(([attribute, files]) => [...files].map(file => ({
+          tag: 'script', injectTo: 'body',
+          attrs: { type: 'application/octet-stream', [attribute]: file },
+          children: readFileSync(new URL('./public/' + file, import.meta.url)).toString('base64'),
+        })));
+      },
+    },
+  };
+}
+
 function versionJsonPlugin() {
   return {
     name: 'atc-version-json',
@@ -100,7 +123,7 @@ function versionJsonPlugin() {
 
 export default defineConfig({
   base: singleFile ? './' : '/atc-tools/',
-  plugins: singleFile ? [viteSingleFile()] : [versionJsonPlugin()],
+  plugins: singleFile ? [viteSingleFile(), offlineDocuments()] : [versionJsonPlugin()],
   clearScreen: false,
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),

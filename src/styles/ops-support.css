@@ -245,11 +245,11 @@
   --ops-work-muted: var(--text-secondary);
   --ops-work-action: var(--ops-c2);
   --ops-work-button: var(--ops-c2);
-  --ops-work-on: var(--ops-on);
+  --ops-work-on: #fff;
   --ops-work-active: color-mix(in srgb, var(--ops-tint) 43%, var(--ops-work-paper));
   --ops-work-done: color-mix(in srgb, var(--success) 58%, var(--text-primary));
   --ops-work-done-bg: color-mix(in srgb, var(--success) 15%, var(--ops-work-paper));
-  --ops-work-gutter: clamp(18px, 4.17vw, 60px);
+  --ops-work-gutter: clamp(16px, 2.4vw, 40px);
   background: var(--bg-primary);
   color: var(--ops-work-ink);
   font-family: var(--font-main);
@@ -295,7 +295,7 @@
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 16px;
-  min-height: 68px;
+  min-height: 58px;
 }
 
 .ops-session-toolbar :is(button, summary):focus-visible { outline-color: currentColor; }
@@ -349,8 +349,7 @@
 .ops-session-tools { display: flex; justify-content: end; gap: 3px; }
 
 .ops-session-options { position: relative; }
-.ops-session-options summary::-webkit-details-marker,
-.ops-protocol-context summary::-webkit-details-marker { display: none; }
+.ops-session-options summary::-webkit-details-marker { display: none; }
 .ops-session-options summary { list-style: none; }
 
 .ops-session-menu {
@@ -392,7 +391,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  padding-block: clamp(16px, 3.4vh, 31px);
+  padding-block: clamp(12px, 2vh, 19px);
 }
 
 .ops-session-identity { display: flex; align-items: center; gap: 16px; min-width: 0; }
@@ -412,7 +411,7 @@
 
 .ops-session-identity h1 {
   color: var(--ops-work-ink);
-  font-size: clamp(23px, 3vw, 36px);
+  font-size: clamp(23px, 2.2vw, 31px);
   letter-spacing: -.04em;
   line-height: 1.12;
   text-wrap: balance;
@@ -422,8 +421,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 3px 12px;
-  margin-top: 5px;
+  gap: 2px 16px;
+  margin-top: 1px;
   color: var(--ops-work-muted);
   font-size: 14px;
   line-height: 1.35;
@@ -468,16 +467,17 @@
 
 .ops-session-body {
   display: grid;
-  grid-template-columns: minmax(0, 2.08fr) minmax(290px, 1fr);
+  grid-template-columns: minmax(272px, 27%) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   flex: 1;
   min-height: 0;
-  gap: clamp(12px, 1.55vw, 24px);
-  padding-bottom: clamp(14px, 3.3vh, 30px);
+  gap: clamp(10px, 1.15vw, 18px);
+  padding-bottom: 18px;
 }
 
-.ops-session-shell[data-mode="focus"] .ops-session-body {
-  grid-template-columns: minmax(265px, 1fr) minmax(0, 2.27fr);
-}
+.ops-navigation { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.ops-navigation .ops-session-panel { flex: 1; }
+.ops-progress-caption { display: none; }
 
 .ops-session-panel {
   display: flex;
@@ -494,12 +494,12 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 15px;
-  min-height: 70px;
-  padding: 10px clamp(14px, 1.8vw, 26px);
+  gap: 9px;
+  min-height: 54px;
+  padding: 6px 14px;
   border-bottom: 1px solid var(--ops-work-rule);
 }
-.ops-session-panelhead h2 { font-size: 22px; letter-spacing: -.035em; }
+.ops-session-panelhead h2 { font-size: 18px; letter-spacing: -.035em; }
 
 .ops-session-progress {
   display: flex;
@@ -512,23 +512,13 @@
   font-variant-numeric: tabular-nums;
 }
 
-.ops-session-tracks {
-  display: flex;
-  gap: 4px;
-  flex: 1;
-  min-width: 0;
-}
-
-.ops-session-tracks i {
-  flex: 1;
-  height: 6px;
-  min-width: 2px;
-  border-radius: 3px;
-  background: var(--ops-work-rule);
-}
-.ops-session-tracks .ops-progress-done { background: var(--ops-work-done); }
-.ops-session-tracks .ops-progress-na { background: var(--ops-work-muted); }
-.ops-checklist-panel .ops-session-tracks { width: clamp(42px, 10vw, 145px); }
+.ops-checklist-panel { position: relative; }
+.ops-checklist-panel .ops-session-tracks { position: absolute; inset: 0 0 auto; display: flex; }
+.ops-checklist-panel .ops-session-tracks i { height: 3px; flex: 1; min-width: 0; }
+.ops-checklist-panel .ops-session-tracks .ops-progress-done { background: var(--ops-work-done); }
+.ops-checklist-panel .ops-session-tracks .ops-progress-na { background: var(--ops-work-muted); }
+.ops-checklist-panel .ops-session-filter { padding-inline: 6px; gap: 4px; font-size: 13px; }
+.ops-session-filter svg { width: 15px; height: 15px; }
 
 .ops-session-filter,
 .ops-ledger-export {
@@ -550,8 +540,7 @@
 .ops-ledger-export:hover { background: var(--ops-work-active); color: var(--ops-work-action); }
 
 .ops-checklist-rows,
-.ops-index-list,
-.ops-focus-content,
+.ops-action-scroll,
 .ops-ledger-stream {
   flex: 1;
   overflow: auto;
@@ -560,119 +549,68 @@
   min-height: 0;
 }
 
-.ops-protocol-context { color: var(--ops-work-muted); }
-.ops-protocol-context summary {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 38px;
-  padding: 5px clamp(14px, 1.8vw, 26px);
-  list-style: none;
-  color: var(--ops-work-action);
-  font-size: 14px;
-}
-.ops-protocol-context summary::after {
-  content: '';
-  display: block;
-  inline-size: 7px;
-  block-size: 7px;
-  margin-inline-start: auto;
-  margin-inline-end: 4px;
-  border: solid currentColor;
-  border-width: 0 1px 1px 0;
-  transform: rotate(45deg);
-}
-.ops-protocol-context[open] summary::after { transform: rotate(225deg); }
-.ops-protocol-context summary svg { width: 15px; height: 15px; }
-.ops-protocol-context div { padding: 3px clamp(14px, 1.8vw, 26px) 13px; }
-.ops-protocol-context p { margin: 2px 0 5px; white-space: pre-line; overflow-wrap: anywhere; }
-.ops-checklist-rows > .ops-protocol-context,
-.ops-focus-context { border-bottom: 1px solid var(--ops-work-rule); }
-.ops-focus-context:empty { display: none; }
-
-.ops-item-row + .ops-item-row { border-top: 1px solid var(--ops-work-rule); }
-.ops-item-row.ops-item-active {
-  background: var(--ops-work-active);
-  box-shadow: inset 0 -1px var(--ops-tint-strong), inset 0 1px var(--ops-tint-strong);
-}
-
+.ops-item-row { border-bottom: 1px solid var(--ops-work-rule); }
+.ops-item-row:last-child { border-bottom: none; }
 .ops-item-button {
   display: flex;
   align-items: center;
-  gap: clamp(8px, 1.1vw, 16px);
   width: 100%;
-  min-height: clamp(56px, 7.65vh, 70px);
-  padding: 10px clamp(14px, 1.8vw, 26px);
-  border: none;
-  background: none;
-  color: var(--ops-work-ink);
+  min-height: 43px;
+  padding: 6px 13px;
+  gap: 9px;
+  border: 0;
   text-align: left;
+  color: inherit;
+  background: transparent;
 }
-.ops-item-button:hover { background: var(--ops-work-active); }
-.ops-item-button:focus-visible,
-.ops-protocol-context summary:focus-visible { outline-offset: -3px !important; }
-.ops-item-child .ops-item-button { padding-inline-start: clamp(19px, 3vw, 45px); }
-.ops-item-hook, .ops-item-chevron { display: inline-flex; color: var(--ops-work-muted); }
-.ops-item-annotation { flex: none; display: inline-flex; color: var(--ops-work-action); }
-.ops-item-annotation svg { width: 15px; height: 15px; }
-
+.ops-item-button:hover { background: var(--ops-work-surface); }
+.ops-item-button[aria-current] {
+  color: var(--ops-work-action);
+  background: var(--ops-work-active);
+  box-shadow: inset 3px 0 var(--ops-work-action);
+}
+.ops-session-shell .ops-item-button:focus-visible { outline-offset: -3px; }
+.ops-item-child .ops-item-button { padding-inline-start: 26px; }
+.ops-item-label { flex: 1; font-size: 15px; line-height: 1.25; overflow-wrap: anywhere; }
+.ops-item-button[aria-current] .ops-item-label { font-weight: 700; }
 .ops-item-tag {
-  flex: none;
-  display: grid;
+  display: inline-grid;
   place-items: center;
-  min-width: 34px;
-  height: 34px;
-  padding-inline: 4px;
-  border: 1px solid var(--ops-work-rule);
-  border-radius: 10px;
+  flex: none;
+  padding-inline: 5px;
+  min-width: 28px;
+  height: 27px;
   color: var(--ops-work-muted);
   background: var(--ops-work-surface);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  border-radius: 6px;
 }
-.ops-item-tag svg { width: 17px; height: 17px; }
-.ops-item-tag.ops-progress-done { background: var(--ops-work-done-bg); color: var(--ops-work-done); border-color: transparent; }
-.ops-item-active .ops-item-tag.ops-progress-pending,
-.ops-index-row [aria-current] .ops-item-tag.ops-progress-pending,
-.ops-mobile-items [aria-current] .ops-item-tag.ops-progress-pending { background: var(--ops-work-button); color: var(--ops-work-on); border-color: transparent; }
+.ops-item-tag.ops-progress-done { color: var(--ops-work-done); background: var(--ops-work-done-bg); }
+.ops-item-button[aria-current] .ops-item-tag,
+.ops-action-header .ops-item-tag { color: var(--ops-work-on); background: var(--ops-work-button); }
+.ops-item-annotation, .ops-item-mark { display: flex; color: var(--ops-work-muted); font-size: 12px; }
+.ops-item-annotation svg { width: 14px; height: 14px; }
+.ops-item-mark svg { width: 17px; height: 17px; color: var(--ops-work-done); }
 
-.ops-item-label {
-  display: -webkit-box;
-  overflow: hidden;
-  flex: 1;
-  min-width: 0;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 1;
-  overflow-wrap: anywhere;
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1.37;
+.ops-action-header {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 10px;
+  min-height: 54px;
+  padding: 8px 20px;
+  border-bottom: 1px solid var(--ops-work-rule);
 }
-.ops-item-active .ops-item-button { align-items: start; padding-block: 17px 10px; }
-.ops-item-active .ops-item-label {
-  display: block;
-  overflow: visible;
-  padding-top: 4px;
-  font-size: clamp(16px, 1.28vw, 19px);
-  white-space: pre-line;
-}
-.ops-item-active .ops-item-chevron,
-.ops-item-active .ops-item-annotation,
-.ops-item-active .ops-item-time,
-.ops-item-active .ops-item-hook { margin-top: 7px; }
-
-.ops-item-row[data-status="done"]:not(.ops-item-active) .ops-item-label,
-.ops-item-row[data-status="na"]:not(.ops-item-active) .ops-item-label { color: var(--ops-work-muted); }
-.ops-item-time { flex: none; color: var(--ops-work-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
-.ops-item-time.ops-progress-done { color: var(--ops-work-done); }
-
+.ops-action-header h2 { flex: 1; font-size: 19px; line-height: 1.2; letter-spacing: -.02em; }
+.ops-action-scroll { padding: 18px 20px; }
 .ops-step-detail { overflow-wrap: anywhere; }
-.ops-item-row .ops-step-detail {
-  padding: 0 clamp(14px, 1.8vw, 26px) 19px calc(clamp(14px, 1.8vw, 26px) + clamp(8px, 1.1vw, 16px) + 34px);
-}
-.ops-item-child .ops-step-detail {
-  padding-inline-start: calc(clamp(19px, 3vw, 45px) + 16px + 2 * clamp(8px, 1.1vw, 16px) + 34px);
-}
+.ops-action-note { font-size: 15px; line-height: 1.45; padding: 0 0 14px; color: var(--ops-work-action); }
+.ops-step-actions { border-top: 1px solid var(--ops-work-rule); padding-top: 14px; }
+.ops-step-btn-done { min-width: 118px; }
+.ops-focus-panel .ops-action-scroll { display: flex; padding: clamp(20px, 3vw, 50px); }
+.ops-focus-panel .ops-focus-step { margin-block: auto; width: 100%; min-width: 0; }
 
 .ops-step-actions,
 .ops-step-contacts {
@@ -772,7 +710,7 @@
 
 .ops-session-empty { display: grid; justify-items: start; gap: 10px; padding: 24px; color: var(--ops-work-muted); }
 
-.ops-ledger-stream { list-style: none; padding: 18px clamp(12px, 1.7vw, 24px); }
+.ops-ledger-stream { list-style: none; padding: 14px; }
 
 .ops-ledger-entry {
   position: relative;
@@ -892,36 +830,19 @@
 .ops-index-tabs button[aria-pressed="true"],
 .ops-session-dock button[aria-pressed="true"] { color: var(--ops-work-action); background: var(--ops-work-active); }
 
-.ops-index-meta { padding: 14px 17px; }
-.ops-index-list { padding: 4px 10px 10px; }
-.ops-index-row .ops-item-button { border: 1px solid transparent; border-radius: 9px; padding-inline: 10px; }
-.ops-index-row .ops-item-label { font-size: 15px; -webkit-line-clamp: 2; }
-.ops-index-row .ops-item-button[aria-current] { background: var(--ops-work-active); border-color: var(--ops-tint-strong); color: var(--ops-work-action); }
-.ops-index-row .ops-item-button:not([aria-current]) .ops-item-chevron { visibility: hidden; }
-.ops-index-row.ops-item-child .ops-item-button { padding-inline-start: 19px; }
-
-.ops-index-panel .ops-ledger-panel { flex: 1; border: none; border-radius: 0; }
-.ops-index-panel .ops-session-panelhead { min-height: 51px; padding-block: 6px; }
-.ops-index-panel .ops-session-panelhead h2 { font-size: 18px; }
-
-.ops-focus-content { display: flex; padding: clamp(24px, 4.5vw, 70px); }
-.ops-focus-step { margin-block: auto; width: 100%; }
-.ops-focus-label { display: flex; flex-wrap: wrap; align-items: center; gap: 11px; margin-bottom: 15px; }
-.ops-focus-label h2 { color: var(--ops-work-action); font-size: 15px; text-transform: uppercase; letter-spacing: .07em; }
-
-.ops-focus-state { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; color: var(--ops-work-muted); }
+.ops-focus-state { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ops-work-muted); }
 .ops-focus-state::before { content: ''; height: 8px; width: 8px; border-radius: 50%; background: var(--warning); }
 .ops-focus-state.ops-progress-done::before { background: var(--ops-work-done); }
 .ops-focus-state.ops-progress-na::before { background: var(--ops-work-muted); }
 
 .ops-focus-instruction {
-  font-size: clamp(23px, 2.4vw, 37px);
-  letter-spacing: -.03em;
-  line-height: 1.28;
+  font-size: 17px;
+  line-height: 1.45;
   white-space: pre-line;
   overflow-wrap: anywhere;
-  margin: 0 0 20px;
+  margin: 0 0 16px;
 }
+.ops-focus-panel .ops-focus-instruction { font-size: clamp(22px, 2vw, 31px); letter-spacing: -.02em; line-height: 1.35; }
 .ops-focus-panel .ops-step-actions { padding-top: 16px; margin-top: 18px; border-top: 1px solid var(--ops-work-rule); }
 .ops-focus-panel .ops-step-actions button { min-height: 45px; }
 .ops-focus-panel .ops-step-btn-done { min-width: 128px; }
@@ -942,6 +863,30 @@
 
 .ops-mobile-items,
 .ops-session-dock { display: none; }
+
+/* The index and log share one column in Focus and on smaller screens. */
+.ops-navigation .ops-index-tabs {
+  border: none;
+  padding: 3px;
+  margin-bottom: 8px;
+  border-radius: 9px;
+  background: var(--ops-work-paper);
+}
+.ops-index-tabs button { min-height: 37px; }
+.ops-session-shell[data-pane="record"] .ops-checklist-panel,
+.ops-session-shell[data-pane="checklist"] .ops-ledger-panel { display: none; }
+
+@media (min-width: 1181px) {
+  .ops-session-shell[data-mode="focus"] .ops-checklist-panel h2 { display: none; }
+  .ops-session-shell[data-mode="focus"] .ops-progress-caption { display: inline; }
+}
+@media (min-width: 771px) and (max-width: 1180px) {
+  .ops-session-body { grid-template-columns: minmax(272px, 32%) minmax(0, 1fr); }
+  .ops-session-time span svg { display: none; }
+  .ops-action-header, .ops-action-scroll { padding-inline: 14px; }
+  .ops-navigation .ops-checklist-panel h2 { display: none; }
+  .ops-navigation .ops-progress-caption { display: inline; }
+}
 
 @media (max-width: 1000px) {
   .ops-session-brand span { display: none; }
@@ -974,28 +919,22 @@
   .ops-session-time strong { font-size: 17px; }
   .ops-session-review { display: none; }
 
-  .ops-session-body,
-  .ops-session-shell[data-mode="focus"] .ops-session-body { grid-template-columns: minmax(0, 1fr); padding-bottom: 6px; }
-  .ops-session-shell[data-pane="checklist"] .ops-index-panel,
-  .ops-session-shell[data-pane="checklist"] .ops-ledger-panel,
-  .ops-session-shell[data-pane="record"] :is(.ops-focus-panel, .ops-checklist-panel) { display: none; }
-  .ops-index-tabs { display: none; }
-
-  .ops-session-panelhead { min-height: 51px; gap: 8px; padding: 5px 12px; }
-  .ops-session-panelhead h2 { font-size: 19px; }
-  .ops-session-progress { font-size: 13px; gap: 7px; }
-  .ops-checklist-panel .ops-session-tracks { width: 50px; }
-  .ops-session-shell .ops-session-filter { gap: 4px; font-size: 13px; padding-inline: 3px; }
+  .ops-session-body { grid-template-columns: minmax(0, 1fr); gap: 8px; padding-bottom: 5px; }
+  .ops-navigation { display: contents; }
+  .ops-navigation .ops-index-tabs { display: none; }
+  .ops-session-shell[data-pane="record"] .ops-action-panel,
+  .ops-session-shell[data-mode="focus"] .ops-checklist-panel { display: none; }
+  .ops-session-panelhead, .ops-action-header { min-height: 42px; gap: 7px; padding: 2px 11px; }
+  .ops-session-panelhead h2, .ops-action-header h2 { font-size: 16px; }
+  .ops-session-progress { font-size: 13px; gap: 5px; }
+  .ops-session-shell .ops-session-filter { font-size: 13px; padding-inline: 3px; }
   .ops-step-actions button { min-height: 44px !important; }
-
-  .ops-item-button { gap: 7px; padding-inline: 10px; }
-  .ops-item-child .ops-item-button { padding-inline-start: 17px; }
-  .ops-item-label { font-size: 15px; -webkit-line-clamp: 2; }
-  .ops-item-time { display: none; }
-  .ops-item-row .ops-step-detail { padding: 0 10px 14px 51px; }
-  .ops-item-child .ops-step-detail { padding-inline-start: 74px; }
-  .ops-item-tag { min-width: 34px; height: 33px; }
-  .ops-step-note-form input { flex-basis: 100%; }
+  .ops-item-button { min-height: 40px; padding-inline: 11px; }
+  .ops-item-child .ops-item-button { padding-inline-start: 22px; }
+  .ops-action-scroll, .ops-focus-panel .ops-action-scroll { padding: 12px; }
+  .ops-focus-instruction { font-size: 16px; margin-bottom: 10px; }
+  .ops-focus-panel .ops-focus-step { margin-top: 0; }
+  .ops-action-header .ops-focus-state { font-size: 12px; }
 
   .ops-mobile-items {
     display: flex;
@@ -1008,9 +947,7 @@
   }
   .ops-mobile-items button { display: grid; place-items: center; border: none; border-radius: 8px; color: inherit; background: transparent; min-width: 39px; min-height: 41px; }
   .ops-mobile-items button[aria-current] { background: var(--ops-work-active); box-shadow: inset 0 0 0 1px var(--ops-work-action); }
-  .ops-focus-content { padding: 16px; }
-  .ops-focus-step { margin-top: 0; }
-  .ops-focus-instruction { font-size: clamp(21px, 5.6vw, 27px); }
+  .ops-focus-panel .ops-focus-instruction { font-size: 20px; }
   .ops-focus-nav { padding-block: 2px; }
 
   .ops-session-dock {
@@ -1025,13 +962,41 @@
 
 @media (max-width: 370px) {
   .ops-session-brand { display: none; }
-  .ops-checklist-panel .ops-session-tracks { display: none; }
 }
 
-@media (max-height: 460px) and (max-width: 770px) {
-  .ops-session-summary { padding-block: 5px; gap: 2px; }
-  .ops-session-identity h1 { font-size: 19px; }
-  .ops-session-identity { gap: 6px; }
-  .ops-session-emblem { width: 32px; height: 32px; }
-  .ops-session-meta { margin-top: 2px; }
+/* Side-by-side panes keep the instruction usable on a phone in landscape. */
+@media (max-height: 520px) {
+  .ops-session-shell .ops-session-toolbar { min-height: 46px; }
+  .ops-session-shell .ops-session-summary { padding-block: 5px; gap: 5px; }
+  .ops-session-shell .ops-session-identity h1 { font-size: 17px; }
+  .ops-session-emblem, .ops-session-time span svg { display: none; }
+  .ops-session-time { display: grid; gap: 0; }
+  .ops-session-time strong { font-size: 16px; }
+  .ops-session-time span { font-size: 12px; }
+  .ops-session-panelhead, .ops-action-header { min-height: 40px; padding-block: 3px; }
+  .ops-session-shell .ops-focus-nav { padding-block: 0; }
+  .ops-session-shell .ops-focus-nav button { min-height: 36px; }
+  .ops-session-body { padding-bottom: 4px; }
+}
+@media (min-width: 540px) and (max-height: 520px) and (max-width: 770px) {
+  .ops-session-summary { display: flex; justify-content: space-between; }
+  .ops-session-time + .ops-session-time { padding-inline-start: 8px; }
+  .ops-session-summary-actions { gap: 8px; }
+  .ops-session-shell[data-pane="checklist"] .ops-session-body:has(.ops-action-panel) {
+    grid-template-columns: clamp(210px, 35%, 258px) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .ops-session-shell[data-mode="focus"][data-pane="checklist"] .ops-checklist-panel { display: flex; }
+  .ops-mobile-items, .ops-checklist-panel h2 { display: none; }
+  .ops-action-header h2 { font-size: 15px; }
+  .ops-session-dock button { min-height: 37px; }
+  .ops-session-panelhead { padding-inline: 9px; }
+  .ops-item-label { font-size: 14px; }
+}
+@media (max-width: 539px) and (max-height: 650px) {
+  .ops-session-shell .ops-session-summary { gap: 2px; padding-block: 6px; }
+  .ops-session-identity h1 { font-size: 18px; }
+  .ops-session-time { display: flex; gap: 5px; }
+  .ops-session-workspace { overflow-y: auto; }
+  .ops-session-body { min-height: 315px; flex-shrink: 0; }
 }

@@ -6,6 +6,8 @@ import { cursorReadout } from '../lib/cursor-readout.js';
 import { declinationForBase, formatDeclination } from '../lib/magnetic.js';
 import { createPositionEntry } from './position-entry.js';
 import { createTraceList } from './trace-list.js';
+import { coveredByPanel, createPlotViewport, floatingPanel, freeArea } from './viewport.js';
+import { bindPlotPanel } from './panel.js';
 import { headingOf, updatePosition, reportHistory } from '../lib/plot-position.js';
 import { measure, destination } from '../lib/plot-geometry.js';
 import { createPlotBase } from './basemap.js';
@@ -133,23 +135,33 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
   });
   function home() {
     const { x, y } = map.getSize();
+    const portraitTablet = window.matchMedia('(min-width: 761px) and (max-width: 1099px) and (orientation: portrait)').matches;
+    // Leave room for position history beside the zoom controls on portrait tablets.
+    const width = portraitTablet ? x - 80 : x;
     const zoom = Math.log2(
-      (((Math.min(x, y) * 0.376) / 50) * 60.04 * Math.cos((base.lat * Math.PI) / 180) * 360) / 256,
+      (((Math.min(width, y) * 0.376) / 50) * 60.04 * Math.cos((base.lat * Math.PI) / 180) * 360) / 256,
     );
-    map.setView([base.lat, base.lon], zoom, { animate: false });
+    const basePoint = [base.lat, base.lon];
+    // Give the points south and west of the base room below the floating panel.
+    const center = portraitTablet && !shell.classList.contains('pl-wide')
+      ? map.unproject(map.project(basePoint, zoom).subtract([0, y * 0.07]), zoom)
+      : basePoint;
+    map.setView(center, zoom, { animate: false });
   }
   home();
+  const viewport = createPlotViewport(map);
   const basemap = createPlotBase(map, base, decl);
   basemap.setOptions({ light: isLight });
   const hint = cursorReadout(
     stage,
-    '.pl-tag,.pl-tip,.pl-measures,.pl-zoom,.pl-layers,.pl-map-attribution,.rdl-map-label-tag,.rdl-map-label-details',
+    '.pl-side,.pl-tag,.pl-tip,.pl-measures,.pl-zoom,.pl-layers,.pl-map-attribution,.rdl-map-label-tag,.rdl-map-label-details',
   );
   let lastMouse = null;
-  const releaseDisplay = bindMapDisplay($('#pl-display'), ({ rings, terminalName }) => {
-    basemap.setOptions({ rings, terminalName });
-    hint.hide();
-  });
+  function setLayers(open) {
+    $('.pl-layers').hidden = !open;
+    action('layers').setAttribute('aria-expanded', String(open));
+    if (open) $('.pl-layers input:checked')?.focus({ preventScroll: true });
+  }
   const chooser = createMapPicker({
     options: [
       { id: 'local', label: 'Mapa local' },
@@ -164,7 +176,7 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
   });
   $('.pl-basestyle').append(chooser.element);
   chooser.element.addEventListener('pointerdown', () => {
-    $('.pl-layers').hidden = true;
+    setLayers(false);
     hint.hide();
   });
   const status = $('.pl-map-status'),
@@ -181,6 +193,7 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
     basemap.setOptions({ tiles: false });
     chooser.setValue('local');
     credit.innerHTML = localCredit;
+    status.hidden = message === 'Mapa local';
     status.textContent = message;
     status.title = message;
   }
@@ -198,6 +211,7 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
     const url = source.url;
     const current = L.tileLayer(url, { ...source.opts, maxNativeZoom: source.opts.maxNativeZoom || 18 });
     tiles = current;
+    status.hidden = false;
     status.textContent = 'Carregando mapa…';
     const fallback = () => {
       if (tiles === current) localMap('Sem conexão · mapa local');
@@ -209,6 +223,7 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
       clearTimeout(waitForTiles);
       basemap.setOptions({ tiles: true });
       credit.innerHTML = source.opts.attribution;
+      status.hidden = true;
       status.textContent = source.nome;
       status.title = status.textContent;
     });
@@ -244,7 +259,23 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
       reference, draftPath);
     traceList.syncHighlight();
   };
-  const resize = new ResizeObserver(() => map.invalidateSize({ pan: true, animate: false }));
+  const releaseDisplay = bindMapDisplay($('#pl-display'), ({ aircraftLabel, ...display }) => {
+    basemap.setOptions(display);
+    hint.hide();
+    if (stage.dataset.aircraftLabel !== aircraftLabel) {
+      stage.dataset.aircraftLabel = aircraftLabel;
+      if (shell.dataset.pane) paint();
+    }
+  }, { allLayers: true });
+  const resizeMap = (panelMoved) => {
+    map.invalidateSize({ pan: true, animate: false });
+    if (panelMoved === true && shell.dataset.pane) {
+      map.fire('plotpanelmove');
+      paint();
+    }
+  };
+  const panel = bindPlotPanel(shell, resizeMap);
+  const resize = new ResizeObserver(resizeMap);
   resize.observe(stage);
   const tick = () => {
     $('time').textContent = clock();
@@ -257,12 +288,17 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
     session.undo.push(structuredClone(state));
     if (session.undo.length > 40) session.undo.shift();
   }
-  // The panel is a view of this session. Switching it never changes the
-  // map, its layers, the selected aircraft or any position reports.
   function setPane(pane) {
-    if (shell.dataset.pane !== pane) $('.pl-side').scrollTop = 0;
+    if (shell.dataset.pane !== pane) {
+      expanded = false;
+      $('.pl-side').scrollTop = 0;
+      viewport.switchPane(pane, state.marks.length > 0);
+      if (pane === 'aircraft' && chosen() && !state.marks.some(m => map.getBounds().contains([m.pos.lat, m.pos.lon]))) {
+        ensureVisible(chosen().pos);
+      }
+    }
     shell.dataset.pane = pane;
-    for (const button of shell.querySelectorAll('.pl-panes button')) {
+    for (const button of shell.querySelectorAll('.pl-panes [data-pane]')) {
       button.setAttribute('aria-pressed', String(button.dataset.pane === pane));
     }
     $('.pl-lookup').hidden = pane !== 'consult';
@@ -273,6 +309,7 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
   function showPane(pane) {
     setPane(pane);
     setMode('select');
+    if (pane === 'aircraft') panel.revealSelection();
   }
   function select(id) {
     setPane('aircraft');
@@ -300,24 +337,33 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
     cursor = first = null;
     draftPath.length = 0;
     message = '';
-    $('.pl-layers').hidden = true;
-    if (mode !== 'select') shell.classList.remove('pl-open');
+    setLayers(false);
     const editing = ['new', 'move', 'orient'].includes(mode);
-    if (mode === 'radial') setPane('consult');
+    const wasEditing = !$('.pl-entry').hidden;
+    if (mode !== 'select' && !editing) panel.closeSheet();
+    if (mode === 'radial') {
+      panel.revealSide();
+      setPane('consult');
+    }
     if (editing) {
+      expanded = false;
       setPane('aircraft');
-      shell.classList.remove('pl-wide');
+      panel.revealSide();
       $('.pl-side').scrollTop = 0;
     }
     entry.show(mode, chosen(), suggestedName(state));
+    if (wasEditing && !editing) $('.pl-side').scrollTop = 0;
     render();
-    if (next === 'select' && shell.dataset.pane === 'aircraft' && expanded && chosen()?.end) revealTiming();
+    if (next === 'select' && shell.dataset.pane === 'aircraft' && expanded && chosen()) revealTiming();
   }
   function ensureVisible(pos) {
     const p = project(pos),
       size = map.getSize();
-    if (p.x < 30 || p.x > size.x - 30 || p.y < 35 || p.y > size.y - 35)
-      map.panTo([pos.lat, pos.lon], { animate: false });
+    const overlay = floatingPanel(map);
+    if (p.x < 30 || p.x > size.x - 30 || p.y < 35 || p.y > size.y - 35 || coveredByPanel(p, overlay)) {
+      const area = freeArea(size, overlay);
+      map.panBy([p.x - (area.left + area.right) / 2, p.y - (area.top + area.bottom) / 2], { animate: false });
+    }
   }
   function report(pos, updating, { dir, gs, name, estimated } = {}, fromForm = false) {
     save();
@@ -330,7 +376,7 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
       if (dir != null) mark.end = destination(pos, dir, 20, decl);
     }
     if (gs !== undefined) chosen().gs = gs;
-    if (gs) expanded = true;
+    expanded = false;
     ensureVisible(pos);
     setMode(fromForm || updating || dir != null ? 'select' : 'orient');
   }
@@ -341,12 +387,34 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
     if (pos.lat === base.lat && pos.lon === base.lon) return;
     onConsult(pos.lat, pos.lon, target);
   }
-  const traceList = createTraceList(shell, measureHere, id => {
-    const index = state.traces.findIndex(trace => trace.id === id);
-    if (index < 0) return;
-    save();
-    state.traces.splice(index, 1);
-    render();
+  const traceList = createTraceList(shell, measureHere, {
+    remove(id) {
+      const index = state.traces.findIndex(trace => trace.id === id);
+      if (index < 0) return;
+      save();
+      state.traces.splice(index, 1);
+      render();
+    },
+    rename(id) {
+      const trace = state.traces.find(item => item.id === id);
+      if (!trace) return;
+      form(
+        'Renomear traçado',
+        '<label>Nome do traçado<input name="name" autocomplete="off" aria-describedby="trace-name-help"></label><p id="trace-name-help">Deixe em branco para voltar ao nome original.</p>',
+        'Salvar',
+        (data) => {
+          const name = String(data.get('name')).trim();
+          if (name === (trace.name || '')) return;
+          save();
+          trace.name = name;
+          render();
+        },
+      );
+      const input = popup.querySelector('input');
+      input.placeholder = `Traçado ${id}`;
+      input.value = trace.name || '';
+      input.select();
+    },
   });
   function finishTrace() {
     if (draftPath.length < 2) return;
@@ -357,7 +425,7 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
     setMode('select');
   }
   function place(pos, target) {
-    $('.pl-layers').hidden = true;
+    setLayers(false);
     const a = currentOrigin();
     if ((mode === 'new' || mode === 'move') && project(pos).distanceTo(project(base)) < 1) {
       message = 'Escolha um ponto fora do centro da base.';
@@ -404,7 +472,7 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
   }
   map.on('click', (e) => {
     if (!$('.pl-layers').hidden) {
-      $('.pl-layers').hidden = true;
+      setLayers(false);
       return;
     }
     const { id, pos, label, estimated } = pointAt(e);
@@ -487,6 +555,8 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
   }
 
   function details(m) {
+    const timing = estimatesBlock(m, reference, events, expanded, highlighted);
+    if (expanded) return timing;
     const r = measureHere(base, m.pos);
     const heading = headingOf(m, decl);
     const dir = heading == null ? '—' : angle(heading);
@@ -503,12 +573,15 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
         <div>Distância<b>${r.nm.toFixed(r.nm < 0.1 ? 2 : 1)}<small> NM</small></b></div>
         <div title="Heading">Proa · HDG<b>${dir}</b></div>
       </div>
-      <div class="pl-pair">${button('move', 'pin', 'Marcar nova posição', 'Nova posição')}${button('orient', 'orient', 'Alterar proa · Heading', 'Proa')}</div>
       <label><input data-extend type="checkbox" ${m.extend ? 'checked' : ''}>Prolongar nos dois sentidos</label>
       ${previous}
     </div>
-    <div class="pl-options">${button('update', null, 'Atualizar por valores', 'Editar valores')}${button('remove', 'delete', 'Remover aeronave', 'Remover')}</div>
-    ${estimatesBlock(m, reference, events, expanded, highlighted)}`;
+    <div class="pl-options">
+      ${button('orient', 'orient', 'Alterar proa · Heading', 'Proa')}
+      ${button('update', null, 'Atualizar por valores', 'Editar valores')}
+      ${button('remove', 'delete', 'Remover aeronave', 'Remover')}
+    </div>
+    ${timing}`;
   }
 
   function render() {
@@ -523,7 +596,8 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
       </button>`;
           })
           .join('')
-      : `<div class="pl-empty">${icon('draw')}<h3>Marque a primeira posição</h3><p>Pressione N ou P para digitar os dados ou marcar a posição no mapa.</p>${button('example', null, 'Carregar exercício fictício', 'Ver exemplo com 3 aeronaves')}</div>`;
+      : '';
+    const previousSelection = list.querySelector('[aria-pressed="true"]');
     // A double click must reach the same name node after the first selection.
     for (const row of list.querySelectorAll('[data-mark]')) {
       row.setAttribute('aria-pressed', String(Number(row.dataset.mark) === state.selected));
@@ -532,11 +606,15 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
     $('.pl-count').textContent = state.marks.length;
     const demo = state.marks.some((m) => m.example);
     $('.pl-session span').textContent = demo ? 'Exemplo fictício' : 'Posições manuais';
+    $('.pl-empty').hidden = Boolean(state.marks.length);
     $('.pl-session').hidden = !state.marks.length;
-    action('reset').hidden = !state.marks.length;
-    action('example').hidden = !state.marks.length || demo;
+    const moveLabel = item ? 'Nova posição de ' + item.name : 'Marcar a primeira posição';
+    action('move').title = moveLabel + ' (P)';
+    action('example').hidden = demo;
+    if (!item) expanded = false;
     events = expanded ? predict(item, reference) : [];
     $('.pl-detail').innerHTML = item ? details(item) : '';
+    if (list.querySelector('[aria-pressed="true"]') !== previousSelection) panel.revealSelection();
     for (const name of ['ruler', 'trace', 'new', 'orient', 'move']) {
       for (const control of shell.querySelectorAll(`[data-act="${name}"]`)) {
         control.setAttribute('aria-pressed', String(mode === name));
@@ -577,9 +655,15 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
     const block = $('.pl-estimates');
     if (!block || !expanded) return;
     const side = $('.pl-side');
-    const last = block.querySelector('[data-event]:last-of-type') || block;
-    const overflow = last.getBoundingClientRect().bottom - side.getBoundingClientRect().bottom + 6;
-    if (overflow > 0) side.scrollTop += overflow;
+    const view = side.getBoundingClientRect();
+    const rect = block.getBoundingClientRect();
+    const lastEvent = block.querySelector('[data-event]:last-of-type');
+    const top = $('.pl-panes').getBoundingClientRect().bottom;
+    const available = view.bottom - top - 10;
+    if (rect.height > available || rect.top < top) side.scrollTop += rect.top - top - 4;
+    else if ((lastEvent || block).getBoundingClientRect().bottom > view.bottom) {
+      side.scrollTop += rect.bottom - view.bottom + 6;
+    }
   }
   function applySpeed(speed) {
     if (chosen().gs !== speed) {
@@ -629,24 +713,14 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
   }
   const commands = {
     base: () => document.getElementById('btn-settings')?.click(),
-    select: () => {
-      shell.classList.remove('pl-wide');
-      setMode(mode === 'radial' ? 'select' : 'radial');
-    },
+    select: () => setMode(mode === 'radial' ? 'select' : 'radial'),
     finish: finishTrace,
     link: () => {
       state.linkReports = !state.linkReports;
       action('link').setAttribute('aria-pressed', String(state.linkReports));
       paint();
     },
-    panel: () => {
-      if (!$('.pl-entry').hidden) setMode('select');
-      if (shell.classList.toggle('pl-open') && shell.dataset.pane === 'aircraft') revealTiming();
-    },
-    expand: () => {
-      if (!$('.pl-entry').hidden) setMode('select');
-      shell.classList.toggle('pl-wide');
-    },
+    panel: () => panel.toggle(),
     theme: () => {
       const light = shell.classList.toggle('pl-light');
       const theme = light ? 'light' : 'dark';
@@ -656,8 +730,8 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
     },
     layers: () => {
       clearPointer();
-      shell.classList.remove('pl-open');
-      $('.pl-layers').hidden = !$('.pl-layers').hidden;
+      panel.closeSheet();
+      setLayers($('.pl-layers').hidden);
     },
     in: () => map.zoomIn(0.5),
     out: () => map.zoomOut(0.5),
@@ -678,6 +752,14 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
       if (!expanded) $('.pl-side').scrollTop = 0;
       action('estimate')?.focus({ preventScroll: true });
       revealTiming();
+      paint();
+    },
+    profiles: () => {
+      const field = $('.pl-entry [name=gs]');
+      form('Velocidade da aeronave', speedField(field.value ? Number(field.value) : null), 'Aplicar', data => {
+        field.value = data.get('gs');
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+      });
     },
     speed: () => form('Velocidade da aeronave', speedField(chosen().gs), 'Aplicar',
       data => applySpeed(data.get('gs') === '' ? null : Number(data.get('gs')))),
@@ -694,10 +776,11 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
     },
     example: () => {
       save();
+      expanded = false;
       state = session.state = { ...exercise(base, decl), measurement: state.measurement, traces: state.traces };
+      panel.closeSheet();
       home();
       setMode('select');
-      shell.classList.remove('pl-open');
     },
     undo: () => {
       if (mode === 'trace') {
@@ -751,6 +834,7 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
       return;
     }
     if (btn.dataset.pane) {
+      panel.showTab();
       showPane(btn.dataset.pane);
       return;
     }
@@ -771,7 +855,7 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
       if (mode !== 'select') setMode('select');
       highlighted = highlighted === index ? -1 : index;
       if (highlighted >= 0) {
-        shell.classList.remove('pl-open');
+        panel.closeSheet();
         ensureVisible(events[index].point);
       }
       render();
@@ -784,7 +868,7 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
     }
     const key = btn.dataset.act;
     if (!key) return;
-    if (key !== 'layers') $('.pl-layers').hidden = true;
+    if (key !== 'layers') setLayers(false);
     if (commands[key]) commands[key]();
     else if (['move', 'orient', 'ruler', 'trace'].includes(key))
       setMode(mode === key ? 'select' : key);
@@ -800,7 +884,6 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
   });
   shell.addEventListener('change', (e) => {
     const { checked, dataset } = e.target;
-    if (dataset.layer) basemap.setOptions({ [dataset.layer]: checked });
     if ('previous' in dataset) {
       state.showPrevious = checked;
       action('link').disabled = !checked;
@@ -863,10 +946,11 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
     if (e.key === 'Escape') {
       e.preventDefault();
       if (!$('.pl-layers').hidden) {
-        $('.pl-layers').hidden = true;
-        shell.focus();
+        setLayers(false);
+        action('layers').focus({ preventScroll: true });
       } else if (mode !== 'select') setMode('select');
-      else if (shell.classList.contains('pl-open')) shell.classList.remove('pl-open');
+      else if (shell.dataset.pane === 'aircraft' && expanded) commands.estimate();
+      else if (shell.classList.contains('pl-open')) panel.closeSheet();
       else if (shell.dataset.pane === 'consult') onClear();
     } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
       e.preventDefault();
@@ -886,6 +970,7 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
     localMap();
     releaseDisplay();
     chooser.destroy();
+    panel.destroy();
     resize.disconnect();
     basemap.destroy();
     map.remove();
@@ -895,7 +980,7 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
   render();
   shell.focus({ preventScroll: true });
   return {
-    map, destroy,
+    map, destroy, fitConsultation: viewport.fitConsultation,
     showConsultation: () => showPane('consult'),
     showAircraft: () => showPane('aircraft'),
   };

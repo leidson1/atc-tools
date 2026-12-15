@@ -1,13 +1,17 @@
-import { distance } from './drawing.js';
+import { distance, escapeText } from './drawing.js';
 import { button, icon } from './view.js';
+import './trace-list.css';
 
-export function createTraceList(root, measure, remove) {
+const escapeAttribute = value => escapeText(value).replaceAll('"', '&quot;');
+
+export function createTraceList(root, measure, { remove, rename }) {
   const panel = root.querySelector('.pl-traces');
   const toggle = panel.querySelector('.pl-trace-toggle');
   const list = panel.querySelector('#trace-list');
   const svg = root.querySelector('.pl-vectors');
   let pinned = null;
   let highlighted = null;
+  let rowMarkup = '';
 
   // The SVG is redrawn on pan, zoom and mouse movement. Keep the identifier,
   // not a reference to a path that can disappear on the next frame.
@@ -35,10 +39,10 @@ export function createTraceList(root, measure, remove) {
   }
   toggle.addEventListener('click', () => open(list.hidden));
   root.addEventListener('pointerdown', e => {
-    if (!list.hidden && !panel.contains(e.target)) open(false);
+    if (!list.hidden && !panel.contains(e.target) && !e.target.closest('dialog[open]')) open(false);
   }, true);
   root.addEventListener('keydown', e => {
-    if (list.hidden || e.key !== 'Escape') return;
+    if (list.hidden || e.key !== 'Escape' || e.target.closest('dialog[open]')) return;
     e.preventDefault();
     open(false);
     toggle.focus({ preventScroll: true });
@@ -56,7 +60,9 @@ export function createTraceList(root, measure, remove) {
   list.addEventListener('click', e => {
     const row = e.target.closest('[data-route]');
     if (!row) return;
-    if (e.target.closest('[data-act=erase-trace]')) {
+    if (e.target.closest('[data-act=rename-trace]')) {
+      rename(Number(row.dataset.route));
+    } else if (e.target.closest('[data-act=erase-trace]')) {
       const next = row.nextElementSibling || row.previousElementSibling;
       const nextId = next?.dataset.route;
       remove(Number(row.dataset.route));
@@ -71,21 +77,30 @@ export function createTraceList(root, measure, remove) {
     if (panel.hidden) {
       open(false);
       list.replaceChildren();
+      rowMarkup = '';
       return;
     }
-    const rows = traces.map(({ id, points }) => {
+    const rows = traces.map(({ id, name, points }) => {
       const nm = points.slice(1).reduce((total, point, i) => total + measure(points[i], point).nm, 0);
-      return { id, length: distance(nm), count: points.length };
+      return { id, name, length: distance(nm), count: points.length };
     });
     toggle.innerHTML = icon('trace') + (rows.length === 1
       ? `Traçado ${rows[0].id} <b>${rows[0].length}</b>`
       : `Traçados <b>${rows.length}</b>`) + '<span>Gerenciar</span>';
-    const html = rows.map(({ id, length, count }) => `
+    const html = rows.map(({ id, name, length, count }) => {
+      const label = name || `Traçado ${id}`;
+      const actionLabel = escapeAttribute(name || `traçado ${id}`);
+      return `
       <div data-route="${id}">
-        <button type="button" aria-pressed="${String(id) === pinned}" title="Destacar traçado ${id} · ${count} pontos">Traçado ${id}<b>${length}</b></button>
-        ${button('erase-trace', 'delete', 'Excluir traçado ' + id)}
-      </div>`).join('');
-    if (list.innerHTML !== html) list.innerHTML = html;
+        <button type="button" class="pl-trace-select" aria-pressed="${String(id) === pinned}" title="Destacar ${actionLabel} · ${count} pontos"><span>${escapeText(label)}</span><b>${length}</b></button>
+        ${button('rename-trace', 'edit', 'Renomear ' + actionLabel)}
+        ${button('erase-trace', 'delete', 'Excluir ' + actionLabel)}
+      </div>`;
+    }).join('');
+    if (rowMarkup !== html) {
+      list.innerHTML = html;
+      rowMarkup = html;
+    }
     if (pinned && !rows.some(row => String(row.id) === pinned)) pin(null);
     if (highlighted && !rows.some(row => String(row.id) === highlighted)) highlight(pinned);
   }

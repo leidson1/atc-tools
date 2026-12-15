@@ -45,7 +45,27 @@ body.leaflet-dragging .leaflet-container .leaflet-interactive { cursor: grabbing
   width: min(304px, calc(100vw - 36px));
   box-sizing: border-box;
 }
-.plot-shell .pl-layers .map-display { width: 100%; padding: 4px 0 9px; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
+.plot-shell .pl-layers {
+  width: min(358px, calc(100vw - 24px));
+  padding: 14px 16px 10px;
+  overscroll-behavior: contain;
+}
+.plot-shell .pl-layers .map-display { width: 100%; }
+.plot-shell .md-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.plot-shell .md-heading button { color: var(--sky); font-size: 14px; padding-inline: 6px; }
+.plot-shell .md-layers { display: grid; grid-template-columns: 1.1fr 1fr; column-gap: 8px; }
+.plot-shell .md-layers label { min-height: 42px; gap: 8px; color: var(--ink); }
+.plot-shell .md-layers input { flex: none; margin: 0; }
+@media (max-width: 374px) {
+  .plot-shell .pl-layers { right: 6px; width: calc(100vw - 12px); padding-inline: 10px; }
+  .plot-shell .md-layers label { gap: 5px; font-size: 14px; }
+}
 .map-display fieldset { margin: 0 0 10px; padding: 0; border: none; min-width: 0; }
 .map-display legend { font: 600 15px/1.5 'Segoe UI',sans-serif; margin: 0 0 8px; color: var(--ink); }
 .md-modes { display: flex; background: color-mix(in srgb, var(--edge) 24%, transparent); border-radius: 8px; padding: 3px; }
@@ -56,7 +76,7 @@ body.leaflet-dragging .leaflet-container .leaflet-interactive { cursor: grabbing
 .md-modes span { font: 600 14px/34px 'Segoe UI',sans-serif; text-align: center; display: block; color: var(--muted); border-radius: 6px; }
 .md-modes input:checked + span { background: var(--surface); color: var(--sky); box-shadow: 0 1px 4px #132b4626; }
 .md-modes input:focus-visible + span { outline: 2px solid var(--sky); }
-.map-display > label { min-height: 38px; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.map-display .md-layers label { min-height: 38px; display: flex; align-items: center; gap: 10px; cursor: pointer; }
 .map-display input[type=checkbox] { accent-color: var(--sky); width: 17px; height: 17px; cursor: pointer; }
 @media (max-width: 760px) {
   .md-control > button { width: 42px; padding: 0; justify-content: center; }

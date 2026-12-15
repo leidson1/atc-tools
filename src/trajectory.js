@@ -41,7 +41,38 @@ export function setOperationBase(info) {
   updateOperationMode();
 }
 
+// Keep the search and its result mounted when the panel shows a secondary view.
+function showConsultPage(opener, restoreFocus = false) {
+  const panel = document.getElementById('consultation-panel');
+  const heading = panel.querySelector('.pl-consult-heading');
+  const active = panel.querySelector('[data-consult-page]:not([hidden])');
+  const pageId = opener?.dataset.consultOpen || 'view-operacao';
+  if (active?.id === pageId) return;
+  const side = panel.closest('.pl-side');
+  if (side) side.scrollTop = 0;
+  for (const page of panel.querySelectorAll('[data-consult-page]')) page.hidden = page.id !== pageId;
+  heading.hidden = !opener;
+  if (opener) {
+    heading.querySelector('h3').textContent = opener.getAttribute('aria-label') || opener.textContent.trim();
+    heading.querySelector('button').focus({ preventScroll: true });
+  } else if (restoreFocus && active) {
+    panel.querySelector(`[data-consult-open="${active.id}"]`)?.focus();
+  }
+}
+
 export function initTrajectory() {
+  const panel = document.getElementById('consultation-panel');
+  panel.addEventListener('click', e => {
+    const opener = e.target.closest('[data-consult-open]');
+    if (opener) showConsultPage(opener);
+    else if (e.target.closest('#consult-return')) showConsultPage(null, true);
+  });
+  panel.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !e.isComposing && document.getElementById('view-operacao').hidden) {
+      e.preventDefault();
+      showConsultPage(null, true);
+    }
+  });
   document.getElementById('btn-trajectory')?.addEventListener('click', runOperation);
   document.getElementById('btn-trajectory-clear')?.addEventListener('click', () => {
     document.getElementById('traj-to').value = '';
@@ -317,7 +348,6 @@ export function restoreConsultation(result) {
   clearOperationResults();
   setOperationToRadialMode();
   document.getElementById('traj-to').value = destinationInput(result);
-  document.getElementById('view-historico').open = false;
   renderRadialResult(result, { saveHistory: false });
   document.getElementById('rdl-result').focus({ preventScroll: true });
 }
@@ -340,6 +370,7 @@ function setRadialTarget(result, point) {
 }
 
 function renderRadialResult(result, { saveHistory = true, reframe = true } = {}) {
+  showConsultPage();
   clearTrajectoryState();
   reportTarget = result.target_type === 'AIRCRAFT' ? {
     input: destinationInput(result), identifier: 'MAP', point_type: 'AIRCRAFT',
@@ -391,7 +422,7 @@ function updateOperationMode() {
   const radialMode = isBaseOrigin(from);
   const nextMode = radialMode ? 'rdl' : 'route';
   const text = document.getElementById('operation-mode-text');
-  const params = document.getElementById('flight-params-accordion');
+  const params = document.getElementById('flight-params-button');
   const btn = document.getElementById('btn-trajectory');
 
   if (currentOperationMode && currentOperationMode !== nextMode) {
@@ -410,6 +441,7 @@ function updateOperationMode() {
 
 export function clearOperationResults() {
   consultationRevision++;
+  showConsultPage();
   clearTrajectoryState();
   clearRdlResult();
   clearRdlVisuals();
@@ -457,6 +489,7 @@ function ptLabel(p) {
 }
 
 function renderResult(a, b, dist, mb, tb) {
+  showConsultPage();
   const el = document.getElementById('traj-result');
   el.innerHTML = `
     <div class="result-card">
@@ -477,14 +510,10 @@ function renderResult(a, b, dist, mb, tb) {
         <div class="inst"><div class="inst-lbl">Mag</div><div class="inst-val">${pad3(mb)}°</div></div>
         <div class="inst"><div class="inst-lbl">True</div><div class="inst-val">${pad3(tb)}°</div></div>
       </div>
-      <details class="panel-accordion timeline-accordion">
-        <summary>
-          <span>Linha do tempo</span>
-          <small id="traj-timeline-summary">${timelineSummaryText()}</small>
-        </summary>
-        <div id="traj-timeline"></div>
-        <div class="level-hint" id="traj-tl-hint"></div>
-      </details>
+      <button type="button" class="pl-consult-action" data-consult-open="view-timeline" aria-controls="view-timeline" aria-label="Linha do tempo">
+        Linha do tempo
+        <small id="traj-timeline-summary">${timelineSummaryText()}</small>
+      </button>
     </div>`;
   el.classList.remove('hidden');
 }

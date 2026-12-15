@@ -1,0 +1,95 @@
+{
+  "avsec-anexo-2": {
+    "file": "pdfs/fichas/avsec-anexo-2.pdf",
+    "source": "fichas-avsec-circea-100-56.pdf",
+    "pages": [
+      1
+    ]
+  },
+  "avsec-anexo-3": {
+    "file": "pdfs/fichas/avsec-anexo-3.pdf",
+    "source": "fichas-avsec-circea-100-56.pdf",
+    "pages": [
+      2
+    ]
+  },
+  "avsec-anexo-5": {
+    "file": "pdfs/fichas/avsec-anexo-5.pdf",
+    "source": "fichas-avsec-circea-100-56.pdf",
+    "pages": [
+      3
+    ]
+  },
+  "avsec-anexo-6": {
+    "file": "pdfs/fichas/avsec-anexo-6.pdf",
+    "source": "fichas-avsec-circea-100-56.pdf",
+    "pages": [
+      4
+    ]
+  },
+  "avsec-anexo-7": {
+    "file": "pdfs/fichas/avsec-anexo-7.pdf",
+    "source": "fichas-avsec-circea-100-56.pdf",
+    "pages": [
+      5
+    ]
+  },
+  "avsec-anexo-8": {
+    "file": "pdfs/fichas/avsec-anexo-8.pdf",
+    "source": "fichas-avsec-circea-100-56.pdf",
+    "pages": [
+      6
+    ]
+  },
+  "app-emerg-assistencia": {
+    "file": "pdfs/fichas/app-emerg-assistencia.pdf",
+    "source": "modelo-app-emergencias.pdf",
+    "pages": [
+      1
+    ]
+  },
+  "app-eal": {
+    "file": "pdfs/fichas/app-eal.pdf",
+    "source": "modelo-app-emergencias.pdf",
+    "pages": [
+      1
+    ]
+  },
+  "app-emerg-bomba": {
+    "file": "pdfs/fichas/app-emerg-bomba.pdf",
+    "source": "modelo-app-emergencias.pdf",
+    "pages": [
+      2
+    ]
+  },
+  "app-emerg-descida": {
+    "file": "pdfs/fichas/app-emerg-descida.pdf",
+    "source": "modelo-app-emergencias.pdf",
+    "pages": [
+      2
+    ]
+  },
+  "app-emerg-combustivel": {
+    "file": "pdfs/fichas/app-emerg-combustivel.pdf",
+    "source": "modelo-app-emergencias.pdf",
+    "pages": [
+      2
+    ]
+  },
+  "app-emerg-medica": {
+    "file": "pdfs/fichas/app-emerg-medica.pdf",
+    "source": "modelo-app-emergencias.pdf",
+    "pages": [
+      2,
+      3
+    ]
+  },
+  "app-acidente": {
+    "file": "pdfs/fichas/app-acidente.pdf",
+    "source": "modelo-app-acidentes-incidentes.pdf",
+    "pages": [
+      1,
+      2
+    ]
+  }
+}

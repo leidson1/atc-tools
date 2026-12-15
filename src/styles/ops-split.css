@@ -1,0 +1,450 @@
+/* Sheet and checklist share the same selected item. Each column scrolls independently. */
+.ops-session-shell[data-mode="list"] .ops-session-body {
+  grid-template-columns: minmax(0, 1.05fr) minmax(485px, 1fr);
+  align-items: stretch;
+}
+.ops-session-shell[data-mode="list"] .ops-session-body > * { min-width: 0; min-height: 0; }
+.ops-session-shell[data-mode="list"] .ops-session-summary-actions { gap: clamp(10px, 1.5vw, 25px); }
+.ops-session-shell .ops-show-log { font-weight: 600; }
+.ops-reference-col { display: flex; flex-direction: column; gap: 13px; }
+.ops-reference-col .ops-paper { flex: 0 1 auto; min-height: min(185px, 44%); }
+.ops-paper .ops-session-panelhead, .ops-direct .ops-session-panelhead,
+.ops-passenger header, .ops-data-form header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 57px;
+  padding: 6px 18px;
+}
+.ops-session-shell :is(.ops-paper,.ops-passenger,.ops-direct,.ops-data-form) h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 19px;
+  letter-spacing: -.025em;
+  line-height: 1.2;
+}
+.ops-session-shell :is(.ops-paper,.ops-passenger,.ops-direct,.ops-data-form) h2 svg {
+  color: var(--ops-work-action);
+  flex: none;
+}
+.ops-paper-pages {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 10px 13px 7px;
+  min-height: 0;
+  background: var(--ops-work-surface);
+}
+.ops-paper-pages:focus-visible { outline: 2px solid var(--ops-work-action); outline-offset: -2px; }
+.ops-paper-page { position: relative; box-shadow: 0 1px 4px #03193226; background: white; }
+.ops-paper-page + .ops-paper-page { margin-top: 8px; }
+.ops-paper-page img { width: 100%; height: auto; display: block; }
+.ops-paper-page .ops-sheet-hit {
+  position: absolute;
+  left: 5%;
+  width: 90%;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  cursor: pointer;
+  background: transparent;
+  border-radius: 2px;
+}
+.ops-paper-page .ops-sheet-hit[aria-current] {
+  background: #ffbf4261;
+  mix-blend-mode: multiply;
+  box-shadow: inset 4px 0 #c2410c, inset -4px 0 #c2410c;
+}
+.ops-sheet-hit:hover { box-shadow: inset 0 0 0 2px #976221; }
+.ops-paper-source {
+  padding: 0 14px 8px;
+  background: var(--ops-work-surface);
+  color: var(--ops-work-muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.ops-paper-text, .ops-reference-col .ops-passenger {
+  flex: none;
+  overflow-y: auto;
+  max-height: 42%;
+  scrollbar-width: thin;
+  overflow-wrap: anywhere;
+}
+.ops-paper-text { padding: 12px 17px; font-size: 16px; }
+.ops-paper-text h3 { font-size: 16px; color: var(--ops-work-action); }
+.ops-paper-text p { margin-top: 5px; white-space: pre-line; line-height: 1.4; }
+.ops-paper-text p + p { font-size: 15px; border-top: 1px solid var(--ops-work-rule); padding-top: 7px; }
+.ops-zoom-sheet.ops-document { height: auto; width: min(1220px, 96vw); max-height: 94dvh; }
+.ops-zoom-sheet .ops-paper-pages { background: #dce3eb; padding: 14px; }
+.ops-zoom-sheet .ops-paper-page { min-width: 840px; }
+.ops-zoom-sheet .ops-sheet-hit { border: none; padding: 0; }
+.ops-passenger dl {
+  display: grid;
+  gap: 10px 12px;
+  grid-template-columns: repeat(12,minmax(0,1fr));
+  margin: 0;
+  padding: 5px 19px 16px;
+}
+.ops-passenger dl > div { grid-column: span 4; min-width: 0; }
+.ops-passenger dl > div:nth-child(2), .ops-passenger dl > div:nth-child(4) { grid-column: span 3; }
+.ops-passenger dl > div:nth-child(3) { grid-column: span 2; }
+.ops-passenger dt { font-size: 14px; color: var(--ops-work-muted); }
+.ops-passenger dd { margin: 1px 0 0; font-size: 17px; font-weight: 600; line-height: 1.28; }
+.ops-session-shell .ops-quick-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--ops-work-ink);
+  background: transparent;
+}
+.ops-session-shell .ops-quick-btn svg { width: 17px; height: 17px; flex: none; }
+.ops-session-shell .ops-quick-btn:is(:hover,:focus-visible):not(:disabled) {
+  background: var(--ops-work-surface);
+  border-color: var(--ops-work-muted);
+}
+.ops-session-shell .ops-quick-line { border-color: var(--border); background: var(--ops-work-paper); }
+.ops-session-shell .ops-edit-data {
+  background: var(--ops-work-active);
+  color: var(--ops-work-action);
+  border-color: color-mix(in srgb, var(--ops-work-action) 53%, var(--ops-work-paper));
+  font-size: 16px;
+  padding-inline: 15px;
+}
+.ops-direct { container-type: inline-size; }
+.ops-direct .ops-session-progress { margin-right: auto; }
+.ops-direct .ops-session-filter { margin-inline-start: 0; }
+.ops-direct .ops-checklist-rows { display: flex; flex-direction: column; }
+.ops-quick-row { padding: 10px 13px; flex: none; overflow-wrap: anywhere; }
+.ops-direct-medical .ops-quick-row { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: center; min-height: 70px; }
+.ops-quick-row.is-selected { background: var(--ops-work-active); box-shadow: inset 4px 0 var(--ops-work-action); }
+.ops-quick-top, .ops-quick-tools, .ops-quick-stamp, .ops-direct > footer {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.ops-quick-row .ops-item-button { flex: 1; min-width: 0; min-height: 44px; padding: 4px; gap: 10px; }
+.ops-quick-row .ops-item-button[aria-current] { box-shadow: none; background: none; color: var(--ops-work-ink); }
+.ops-quick-row .ops-item-label { font-size: 16px; font-weight: 600; }
+.ops-quick-row .ops-item-tag { height: 32px; min-width: 32px; font-size: 14px; }
+.ops-quick-row .ops-item-button:hover .ops-item-label { text-decoration: underline; text-underline-offset: 3px; }
+.ops-quick-stamp { color: var(--ops-work-done); font-size: 14px; font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.ops-quick-stamp svg { flex: none; width: 16px; height: 16px; }
+.ops-quick-row[data-status="na"] .ops-quick-stamp { color: var(--ops-work-muted); }
+.ops-quick-row .ops-opt-note, .ops-quick-row .ops-step-btn-na { padding-inline: 6px; color: var(--ops-work-muted); }
+.ops-quick-row .has-notes { color: var(--ops-work-action); }
+.ops-session-shell .ops-quick-row:not(.is-selected) .ops-step-btn-done {
+  color: var(--ops-work-ink) !important;
+  border-color: var(--border) !important;
+  background: var(--ops-work-paper) !important;
+}
+.ops-session-shell .ops-quick-row .ops-step-btn-done:hover { border-color: var(--ops-work-action) !important; }
+.ops-direct > footer { color: var(--ops-work-muted); gap: 8px; background: var(--bg-card); border-top: 1px solid var(--ops-work-rule); padding: 11px 16px; font-size: 14px; }
+.ops-direct > footer svg { width: 16px; height: 16px; }
+.ops-quick-row .ops-step-contacts { margin: 8px 0 3px; gap: 7px; }
+.ops-quick-row .ops-contacts-label { display: none; }
+.ops-quick-row .ops-step-contact { min-height: 40px; font-size: 14px; padding-inline: 9px; }
+.ops-field-preview { display: flex; gap: 4px 14px; flex-wrap: wrap; margin: 7px 5px; font-size: 15px; }
+.ops-direct .ops-linked { margin: 10px 4px; }
+.ops-direct:not(.ops-direct-medical) .ops-quick-top { flex-wrap: wrap; }
+.ops-direct:not(.ops-direct-medical) .ops-item-button { min-width: min(180px,100%); }
+.ops-direct:not(.ops-direct-medical) .ops-quick-tools { margin-left: auto; flex-wrap: wrap; }
+.ops-direct:not(.ops-direct-medical) .is-child .ops-item-button { padding-left: 18px; }
+
+/* Form B. The same editor is used for the focus view. */
+.ops-data-form { container-type: inline-size; width: 100%; }
+.ops-data-form header { border-bottom: 1px solid var(--ops-work-rule); }
+.ops-data-form .ops-data-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 13px 15px;
+  padding: 17px 20px;
+}
+.ops-datum { display: flex; gap: 5px; flex-direction: column; grid-column: span 12; min-width: 0; font-size: 15px; font-weight: 600; line-height: 1.3; }
+.ops-datum-box, .ops-sex {
+  display: flex;
+  align-items: center;
+  min-height: 50px;
+  gap: 5px;
+  border: 1px solid color-mix(in srgb, var(--ops-work-muted) 70%, var(--ops-work-paper));
+  background: var(--bg-card);
+  border-radius: 8px;
+  padding: 0 12px;
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--ops-work-muted);
+}
+.ops-datum-box:focus-within, .ops-sex:focus-within { box-shadow: 0 0 0 2px var(--accent-dim); border-color: var(--border-focus); background: var(--ops-work-paper); }
+.ops-data-form .ops-datum-box input {
+  background: transparent;
+  border: 0;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  outline: none;
+  box-shadow: none;
+  color: var(--ops-work-ink);
+  padding: 0;
+  font: 500 17px var(--font-main);
+}
+.ops-session-shell .ops-datum-box input:focus-visible { outline: none; }
+.ops-datum-box > span { flex: none; white-space: nowrap; }
+.ops-datum-box input::placeholder { font-size: 15px; color: var(--ops-work-muted); }
+.ops-person .ops-datum:nth-child(2) { grid-column: span 5; }
+.ops-person .ops-datum:nth-child(3) { grid-column: span 3; }
+.ops-person .ops-datum:nth-child(4) { grid-column: span 4; }
+.ops-sex { gap: 1px; padding: 2px; background: var(--ops-work-surface); }
+.ops-sex button {
+  flex: 1;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 3px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--ops-work-ink);
+  background: none;
+  font-weight: 600;
+}
+.ops-sex button b { display: none; }
+.ops-sex button:hover { background: var(--ops-work-paper); }
+.ops-sex button[aria-pressed="true"] { background: #16496c; color: white; }
+[data-theme="dark"] .ops-sex button[aria-pressed="true"] { background: #8ed6f3; color: #122d48; }
+.ops-data-form .ops-tab-hint { font-size: 14px; padding-inline: 20px; }
+.ops-form-actions, .ops-data-form footer { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; padding: 16px 20px; }
+.ops-form-actions .ops-step-btn-done { flex: 1; font-size: 16px; min-height: 48px; }
+.ops-data-form footer { border-top: 1px solid var(--ops-work-rule); padding-block: 5px; }
+.ops-session-shell .ops-data-form .ops-step-btn-done:disabled,
+.ops-session-shell .ops-inline-note .ops-step-note-save:disabled {
+  background: var(--bg-card) !important;
+  color: var(--ops-work-muted) !important;
+  border-color: var(--border) !important;
+  cursor: default;
+  opacity: 1;
+}
+.ops-focus-step:has(.ops-data-form) .ops-focus-instruction { font-size: 19px; margin-bottom: 12px; }
+.ops-focus-panel .ops-action-scroll:has(.ops-data-form) { padding: 16px 20px; }
+.ops-source-alert { color: var(--ops-work-ink); background: var(--ops-work-active); border-left: 4px solid var(--ops-work-action); padding: 9px 12px; font-size: 15px; margin-bottom: 9px; }
+
+/* Foco already has a title and enough room for all three clinical fields in one row. */
+@container (min-width: 710px) {
+  .ops-focus-panel .ops-data-form {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto auto;
+    align-items: center;
+    gap: 10px 6px;
+  }
+  .ops-focus-panel .ops-data-form .ops-data-grid,
+  .ops-focus-panel .ops-data-form .ops-tab-hint { grid-column: 1 / -1; padding: 0; }
+  .ops-focus-panel .ops-person .ops-datum:nth-child(n+5) { grid-column: span 4; }
+  .ops-focus-panel .ops-data-form header { order: 1; min-height: 0; }
+  .ops-focus-panel .ops-data-form header h2 { display: none; }
+  .ops-focus-panel .ops-data-form header, .ops-focus-panel .ops-data-form footer,
+  .ops-focus-panel .ops-data-form .ops-form-actions { padding: 0; border: none; }
+  .ops-focus-panel .ops-form-actions .ops-step-btn-done { flex: 0 1 265px; }
+  .ops-focus-panel .ops-data-form .ops-datum { overflow-wrap: normal; }
+}
+@container (max-width: 500px) {
+  .ops-sex button span { display: none; }
+  .ops-sex button b { display: inline; }
+}
+@container (max-width: 510px) {
+  .ops-quick-row .ops-opt-note span { display: none; }
+  .ops-quick-row .ops-quick-tools { gap: 2px; }
+  .ops-quick-row .ops-quick-btn { padding-inline: 6px; }
+  .ops-quick-row .ops-item-label { font-size: 15px; }
+  .ops-quick-row { padding-inline: 10px; }
+}
+@container (max-width: 430px) {
+  .ops-person .ops-datum:nth-child(2), .ops-person .ops-datum:nth-child(3) { grid-column: span 6; }
+  .ops-person .ops-datum:nth-child(4) { grid-column: span 12; }
+  .ops-data-form .ops-data-grid { padding: 12px 14px; gap: 10px; }
+  .ops-data-form header, .ops-data-form .ops-form-actions, .ops-data-form footer { padding-inline: 12px; }
+  .ops-data-form header h2 { font-size: 17px; }
+  .ops-data-form .ops-tab-hint { padding-inline: 14px; }
+  .ops-quick-top { flex-direction: column; align-items: stretch; }
+  .ops-quick-top .ops-quick-tools { justify-content: flex-end; }
+  .ops-quick-row .ops-opt-note { margin-right: auto; }
+  .ops-quick-row .ops-opt-note span { display: inline; }
+}
+@container (max-width: 351px) {
+  .ops-quick-row .ops-opt-note span { display: none; }
+}
+@media (max-height: 840px) and (min-width: 881px) {
+  .ops-session-shell[data-mode="list"] .ops-session-summary { padding-block: 9px; }
+  .ops-session-shell[data-mode="list"] .ops-session-identity h1 { font-size: 25px; }
+  .ops-session-shell[data-mode="list"] .ops-session-body { padding-bottom: 11px; }
+  .ops-session-shell[data-mode="list"] .ops-session-emblem { width: 52px; height: 52px; }
+  .ops-reference-col { gap: 10px; }
+  .ops-paper .ops-session-panelhead, .ops-direct .ops-session-panelhead,
+  .ops-passenger header, .ops-data-form header { min-height: 52px; padding-block: 4px; }
+  .ops-paper-pages { padding-block: 7px 5px; }
+  .ops-paper-source { padding-bottom: 5px; }
+  .ops-passenger dl { gap: 8px 12px; padding-block: 3px 12px; }
+  .ops-quick-row { padding-block: 7px; }
+  .ops-direct > footer { padding-block: 8px; }
+  .ops-data-form .ops-data-grid { padding-block: 12px; gap: 10px 12px; }
+  .ops-data-form .ops-form-actions { padding-block: 9px; }
+  .ops-data-form .ops-datum-box { min-height: 45px; }
+  .ops-data-form .ops-datum-box input { min-height: 43px; }
+  .ops-data-form .ops-datum { gap: 4px; }
+}
+@media (min-width: 881px) and (max-width: 1150px) {
+  .ops-session-shell[data-mode="list"] .ops-session-body { grid-template-columns: minmax(0,1fr) minmax(440px,1fr); }
+  .ops-session-shell[data-mode="list"] .ops-session-time span svg { display: none; }
+  .ops-passenger dl > div:nth-child(n) { grid-column: span 6; }
+  .ops-passenger dl > div:last-child { grid-column: span 12; }
+  .ops-passenger header h2 svg { display: none; }
+  .ops-passenger header { padding-inline: 12px; }
+  .ops-passenger dl { gap: 6px; }
+  .ops-session-shell[data-mode="list"] .ops-session-review { padding-inline: 8px; }
+}
+@media (max-width: 880px) {
+  .ops-session-shell[data-mode="list"] .ops-session-body {
+    display: flex; flex-direction: column; gap: 12px; overflow: auto; padding-bottom: 10px;
+  }
+  .ops-session-shell[data-mode="list"] .ops-session-body > * { flex: none; overflow: visible; }
+  .ops-session-shell[data-mode="list"] .ops-session-body .ops-ledger-panel { flex: 1; overflow: hidden; }
+  .ops-session-shell[data-mode="list"][data-pane="record"] .ops-reference-col { display: none; }
+  .ops-reference-col { order: 2; }
+  .ops-session-shell[data-mode="list"] .ops-session-body > .ops-direct { overflow: clip; }
+  .ops-reference-col .ops-paper { max-height: 65dvh; min-height: 160px; }
+  .ops-reference-col .ops-passenger, .ops-paper-text { max-height: none; }
+  .ops-passenger dl > div:nth-child(n) { grid-column: span 6; }
+  .ops-passenger dl > div:last-child { grid-column: span 12; }
+  .ops-direct .ops-quick-row, .ops-direct .ops-checklist-rows { flex: none; }
+  .ops-direct .ops-quick-row { min-height: 0; }
+  .ops-direct .ops-session-panelhead { padding: 5px 10px; gap: 6px; flex-wrap: wrap; }
+  .ops-direct .ops-session-panelhead h2 { font-size: 17px; }
+  .ops-direct .ops-session-panelhead h2 svg { display: none; }
+  .ops-paper .ops-sheet-hit { pointer-events: none; }
+  .ops-quick-top .ops-quick-tools { flex-wrap: wrap; }
+  .ops-paper .ops-sheet-hit { cursor: default; }
+}
+@media (max-width: 770px) {
+  .ops-session-shell[data-mode="list"] .ops-session-summary { gap: 4px; padding-block: 8px; }
+  .ops-session-shell[data-mode="list"] .ops-session-summary-actions { gap: 10px; }
+  .ops-session-shell[data-mode="list"] .ops-session-time strong { font-size: 16px; }
+  .ops-session-shell[data-mode="list"] .ops-session-dock { padding-top: 1px; }
+  .ops-session-shell .ops-session-dock button { min-height: 44px; font-size: 14px; }
+  .ops-passenger header { flex-wrap: wrap; padding-inline: 12px; }
+  .ops-passenger header svg { display: none; }
+  .ops-quick-row .ops-step-contact { min-height: 44px; }
+}
+
+/* Related checklist items share one editor, with separate marks and timestamps. */
+.ops-group-grid .ops-datum { grid-column: span var(--span); }
+.ops-group-grid .ops-datum:has(:disabled) .ops-datum-box { opacity: .58; background: var(--ops-work-surface); }
+.ops-group-form .ops-copy-data { margin: 12px 20px 0; color: var(--ops-work-action); }
+.ops-group-form .ops-form-actions button:disabled { cursor: default; color: var(--ops-work-muted); }
+.ops-group-form .ops-form-actions .ops-step-btn-done { min-width: min(190px, 100%); }
+.ops-direct .ops-quick-row .ops-row-form { font-size: 15px; padding-inline: 9px; }
+.ops-direct:not(.ops-direct-medical) .ops-quick-row .ops-edit-inline {
+  padding-inline: 9px;
+  min-height: 42px;
+}
+.ops-direct .ops-field-preview { color: var(--ops-work-muted); margin: 0 6px 3px 22px; }
+.ops-field-preview b { font-weight: 550; }
+.ops-row-note { margin: 2px 5px 6px; color: var(--ops-work-muted); line-height: 1.4; font-size: 15px; }
+.ops-row-note svg { width: 15px; height: 15px; vertical-align: -2px; }
+.ops-saved-data dl { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 9px 14px; }
+.ops-saved-data dl > div:nth-child(n) { grid-column: span 1; }
+.ops-saved-data dt { line-height: 1.2; }
+.ops-saved-data dd { font-size: 16px; }
+.ops-saved-data header { flex-wrap: wrap; }
+.ops-saved-data header h2 { font-size: 18px; }
+@container (max-width: 475px) {
+  .ops-group-grid .ops-datum { grid-column: 1 / -1; }
+  .ops-group-form .ops-form-actions .ops-step-btn-done { flex-basis: 100%; }
+  .ops-group-form .ops-form-actions button { flex: 1; }
+  .ops-group-form .ops-copy-data { margin-left: 14px; }
+}
+@media (max-width: 1150px) {
+  .ops-saved-data dl { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .ops-saved-data header { gap: 5px; }
+}
+.ops-saved-data dd button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  overflow-wrap: anywhere;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+}
+.ops-saved-data dd button:hover {
+  color: var(--ops-work-action);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (min-width: 881px) {
+  .ops-direct .has-summary .ops-field-preview { display: none; }
+}
+@media (max-width: 880px) {
+  .ops-group-form .ops-data-grid { gap: 10px; }
+  .ops-group-form .ops-datum-box { min-height: 44px; }
+  .ops-group-form .ops-datum-box input { min-height: 42px; }
+}
+
+/* Editing happens inside the checklist item. Keep the header and the next
+   action in view, even when the source page is much longer than the list. */
+.ops-direct .ops-data-form { padding: 0 6px 6px; }
+.ops-direct .ops-data-form .ops-data-grid { padding: 6px 0 10px; gap: 9px 12px; }
+.ops-direct .ops-data-form .ops-form-actions { padding: 10px 0 0; }
+.ops-direct .ops-data-form .ops-tab-hint { display: block; padding: 0; }
+.ops-direct .ops-data-form .ops-datum-box { min-height: 44px; background: var(--ops-work-paper); }
+.ops-direct .ops-data-form .ops-datum-box input { min-height: 42px; }
+.ops-direct .ops-datum { gap: 3px; }
+.ops-direct .ops-sex { min-height: 44px; }
+.ops-direct .ops-sex button { min-height: 38px; }
+.ops-direct .ops-form-actions .ops-step-btn-done { min-height: 44px; }
+.ops-direct .ops-quick-row:has(.ops-data-form) { padding-bottom: 10px; }
+.ops-direct .ops-group-form .ops-copy-data { margin: 4px 0; }
+.ops-direct .ops-edit-inline { color: var(--ops-work-action); }
+.ops-direct .ops-single-fields .ops-datum { grid-column: auto / span 6; }
+.ops-direct .ops-single-fields .ops-datum:only-child,
+.ops-direct .ops-single-fields .ops-datum:nth-child(3) { grid-column: 1 / -1; }
+.ops-direct .ops-person .ops-datum:first-child { grid-column: span 7; }
+.ops-direct .ops-person .ops-datum:nth-child(n+3) { grid-column: span 4; }
+.ops-direct .ops-person .ops-datum:last-child { grid-column: span 8; }
+.ops-direct .ops-quick-tools { flex-wrap: wrap; }
+.ops-inline-note { padding: 6px 5px 10px; }
+.ops-inline-note .ops-step-note { align-items: center; line-height: 1.3; font-size: 15px; padding: 0 5px; }
+.ops-inline-note .ops-step-note time { color: var(--ops-work-muted); font-size: 14px; }
+.ops-inline-note .ops-step-note-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  margin: 0;
+  gap: 6px 9px;
+}
+.ops-inline-note .ops-step-note-form input { width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid var(--ops-work-muted); }
+.ops-inline-note .ops-step-note-form input:focus-visible { outline-offset: 0; border-color: transparent; }
+.ops-inline-note .ops-step-note-form small { grid-column: 1 / -1; color: var(--ops-work-muted); font-size: 14px; }
+.ops-inline-note .ops-step-note-form button { min-height: 44px; }
+.ops-finish-drafts { background: var(--ops-tint); color: var(--ops-c2); padding: 10px; border-radius: 6px; }
+.ops-finish-drafts button { padding: 7px 9px; background: transparent; color: inherit; text-decoration: underline; border: 0; font: inherit; font-weight: 600; }
+@container (max-width: 490px) {
+  .ops-direct .ops-person .ops-datum:nth-child(n) { grid-column: span 6; }
+  .ops-direct .ops-person .ops-datum:first-child { grid-column: 1 / -1; }
+  .ops-direct .ops-data-form .ops-form-actions { gap: 6px; }
+  .ops-direct .ops-data-form .ops-form-actions .ops-step-btn-done { flex-basis: 100%; }
+  .ops-direct .ops-data-form .ops-form-actions button { flex: 1; }
+  .ops-inline-note .ops-step-note-form { grid-template-columns: 1fr 1fr; }
+  .ops-inline-note .ops-step-note-form input { grid-column: 1 / -1; }
+}
+@media (max-width: 385px) {
+  .ops-session-shell .ops-session-switch button svg { display: none; }
+}

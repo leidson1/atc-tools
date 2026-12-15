@@ -27,7 +27,11 @@
 
     <div id="consultation-staging" hidden>
       <section id="consultation-panel" aria-label="Consulta de radiais e rotas">
-        <div id="view-operacao">
+        <div class="pl-consult-heading" hidden>
+          <h3></h3>
+          <button type="button" id="consult-return">Voltar</button>
+        </div>
+        <div id="view-operacao" data-consult-page>
           <div class="route-stack">
             <label class="route-field-label" for="traj-from">Origem</label>
             <div class="field route-field">
@@ -73,40 +77,50 @@
               <span>FIR <strong id="rdl-fir">--</strong></span>
             </div>
           </div>
-          <details id="flight-params-accordion" class="panel-accordion flight-params-accordion">
-            <summary>
-              <span>Parâmetros de voo</span>
-              <small>aeronave, TAS, nível e vento</small>
-            </summary>
-            <div class="flight-params">
-              <div class="fp-grid">
-                <label class="fp-field fp-wide aircraft-field">
-                  <span>Aeronave</span>
-                  <input id="fp-aircraft" list="fp-aircraft-list" value="Jato" autocomplete="off" />
-                  <datalist id="fp-aircraft-list"></datalist>
-                  <small id="fp-aircraft-hint"></small>
-                </label>
-                <label class="fp-field"><span>TAS (kt)</span><input id="fp-tas" inputmode="numeric" value="460" autocomplete="off" /></label>
-                <label class="fp-field"><span>Nível (FL)</span><input id="fp-fl" inputmode="numeric" value="350" autocomplete="off" /></label>
-                <label class="fp-field"><span>Decolagem (Z)</span><input id="fp-dep" placeholder="--:--" autocomplete="off" /></label>
-                <label class="fp-field fp-wide"><span>Vento (opcional)</span><input id="fp-wind" placeholder="ex: 270/40" autocomplete="off" /></label>
-              </div>
-            </div>
-          </details>
+          <button type="button" id="flight-params-button" class="pl-consult-action" data-consult-open="view-params" aria-controls="view-params">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h4m4 0h10M3 17h10m4 0h4M7 4h4v4H7zM13 15h4v4h-4z"/></svg>
+            Parâmetros de voo
+          </button>
 
           <div id="traj-result" class="hidden"></div>
+          <div class="pl-consult-links">
+            <button type="button" data-consult-open="view-historico" aria-controls="view-historico" aria-label="Histórico de consultas">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5v5h5M3 10a9 9 0 1 1 1 7M12 7v6l4 2"/></svg>
+              Histórico
+            </button>
+            <button type="button" data-consult-open="view-base" aria-controls="view-base" aria-label="Dados do aeródromo">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10q0 5-8 12Q4 15 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg>
+              Aeródromo
+            </button>
+          </div>
         </div>
-
-        <details class="pl-consult-details" id="view-historico">
-          <summary>Histórico de consultas</summary>
+        <div id="view-params" data-consult-page hidden>
+          <div class="flight-params">
+            <div class="fp-grid">
+              <label class="fp-field fp-wide aircraft-field">
+                <span>Aeronave</span>
+                <input id="fp-aircraft" list="fp-aircraft-list" value="Jato" autocomplete="off" />
+                <datalist id="fp-aircraft-list"></datalist>
+                <small id="fp-aircraft-hint"></small>
+              </label>
+              <label class="fp-field"><span>TAS (kt)</span><input id="fp-tas" inputmode="numeric" value="460" autocomplete="off" /></label>
+              <label class="fp-field"><span>Nível (FL)</span><input id="fp-fl" inputmode="numeric" value="350" autocomplete="off" /></label>
+              <label class="fp-field"><span>Decolagem (Z)</span><input id="fp-dep" placeholder="--:--" autocomplete="off" /></label>
+              <label class="fp-field fp-wide"><span>Vento (opcional)</span><input id="fp-wind" placeholder="ex: 270/40" autocomplete="off" /></label>
+            </div>
+          </div>
+        </div>
+        <div id="view-timeline" data-consult-page hidden>
+          <div id="traj-timeline"></div>
+          <div class="level-hint" id="traj-tl-hint"></div>
+        </div>
+        <div id="view-historico" data-consult-page hidden>
           <div id="history-list" class="history-list">
             <div class="history-empty">Nenhuma consulta realizada</div>
           </div>
           <button id="btn-clear-history" class="pl-consult-secondary">Limpar histórico</button>
-        </details>
-
-        <details class="pl-consult-details">
-          <summary>Dados do aeródromo</summary>
+        </div>
+        <div id="view-base" data-consult-page hidden>
           <div class="pl-consult-base">
             <strong id="base-name"></strong>
             <span id="base-city"></span>
@@ -117,7 +131,7 @@
               <div><dt>ARP</dt><dd id="base-arp"></dd></div>
             </dl>
           </div>
-        </details>
+        </div>
       </section>
     </div>
 

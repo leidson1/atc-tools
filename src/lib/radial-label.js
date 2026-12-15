@@ -151,7 +151,7 @@ export function addRadialLabel(map, originPosition, pointPosition, result) {
     const left = radialMapLeftInset(map) + 12;
     const box = map.getContainer().getBoundingClientRect();
     const obstacles = Array.from(box.width && !manualOffset
-      ? stage.querySelectorAll('.pl-tag:not([hidden]), .pl-old, .pl-point, .pl-zoom, .pl-station:not([hidden])')
+      ? stage.querySelectorAll('.pl-tag:not([hidden]), .pl-old, .pl-point, .pl-zoom, .pl-side, .pl-station:not([hidden])')
       : [], node => {
         const r = node.getBoundingClientRect();
         return { x: r.left - box.left + r.width / 2, y: r.top - box.top + r.height / 2,
@@ -219,7 +219,7 @@ export function addRadialLabel(map, originPosition, pointPosition, result) {
     notify();
   };
 
-  map.on('move resize', render);
+  map.on('move resize plotpanelmove', render);
   map.on('moveend', notify);
   render();
   notify();
@@ -227,7 +227,7 @@ export function addRadialLabel(map, originPosition, pointPosition, result) {
     toggleDetails,
     remove() {
       drag = null;
-      map.off('move resize', render);
+      map.off('move resize plotpanelmove', render);
       map.off('moveend', notify);
       root.remove();
       notify();

@@ -1,50 +1,71 @@
 import L from 'leaflet';
+import { defaultLayers, mapLayers, readLayers } from './map-layers.js';
 import '../styles/map-display.css';
 
 const key = 'atc-map-display-v1';
-const modes = ['compact', 'full', 'off'];
-const choice = { cursor: 'compact', rings: true, terminalName: true };
+const modes = {
+  cursor: { compact: 'Compacta', full: 'Completa', off: 'Oculta' },
+  aircraftLabel: { compact: 'Compacta', inline: 'Em linha', full: 'Completa' },
+};
+const choice = { cursor: 'compact', aircraftLabel: 'compact', ...defaultLayers };
 try {
   const saved = JSON.parse(localStorage.getItem(key)) || {};
-  if (modes.includes(saved.cursor)) choice.cursor = saved.cursor;
-  for (const field of ['rings', 'terminalName']) {
-    if (typeof saved[field] === 'boolean') choice[field] = saved[field];
+  for (const [field, options] of Object.entries(modes)) {
+    if (Object.keys(options).includes(saved[field])) choice[field] = saved[field];
   }
+  Object.assign(choice, readLayers(saved));
 } catch { /* Preferences still work in memory. */ }
 
 const changes = new EventTarget();
 export const cursorMode = () => choice.cursor;
 
-export function bindMapDisplay(element, apply) {
+export function bindMapDisplay(element, apply, { allLayers = false } = {}) {
   const update = () => {
     for (const input of element.querySelectorAll('[data-display]')) {
       const name = input.dataset.display;
-      input.checked = name === 'cursor' ? input.value === choice.cursor : choice[name];
+      input.checked = input.type === 'radio' ? input.value === choice[name] : choice[name];
     }
     apply({ ...choice });
+  };
+  const save = () => {
+    try { localStorage.setItem(key, JSON.stringify(choice)); } catch { /* Private mode. */ }
+    changes.dispatchEvent(new Event('change'));
   };
   const handle = ({ target }) => {
     const name = target.dataset.display;
     if (!name) return;
-    choice[name] = name === 'cursor' ? target.value : target.checked;
-    try { localStorage.setItem(key, JSON.stringify(choice)); } catch { /* Private mode. */ }
-    changes.dispatchEvent(new Event('change'));
+    choice[name] = target.type === 'radio' ? target.value : target.checked;
+    save();
   };
-  element.innerHTML = `
+  const reset = () => {
+    Object.assign(choice, defaultLayers);
+    save();
+  };
+  const group = (field, title) => `
     <fieldset>
-      <legend>Etiqueta do cursor</legend>
+      <legend>${title}</legend>
       <div class="md-modes">
-        ${['Compacta', 'Completa', 'Oculta'].map((name, i) =>
-          `<label><input type="radio" name="cursor-${element.id}" value="${modes[i]}" data-display="cursor"><span>${name}</span></label>`
+        ${Object.entries(modes[field]).map(([value, label]) =>
+          `<label><input type="radio" name="${field}-${element.id}" value="${value}" data-display="${field}"><span>${label}</span></label>`
         ).join('')}
       </div>
-    </fieldset>
-    <label><input type="checkbox" data-display="rings">Anéis de distância</label>
-    <label><input type="checkbox" data-display="terminalName">Nome da TMA</label>`;
+    </fieldset>`;
+  element.innerHTML = `
+    ${group('cursor', 'Etiqueta do cursor')}
+    ${group('aircraftLabel', 'Etiquetas das aeronaves')}
+    ${allLayers ? '<div class="md-heading"><strong>Camadas</strong><button type="button" data-reset-layers>Restaurar padrão</button></div>' : ''}
+    <div class="md-layers">
+      ${(allLayers ? Object.keys(mapLayers) : ['rings', 'terminalName']).map(name =>
+        `<label><input type="checkbox" data-display="${name}">${mapLayers[name]}</label>`
+      ).join('')}
+    </div>`;
+  const resetButton = element.querySelector('[data-reset-layers]');
+  resetButton?.addEventListener('click', reset);
   element.addEventListener('change', handle);
   changes.addEventListener('change', update);
   update();
   return () => {
+    resetButton?.removeEventListener('click', reset);
     element.removeEventListener('change', handle);
     changes.removeEventListener('change', update);
   };

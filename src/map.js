@@ -1,17 +1,20 @@
 import L from 'leaflet';
+import { coveredByPanel, floatingPanel } from './plot/viewport.js';
 import 'leaflet/dist/leaflet.css';
 import { addRadialLabel, radialMapLeftInset } from './lib/radial-label.js';
 
 let map = null;
+let fitConsultation = null;
 let pointMarker = null;
 let radialLine = null;
 let radialLabel = null;
 let trajectoryLayers = [];
 
-export function attachConsultationMap(nextMap) {
+export function attachConsultationMap(workspace) {
   clearRdlVisuals();
   clearTrajectory();
-  map = nextMap;
+  map = workspace?.map ?? null;
+  fitConsultation = workspace?.fitConsultation ?? null;
 }
 
 // Custom point icon (red)
@@ -56,12 +59,11 @@ export function showRdlOnMap(result, { reframe = true } = {}) {
   const size = map.getSize();
   const inset = radialMapLeftInset(map);
   const visible = point.x >= inset && point.x <= size.x && point.y >= 0 && point.y <= size.y;
-  if (reframe && !visible) {
-    map.fitBounds(L.latLngBounds([aeroPos, pointPos]), {
+  if (reframe && (!visible || coveredByPanel(point, floatingPanel(map)))) {
+    fitConsultation(L.latLngBounds([aeroPos, pointPos]), {
       paddingTopLeft: [inset + 32, 32],
       paddingBottomRight: [32, 32],
       maxZoom: 10,
-      animate: false,
     });
   }
   radialLabel = addRadialLabel(map, aeroPos, pointPos, result);
@@ -209,7 +211,7 @@ export function showTrajectory(a, b, traj, crossed, details = {}) {
   if (!openedTmaEntry) destMarker.openPopup();
   trajectoryLayers.push(originMarker, destMarker);
 
-  map.fitBounds(L.latLngBounds(latlngs), { padding: [60, 60], maxZoom: 10 });
+  fitConsultation(L.latLngBounds(latlngs), { padding: [60, 60], maxZoom: 10 });
 }
 
 export function clearTrajectory() {

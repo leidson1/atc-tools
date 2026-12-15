@@ -1,4 +1,4 @@
-.pl-side:has(.pl-entry:not([hidden])) :is(.pl-create,.pl-session,.pl-detail,.pl-empty) { display: none; }
+.pl-side:has(.pl-entry:not([hidden])) :is(.pl-upper, .pl-detail, [data-act=example]) { display: none; }
 .pl-entry {
   display: grid;
   gap: 12px;
@@ -30,7 +30,7 @@
 .pe-grid label:last-child { white-space: nowrap; }
 .pl-entry .pe-grid label:last-child { font-size: 14px; }
 .pe-grid.pe-heading { grid-template-columns: minmax(100px, 45%); }
-.pl-entry .pe-grid label,.pl-entry .pe-name,.pl-entry .pl-speed-field label {
+.pl-entry .pe-grid label,.pl-entry .pe-name {
   display: grid;
   gap: 5px;
   min-width: 0;
@@ -76,10 +76,13 @@
 .pl-entry .pe-help b { color: var(--ink); }
 .pl-entry [role=alert] { color: var(--warn); font-size: 14px; font-weight: 600; }
 .pl-entry [role=alert]:empty { display: none; }
-.pl-entry summary { color: var(--sky); font-weight: 600; cursor: pointer; padding: 4px 0; }
-.pl-entry .pl-speed-field { padding-top: 8px; }
-.pl-entry .pl-speed-field p { font-size: 14px; }
-.pl-entry .pl-speed-field .pl-presets { margin-top: 10px; }
+.pe-identification {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 84px;
+  gap: 8px;
+}
+.pe-profiles { display: flex; align-items: center; justify-content: space-between; margin-top: -5px; color: var(--muted); font-size: 14px; }
+.plot-shell .pe-profiles button { min-height: 36px; padding: 0 4px; color: var(--sky); font-size: 14px; }
 .pe-submit { margin-top: 3px; justify-content: space-between; }
 .pl-entry .pe-submit button { padding: 0 8px; }
 .pl-entry .pe-submit .pl-primary { flex: 1; }
@@ -88,7 +91,6 @@
 .pl-create:has(> :only-child) { grid-template-columns: 1fr; }
 .pl-card .pl-row button[data-act=rename] { max-width: 70%; width: auto; padding: 0; justify-content: flex-start; }
 .pl-card .pl-row [data-act=rename]:hover strong { text-decoration: underline; text-underline-offset: 4px; }
-.pl-previous-line { stroke: var(--accent); stroke-dasharray: 3 5; stroke-width: 1.8; }
 .pl-history-link { stroke: #ffdb59; stroke-width: 1.6; opacity: .8; }
 .pl-light .pl-history-link { stroke: #c59402; }
 .pl-old { fill: var(--ocean); stroke: var(--accent); }
@@ -113,29 +115,27 @@
   .pl-entry .pe-number input { font-size: 18px; }
 }
 @media (max-width: 760px) {
-  .pl-side:has(.pl-entry:not([hidden])) { display: contents !important; }
+  .pl-unified .pl-side:has(.pl-entry:not([hidden])) {
+    height: auto;
+    max-height: min(60%, calc(100% - 190px));
+    padding: 0;
+    scroll-padding-top: 0;
+    overflow-y: auto;
+  }
   .pl-side:has(.pl-entry:not([hidden])) > :not(.pl-entry) { display: none !important; }
   .plot-shell .pl-entry {
-    display: grid;
-    position: absolute;
-    z-index: 6;
-    bottom: 36px;
-    left: 6px;
-    width: min(390px, calc(100% - 12px));
-    max-height: calc(100% - 96px);
-    overflow-y: auto;
+    flex: none;
     gap: 7px;
     margin: 0;
-    padding: 12px;
-    box-shadow: 0 3px 18px #061c3624;
+    padding: 10px 16px max(12px, env(safe-area-inset-bottom));
+    border: 0;
   }
   .pl-entry .pe-header h3 { font-size: 17px; }
   .plot-shell .pe-fold { display: flex; margin-left: auto; padding: 0 6px; color: var(--sky); min-height: 34px; }
-  .plot-shell .pl-entry.pe-folded { padding: 3px 10px; bottom: 40px; max-width: 260px; }
+  .plot-shell .pl-entry.pe-folded { padding: 4px 16px; }
   .plot-shell .pe-folded > :not(.pe-header) { display: none; }
   .pl-entry .pe-header kbd, .pl-entry .pe-submit kbd { display: none; }
   .plot-shell .pl-entry input { height: 40px; }
-  .plot-shell .pl-entry .pe-name { grid-template-columns: auto minmax(0,1fr); column-gap: 12px; }
   .pl-entry .pe-help { margin-top: 0; }
   .pl-entry .pe-submit { margin: 0; }
   .pl-entry .pe-submit button { min-height: 40px; }

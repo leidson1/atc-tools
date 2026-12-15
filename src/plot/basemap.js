@@ -1,3 +1,4 @@
+import { defaultLayers } from '../lib/map-layers.js';
 import { listAerodromes } from '../lib/data-loader.js';
 import waypoints from '../data/waypoints.json';
 import fir from '../fir-boundaries.json';
@@ -97,20 +98,7 @@ const fixes = waypoints.filter((p) => Number.isFinite(p.lat) && Number.isFinite(
 
 const cities = [...locations.map(([name, x, y], i) => [name, x, y, i === 0 ? 2 : 1]), ...municipalities];
 export function createPlotBase(map, base, decl, { geographyOnly = false } = {}) {
-  const options = {
-    rose: true,
-    fx: true,
-    ad: false,
-    names: true,
-    tma: true,
-    ctr: false,
-    fir: false,
-    light: true,
-    cities: true,
-    rings: true,
-    terminalName: true,
-    tiles: false,
-  };
+  const options = { ...defaultLayers, light: true, tiles: false };
   const canvas = document.createElement('canvas');
   Object.assign(canvas.style, {
     position: 'absolute',
@@ -127,7 +115,7 @@ export function createPlotBase(map, base, decl, { geographyOnly = false } = {}) 
   parent.appendChild(canvas);
   const ctx = canvas.getContext('2d');
   let obstacles = [], continuations = [];
-  // Check the entire dashed extension against the TMA label, including the part
+  // Check the entire dashed extension against map labels, including the part
   // before the position. The perpendicular distance uses the projected label size.
   function crossesTrack(x, y, w, h) {
     return continuations.some(([ax, ay, bx, by]) => {
@@ -389,7 +377,9 @@ export function createPlotBase(map, base, decl, { geographyOnly = false } = {}) 
     for (const p of visiblePoints) keep(p.x, p.y, 9, 9);
     if (options.rings) {
       const n = ring === 50 || R > 230 ? 5 : 4;
-      for (let i = 1; i < n; i++) {
+      // The rose supplies the outer ring only when it is visible.
+      const last = options.rose ? n - 1 : n;
+      for (let i = 1; i <= last; i++) {
         ctx.setLineDash([3, 6]);
         circle(o.x, o.y, (R * i) / n, c.ring, 1);
         ctx.setLineDash([]);
@@ -467,12 +457,13 @@ export function createPlotBase(map, base, decl, { geographyOnly = false } = {}) 
         const x = p.x + dx,
           y = p.y + dy;
         if (
-          blocked(x, y, width, 16) ||
+          blocked(x, y, width, 16) || crossesTrack(x, y, width, 16) ||
           (options.rose && Math.abs(Math.hypot(x - o.x, y - o.y) - R) < 21)
         )
           continue;
-        text(p.id, x, y, p.fix ? c.fix : c.ad, 14, p.fix ? 400 : 600);
-        keep(x, y, width + 5, 19);
+        const dense = !p.fix && zoom < 9.5;
+        text(p.id, x, y, p.fix ? c.fix : c.ad, 14, p.fix ? 400 : dense ? 500 : 600);
+        keep(x, y, width + (dense ? 22 : 5), dense ? 27 : 19);
         break;
       }
     }

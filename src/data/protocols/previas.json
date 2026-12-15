@@ -1,0 +1,118 @@
+{
+  "avsec-anexo-2": [
+    {
+      "file": "pdfs/previas/avsec-anexo-2-p1.png",
+      "width": 1600,
+      "height": 2263
+    }
+  ],
+  "avsec-anexo-3": [
+    {
+      "file": "pdfs/previas/avsec-anexo-3-p1.png",
+      "width": 1600,
+      "height": 2263
+    }
+  ],
+  "avsec-anexo-5": [
+    {
+      "file": "pdfs/previas/avsec-anexo-5-p1.png",
+      "width": 1600,
+      "height": 2263
+    }
+  ],
+  "avsec-anexo-6": [
+    {
+      "file": "pdfs/previas/avsec-anexo-6-p1.png",
+      "width": 1600,
+      "height": 2263
+    }
+  ],
+  "avsec-anexo-7": [
+    {
+      "file": "pdfs/previas/avsec-anexo-7-p1.png",
+      "width": 1600,
+      "height": 2263
+    }
+  ],
+  "avsec-anexo-8": [
+    {
+      "file": "pdfs/previas/avsec-anexo-8-p1.png",
+      "width": 1600,
+      "height": 2263
+    }
+  ],
+  "app-emerg-assistencia": [
+    {
+      "file": "pdfs/previas/app-emerg-assistencia-p1.png",
+      "width": 1600,
+      "height": 2250
+    },
+    {
+      "file": "pdfs/previas/app-emerg-assistencia-p2.png",
+      "width": 1600,
+      "height": 612
+    }
+  ],
+  "app-eal": [
+    {
+      "file": "pdfs/previas/app-eal-p1.png",
+      "width": 1600,
+      "height": 1166
+    }
+  ],
+  "app-emerg-bomba": [
+    {
+      "file": "pdfs/previas/app-emerg-bomba-p1.png",
+      "width": 1600,
+      "height": 492
+    },
+    {
+      "file": "pdfs/previas/app-emerg-bomba-p2.png",
+      "width": 1600,
+      "height": 976
+    }
+  ],
+  "app-emerg-descida": [
+    {
+      "file": "pdfs/previas/app-emerg-descida-p1.png",
+      "width": 1600,
+      "height": 517
+    }
+  ],
+  "app-emerg-combustivel": [
+    {
+      "file": "pdfs/previas/app-emerg-combustivel-p1.png",
+      "width": 1600,
+      "height": 278
+    }
+  ],
+  "app-emerg-medica": [
+    {
+      "file": "pdfs/previas/app-emerg-medica-p1.png",
+      "width": 1600,
+      "height": 476
+    },
+    {
+      "file": "pdfs/previas/app-emerg-medica-p2.png",
+      "width": 1600,
+      "height": 298
+    }
+  ],
+  "app-acidente": [
+    {
+      "file": "pdfs/previas/app-acidente-p1.png",
+      "width": 1600,
+      "height": 1386
+    },
+    {
+      "file": "pdfs/previas/app-acidente-p2.png",
+      "width": 1600,
+      "height": 2245
+    },
+    {
+      "file": "pdfs/previas/app-acidente-p3.png",
+      "width": 1600,
+      "height": 178
+    }
+  ]
+}

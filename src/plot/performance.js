@@ -48,6 +48,9 @@ function timing(start, minutes) {
 }
 
 export function estimatesBlock(mark, reference, events, expanded, highlighted) {
+  if (!expanded) return `<button type="button" data-act="estimate" class="pl-show-estimates">
+    ${icon('history')} Estimativas${mark.gs ? `<b>GS ${mark.gs} kt</b>` : ''}
+  </button>`;
   const rows = events.map((event, i) => {
     const labels = { abeam: 'Través', overhead: 'Sobrevoo', entry: 'Entrada', exit: 'Saída' };
     const fix = ['abeam', 'overhead'].includes(event.kind);
@@ -61,14 +64,13 @@ export function estimatesBlock(mark, reference, events, expanded, highlighted) {
     </button>`;
   }).join('');
   return `<section class="pl-estimates">
-    <button type="button" data-act="estimate" aria-expanded="${expanded}" aria-controls="pl-events">
-      ${icon('history')} <span>Estimativas</span>
-      <b>${mark.gs ? 'GS ' + mark.gs + ' kt' : 'Definir GS'}</b>
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>
-    </button>
-    <div id="pl-events" ${expanded ? '' : 'hidden'}>
+    <div class="pl-estimate-title" data-tone="${mark.tone}">
+      <strong>${escapeText(mark.name)}</strong> Estimativas
+      <button type="button" data-act="estimate">Voltar</button>
+    </div>
+    <div id="pl-events">
       <div class="pl-speed-line"><span>Perfis fictícios</span>
-        <button type="button" data-act="speed">Ajustar GS</button>
+        <button type="button" data-act="speed">${mark.gs ? 'GS ' + mark.gs + ' kt · Editar' : 'Ajustar GS'}</button>
       </div>
       ${presets(mark.gs)}
       ${rows || `<p>${mark.end ? 'Nenhum cruzamento ou través à frente nos próximos 200 NM.' : 'Defina a proa para ver o través e os cruzamentos.'}</p>`}

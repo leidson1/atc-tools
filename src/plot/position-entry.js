@@ -2,7 +2,6 @@ import { angle, escapeText, readout } from './drawing.js';
 import { button, icon } from './view.js';
 import { projectReport } from '../lib/plot-intersection.js';
 import { headingOf } from '../lib/plot-position.js';
-import { speedField } from './performance.js';
 import './position-entry.css';
 
 const labels = { new: 'Nova aeronave', move: 'Nova posição', orient: 'Proa · HDG' };
@@ -75,7 +74,6 @@ export function createPositionEntry(form, { base, decl, measureFromBase, duplica
     }
     if (input('gs')?.validity.badInput || input('gs')?.value) {
       if (!input('gs').validity.valid) {
-        form.querySelector('details').open = true;
         return error('Informe uma GS inteira de 1 a 1.200 kt.', input('gs'));
       }
       result.gs = Number(input('gs').value);
@@ -113,10 +111,15 @@ export function createPositionEntry(form, { base, decl, measureFromBase, duplica
       ${headingOnly ? '' : `<p class="pe-help">${keep ? 'Em branco, mantém a proa de <b>' + h + '</b>.' : 'Proa opcional.'}</p>`}
       ${keep ? `<label class="pe-project"><input name="project" type="checkbox" ${allowEstimate ? 'checked' : ''}>Estimar pela proa anterior</label>
         <p class="pe-estimate" role="status"></p>` : ''}
-      ${creating ? `<label class="pe-name">Nome da aeronave
+      ${creating ? `<div class="pe-identification">
+        <label class="pe-name">Nome da aeronave
           <input type="text" name="name" placeholder="${defaultName}" maxlength="10" spellcheck="false" autocomplete="off" autocapitalize="characters">
         </label>
-        <details><summary>Velocidade opcional</summary>${speedField()}</details>` : ''}
+        <label class="pe-name" title="Velocidade no solo opcional, em nós">GS (kt)
+          <input name="gs" type="number" step="1" min="1" max="1200" inputmode="numeric" placeholder="—">
+        </label>
+      </div>
+      <div class="pe-profiles"><span>Velocidade opcional</span>${button('profiles', null, 'Perfis de velocidade', 'Ver perfis')}</div>` : ''}
       <div role="alert"></div>
       <div class="pe-submit">
         ${button('cancel', null, 'Cancelar (Esc)', headingOnly && !h ? 'Só o ponto' : 'Cancelar')}

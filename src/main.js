@@ -88,7 +88,7 @@ function mountWorkspace(info, initialPane) {
   shell.querySelector('.pl-version').textContent = document.getElementById('settings-version').textContent;
 
   startup.hidden = true;
-  attachConsultationMap(workspace.map);
+  attachConsultationMap(workspace);
   setOperationBase(info);
   setHistoryBase(info.icao_code);
   updateBaseDetails(info);

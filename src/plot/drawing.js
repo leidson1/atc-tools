@@ -2,8 +2,10 @@
 import { reportHistory } from '../lib/plot-position.js';
 import { measure } from '../lib/plot-geometry.js';
 
-export const angle = (v) => String(Math.round(v) % 360).padStart(3, '0') + '°';
-export const distance = (v) => v.toFixed(v < 0.1 ? 2 : 1) + ' NM';
+const radialDigits = (v) => String(Math.round(v) % 360).padStart(3, '0');
+const distanceDigits = (v) => v.toFixed(v < 0.1 ? 2 : 1);
+export const angle = (v) => radialDigits(v) + '°';
+export const distance = (v) => distanceDigits(v) + ' NM';
 export const readout = (m) => `${angle(m.mag)} · ${distance(m.nm)}`;
 export const escapeText = (value) =>
   String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
@@ -67,6 +69,7 @@ export function createDrawing(map, stage, base, decl, handlers) {
   const svg = stage.querySelector('.pl-vectors');
   const layer = stage.querySelector('.pl-labels');
   const zoom = stage.querySelector('.pl-zoom');
+  const attribution = stage.querySelector('.pl-map-attribution');
   const station = document.createElement('span');
   station.className = 'pl-station';
   station.textContent = base.id;
@@ -78,9 +81,7 @@ export function createDrawing(map, stage, base, decl, handlers) {
     const tag = document.createElement('button');
     tag.type = 'button';
     tag.className = 'pl-tag';
-    tag.innerHTML =
-      '<span class="pl-handle" aria-hidden="true">⠿</span><span><b></b><small></small></span>';
-    tag.title = 'Dois cliques no nome para renomear ou nos valores para alterar a proa. Arraste para mover a etiqueta.';
+    tag.innerHTML = '<b></b><small></small>';
     tag.dataset.tag = id;
     let drag;
     tag.onpointerdown = (e) => {
@@ -182,8 +183,18 @@ export function createDrawing(map, stage, base, decl, handlers) {
     }
     // Follow the actual zoom control, including the mobile offset below the active tool.
     const controls = zoom.getBoundingClientRect();
+    const credit = attribution.getBoundingClientRect();
     const bounds = stage.getBoundingClientRect();
+    const panel = stage.querySelector('.pl-side')?.getBoundingClientRect();
+    if (panel?.width && panel.height) {
+      const obstacle = { x: panel.left - bounds.left + panel.width / 2, y: panel.top - bounds.top + panel.height / 2,
+        hw: panel.width / 2, hh: panel.height / 2 };
+      avoid.push(obstacle);
+      occupied.push(obstacle);
+    }
     avoid.push(
+      { x: credit.left - bounds.left + credit.width / 2, y: credit.top - bounds.top + credit.height / 2,
+        hw: credit.width / 2, hh: credit.height / 2 },
       { x: center.x + side * 35, y: center.y, hw: 62, hh: 22 },
       { x: controls.left - bounds.left + controls.width / 2, y: controls.top - bounds.top + controls.height / 2,
         hw: controls.width / 2 + 5, hh: controls.height / 2 + 6 },
@@ -227,14 +238,26 @@ export function createDrawing(map, stage, base, decl, handlers) {
       tag.hidden = p.x < 0 || p.x > w || p.y < 0 || p.y > h;
       tag.dataset.tone = m.tone;
       tag.classList.toggle('is-selected', selected);
-      tag.querySelector('b').textContent = m.name;
-      tag.querySelector('small').textContent = (m.estimated ? '≈ ' : '') + readout(measure(base, m.pos, decl));
+      const { mag, nm } = measure(base, m.pos, decl);
+      const value = stage.dataset.aircraftLabel === 'full'
+        ? angle(mag) + ' ' + distance(nm)
+        : radialDigits(mag) + '/' + distanceDigits(nm);
+      const reading = (m.estimated ? '≈' : '') + value;
+      const [name, numbers] = tag.children;
+      if (name.textContent !== m.name || numbers.textContent !== reading) {
+        name.textContent = m.name;
+        numbers.textContent = reading;
+        const description = `${m.name} · ${m.estimated ? 'Posição estimada · ' : ''}Radial ${angle(mag)} · ${distance(nm)}`;
+        tag.setAttribute('aria-label', description);
+        tag.title = description + '\nDois cliques no nome para renomear ou nos valores para alterar a proa. Arraste para mover a etiqueta.';
+      }
+      tag.setAttribute('aria-pressed', String(selected));
       let leader = '';
       if (!tag.hidden) {
         const t = positionLabel(
           p,
           m.offset,
-          { w, h, hw: tag.offsetWidth / 2, hh: tag.offsetHeight / 2 },
+          { w, h: h - credit.height, hw: tag.offsetWidth / 2, hh: tag.offsetHeight / 2 },
           avoid,
         );
         avoid.push(t);
@@ -251,25 +274,12 @@ export function createDrawing(map, stage, base, decl, handlers) {
       if (selected && history.length) {
         let next = p;
         let strokes = '';
-        for (const [index, report] of history.entries()) {
-          const prev = report.p;
-          const gap = prev.distanceTo(next);
+        for (const { p: prev } of history) {
           old += dot(prev, 6, 'pl-old');
           if (state.linkReports) strokes += line(prev, next, 'pl-history-link');
-          if (report.end) {
-            // This short heading indicator is independent of the optional link
-            // between reports. Keep some dashes outside the 6 px history dot.
-            const vector = map.project([report.end.lat, report.end.lon])
-              .subtract(map.project([report.pos.lat, report.pos.lon]));
-            const length = Math.hypot(vector.x, vector.y);
-            if (length > 0) {
-              const to = prev.add(vector.multiplyBy(Math.max(18, Math.min(gap, length)) / length));
-              strokes += line(prev, to, 'pl-previous-line pl-age-' + index);
-            }
-          }
           next = prev;
         }
-        parts.unshift(`<g data-tone="${m.tone}">${strokes}</g>`);
+        if (strokes) parts.unshift(`<g>${strokes}</g>`);
       }
       dots.push(
         `<g data-tone="${m.tone}">${old}${leader}${selected ? dot(p, 14, 'pl-halo') : ''}${dot(p, 9, 'pl-point')}${dot(p, 4, 'pl-center')}</g>`,

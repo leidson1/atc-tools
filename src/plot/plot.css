@@ -1,10 +1,12 @@
 .plot-shell {
   --page: #0a1622;
-  --surface: #101f2e;
+  --night-surface: #101f2e;
+  --night-ink: #f0f7ff;
+  --surface: var(--night-surface);
   --raised: #15293b;
   --line: #293f52;
   --edge: #38546b;
-  --ink: #f0f7ff;
+  --ink: var(--night-ink);
   --muted: #b2c6d7;
   --sky: #70d9fa;
   --primary: #71d9fa;
@@ -51,22 +53,28 @@
   --warn: #884c04;
 }
 .plot-shell [data-tone='mint'] {
-  --accent: #63edd0;
+  --bright: #63edd0;
+  --accent: var(--bright);
 }
 .plot-shell [data-tone='gold'] {
-  --accent: #ffc56b;
+  --bright: #ffc56b;
+  --accent: var(--bright);
 }
 .plot-shell [data-tone='violet'] {
-  --accent: #c1a4ff;
+  --bright: #c1a4ff;
+  --accent: var(--bright);
 }
 .plot-shell [data-tone='blue'] {
-  --accent: #78caff;
+  --bright: #78caff;
+  --accent: var(--bright);
 }
 .plot-shell [data-tone='coral'] {
-  --accent: #ff998b;
+  --bright: #ff998b;
+  --accent: var(--bright);
 }
 .plot-shell [data-tone='lime'] {
-  --accent: #bcdf71;
+  --bright: #bcdf71;
+  --accent: var(--bright);
 }
 .pl-light [data-tone='mint'] {
   --accent: #007463;
@@ -237,8 +245,7 @@
 .pl-wide .pl-work {
   grid-template-columns: minmax(0, 1fr);
 }
-.pl-wide .pl-side,
-.plot-shell [data-act='panel'] {
+.pl-wide .pl-side {
   display: none;
 }
 .pl-side {
@@ -250,8 +257,6 @@
   display: flex;
   flex-direction: column;
   overflow: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--edge) transparent;
 }
 .pl-base {
   font-size: 15px;
@@ -267,16 +272,18 @@
 }
 .pl-create {
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 9px;
-  margin: 23px 0 13px;
+  grid-template-columns: 1.05fr 1fr;
+  gap: 8px;
+  margin-bottom: 8px;
 }
 .pl-create button {
-  min-height: 47px;
+  min-height: 44px;
+  padding: 0 5px;
+  gap: 5px;
   border-color: var(--edge);
   color: var(--ink);
-  font-size: 15px;
 }
+.pl-create svg { width: 17px; }
 .plot-shell [data-act='new'],
 .plot-shell .pl-primary {
   background: var(--primary);
@@ -427,62 +434,48 @@
   margin-top: 5px;
 }
 .pl-footnote {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  line-height: 1.5;
   color: var(--muted);
-  font-size: 15px;
   margin-top: auto;
-  padding-top: 18px;
+  padding-top: 16px;
+}
+.pl-footnote > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .pl-footnote svg {
-  margin-top: 2px;
   width: 16px;
   height: 16px;
 }
-.pl-empty {
-  margin-top: 14px;
-  text-align: left;
-  border-top: 1px solid var(--line);
-  padding-top: 36px;
-  color: var(--muted);
-  line-height: 1.55;
-}
-.pl-empty > svg {
-  height: 32px;
-  width: 32px;
+.pl-footnote [data-act='example'] {
   color: var(--sky);
+  font-size: 14px;
+  padding: 0;
+  min-height: 40px;
+  margin-bottom: 8px;
+}
+.pl-empty {
+  padding: 12px 0 20px;
+  color: var(--muted);
+  line-height: 1.5;
 }
 .pl-empty h3 {
   color: var(--ink);
-  font-size: 18px;
-  margin: 10px 0 6px;
+  font-size: 19px;
+  margin: 0 0 6px;
 }
-.pl-empty button {
-  width: auto;
-  display: flex;
-  min-height: 46px;
-  padding: 0 12px;
-  color: var(--sky);
-  font:
-    600 15px 'Segoe UI',
-    sans-serif;
-  border-radius: 8px;
-  border: 1px solid var(--edge);
-  margin-top: 18px;
-}
+.pl-empty p { margin: 0; }
+.pl-options button { gap: 5px; }
 .pl-area {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: 60px minmax(0, 1fr) 42px;
+  grid-template-rows: minmax(0, 1fr) 60px;
   min-width: 0;
   min-height: 0;
 }
-.pl-bar,
-.pl-status {
+.pl-bar {
   background: var(--surface);
-  border-bottom: 1px solid var(--line);
+  border-top: 1px solid var(--line);
   padding: 0 18px;
   gap: 5px;
 }
@@ -587,51 +580,62 @@
   border-radius: 6px;
 }
 .pl-labels .pl-tag {
+  --tag-bg: color-mix(in srgb, var(--bright) 6%, var(--night-surface));
   pointer-events: auto;
   position: absolute;
   transform: translate(-50%, -50%);
-  padding: 5px 11px 6px 5px;
-  min-height: 54px;
+  display: grid;
+  justify-items: start;
+  padding: 3px 7px;
+  min-height: 0;
+  gap: 0;
   user-select: none;
   touch-action: none;
   cursor: grab;
-  gap: 5px;
   text-align: left;
-  background: var(--surface);
-  box-shadow: 0 2px 7px #02091033;
-  border: 1px solid color-mix(in srgb, var(--accent) 65%, var(--surface));
-  color: var(--accent);
+  background: var(--tag-bg);
+  color: var(--bright);
+  border-radius: 4px;
+  border: 1px solid color-mix(in srgb, var(--bright) 40%, var(--tag-bg));
 }
 .pl-labels .pl-tag.is-selected,
-.pl-labels .pl-tag:hover:not(:disabled) {
-  border-color: var(--accent);
-  color: var(--accent);
+.pl-labels .pl-tag:hover:not(:disabled),
+.pl-labels .pl-tag:focus-visible {
+  background: color-mix(in srgb, var(--bright) 13%, var(--night-surface));
+  color: var(--bright);
+  border-color: var(--bright);
+  box-shadow: 0 0 0 1px var(--night-surface);
   z-index: 2;
-}
-.pl-labels .pl-tag.is-selected {
-  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
 }
 .pl-labels .pl-tag:active {
   cursor: grabbing;
   z-index: 3;
 }
-.pl-tag b,
-.pl-tag small {
-  display: block;
-  font: 700 16px/1.25 var(--mono);
-  max-width: 145px;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.pl-tag b {
+  font: 700 15px/16px var(--mono);
 }
 .pl-tag small {
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--ink);
-  margin-top: 2px;
+  font: 14px/16px var(--mono);
+  color: var(--night-ink);
 }
-.pl-handle {
-  opacity: 1;
-  font-size: 15px;
+.pl-stage[data-aircraft-label='compact'] .pl-tag {
+  padding: 1px 5px;
+}
+.pl-stage[data-aircraft-label='compact'] .pl-tag :is(b, small) {
+  font-size: 14px;
+  line-height: 15px;
+}
+.pl-stage[data-aircraft-label='inline'] .pl-tag {
+  display: flex;
+  gap: 6px;
+  min-height: 24px;
+  padding: 0 5px;
+}
+.pl-stage[data-aircraft-label='inline'] .pl-tag b {
+  font: 700 14px/16px 'Segoe UI', system-ui, sans-serif;
+}
+@media (pointer: coarse) {
+  .pl-stage[data-aircraft-label] .pl-tag { min-height: 44px; }
 }
 .pl-zoom,
 .pl-layers,
@@ -666,11 +670,11 @@
   border-radius: 0 0 8px 8px;
 }
 .pl-layers {
-  right: 18px;
-  top: 8px;
+  right: 12px;
+  bottom: 30px;
   padding: 10px 17px;
   min-width: 205px;
-  max-height: 95%;
+  max-height: calc(100% - 40px);
   overflow: auto;
 }
 .pl-tip,
@@ -698,17 +702,34 @@
   color: var(--sky);
   white-space: nowrap;
 }
+.pl-map-status {
+  position: absolute;
+  right: 12px;
+  bottom: 28px;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 5px 10px;
+  border-radius: 6px;
+  pointer-events: none;
+  z-index: 3;
+}
 .pl-status {
-  border-top: 1px solid var(--line);
-  border-bottom: 0;
+  flex: 1;
+  min-width: 0;
+  justify-content: center;
+  padding: 0 8px;
   font-size: 15px;
   color: var(--muted);
   gap: 18px;
 }
 .pl-status > div {
   gap: 8px;
-  margin-right: auto;
-  white-space: pre;
+  min-width: 0;
+  white-space: pre-wrap;
+}
+.pl-current {
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 .pl-status > div svg {
   color: var(--sky);
@@ -757,13 +778,10 @@
     grid-template-rows: 54px minmax(0, 1fr);
   }
   .pl-area {
-    grid-template-rows: 54px minmax(0, 1fr) 38px;
+    grid-template-rows: minmax(0, 1fr) 54px;
   }
   .pl-side {
     padding: 16px 19px 10px;
-  }
-  .pl-create {
-    margin: 12px 0 4px;
   }
   .pl-detail {
     margin-top: 12px;
@@ -790,7 +808,6 @@
     padding: 0 9px;
   }
   .pl-bar [data-act='undo'] span,
-  .pl-status > span:last-child,
   .pl-clock {
     display: none;
   }
@@ -811,14 +828,12 @@
   .pl-side {
     padding: 16px 13px;
   }
-  .pl-create button,
   .pl-pair button {
     font-size: 15px;
     padding: 0 7px;
     gap: 5px;
   }
   .pl-bar > button span,
-  .pl-status > span,
   .pl-brand svg,
   .pl-warning svg {
     display: none;
@@ -852,8 +867,7 @@
   }
   .pl-head button span,
   .pl-brand,
-  .pl-active svg,
-  .plot-shell [data-act='expand'] {
+  .pl-active svg {
     display: none;
   }
   .pl-head .pl-active {
@@ -868,14 +882,17 @@
     margin: auto;
   }
   .pl-work {
-    display: block;
+    display: flex;
+    flex-direction: column-reverse;
     position: relative;
   }
   .pl-area {
-    height: 100%;
-    grid-template-rows: 52px minmax(0, 1fr) 36px;
+    flex: 1 1 0;
+    grid-template-rows: minmax(0, 1fr) 88px;
   }
   .pl-bar {
+    flex-wrap: wrap;
+    align-content: start;
     padding: 0 7px;
     gap: 1px;
     justify-content: space-between;
@@ -887,23 +904,6 @@
   .pl-bar i {
     display: none;
   }
-  .plot-shell [data-act='panel'] {
-    display: flex;
-  }
-  .pl-side {
-    display: none !important;
-  }
-  .pl-open .pl-side {
-    display: flex !important;
-    position: absolute;
-    inset: 52px auto 0 0;
-    width: 100%;
-    box-shadow: 0 0 30px #02091055;
-  }
-  .pl-open .pl-stage,
-  .pl-open .pl-status {
-    visibility: hidden;
-  }
   .pl-study {
     display: none;
   }
@@ -912,16 +912,12 @@
     min-height: 44px;
   }
   .pl-status {
+    order: -1;
+    flex: 0 0 100%;
+    justify-content: space-between;
+    height: 35px;
+    border-bottom: 1px solid var(--line);
     padding: 0 10px;
-    font-size: 15px;
-  }
-  .pl-labels .pl-tag {
-    padding: 4px 6px 4px 2px;
-    gap: 0;
-    min-height: 44px;
-  }
-  .pl-tag b,
-  .pl-tag small {
     font-size: 15px;
   }
   .pl-tip,
@@ -962,7 +958,9 @@
   .pl-side {
     padding-inline: 10px;
   }
-  .pl-create button,
+  .pl-create button {
+    font-size: 14px;
+  }
   .pl-pair button {
     font-size: 13px;
   }
@@ -976,9 +974,9 @@
 }
 .pl-bar .pl-basestyle { position: relative; z-index: 7; display: flex; min-width: 0; }
 .pl-basestyle .map-picker { max-width: 100%; }
+.pl-basestyle .map-picker__chevron { display: none; }
 @media (max-width: 474px) {
   .pl-bar .pl-basestyle .map-picker__trigger { gap: 5px; padding: 0 7px; }
-  .pl-basestyle .map-picker__chevron { display: none; }
 }
 @media (max-width: 410px) {
   .pl-bar .pl-basestyle .map-picker__trigger { padding: 0; justify-content: center; width: 44px; min-height: 44px; }
@@ -1009,9 +1007,6 @@
 }
 .pl-light .pl-leader {
   stroke: #415f6a;
-}
-.pl-light .pl-tag {
-  box-shadow: 0 2px 5px #172c3b1f;
 }
 .pl-light .pl-ink {
   stroke-width: 2.7;
@@ -1048,6 +1043,7 @@
   border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
 }
 .pl-status .pl-decl {
+  white-space: nowrap;
   font-weight: 700;
   color: var(--ink);
 }

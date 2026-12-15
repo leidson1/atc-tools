@@ -83,7 +83,7 @@
   color: var(--ink);
 }
 
-#consultation-panel :is(button, summary):focus-visible {
+#consultation-panel button:focus-visible {
   outline: 2px solid var(--sky);
   outline-offset: 2px;
 }
@@ -121,34 +121,42 @@
   line-height: 1.4;
 }
 
-#consultation-panel .pl-consult-details {
-  margin-top: 12px;
-  border-top: 1px solid var(--line);
+.pl-consult-links,
+.pl-consult-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
-
-#consultation-panel .pl-consult-details + .pl-consult-details {
-  margin-top: 0;
+.pl-consult-links { border-top: 1px solid var(--line); padding-top: 5px; }
+.pl-consult-links button { flex: 1; }
+#consultation-panel .pl-consult-links button,
+#consultation-panel .pl-consult-heading button {
+  padding: 0 6px;
+  color: var(--sky);
 }
-
-#consultation-panel .pl-consult-details > summary,
-#consultation-panel .panel-accordion > summary {
-  min-height: 44px;
-  padding: 11px 3px;
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0;
-  text-transform: none;
-  cursor: pointer;
+.pl-consult-heading {
+  border-bottom: 1px solid var(--line);
+  margin: -4px 0 12px;
 }
-
-#consultation-panel .panel-accordion > summary {
-  padding-inline: 10px;
+.pl-consult-heading h3 { font-size: 16px; line-height: 1.3; margin: 0; }
+#consultation-panel .pl-consult-action {
+  color: var(--sky);
+  width: 100%;
+  border-color: var(--line);
+  padding: 0 8px;
 }
-
-#consultation-panel .panel-accordion > summary small {
-  font-size: 12px;
+#traj-result .pl-consult-action {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
 }
+#traj-timeline-summary { color: var(--muted); font-size: 13px; font-weight: 400; }
+#consultation-panel .flight-params { border: 0; padding: 0; }
+#consultation-panel .fp-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+#consultation-panel .fp-field { min-width: 0; align-items: stretch; gap: 4px; }
+#consultation-panel .fp-field > span { text-transform: none; font-size: 14px; }
 
 .pl-consult-base {
   display: grid;

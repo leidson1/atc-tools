@@ -1,8 +1,8 @@
 import { calculateRdl, lookupPoint } from './api.js';
-import { distanceNm } from './lib/haversine.js';
-import { trueBearing, normalizeBearing } from './lib/bearing.js';
-import { magneticDeclination } from './lib/magnetic.js';
-import { greatCirclePoints, tmaEntriesAlong } from './lib/geo-trajectory.js';
+import { trueBearing } from './lib/bearing.js';
+import { formatDeclination } from './lib/magnetic.js';
+import { legOrigin, measureLeg } from './lib/plot-reference.js';
+import { greatCirclePoints, ORIGIN_NM, routeEntries, tmaEntriesAlong } from './lib/geo-trajectory.js';
 import { firSequenceAlong, getFirForPoint, getFirInfo } from './fir-data.js';
 import { showRdlOnMap, clearRdlVisuals, showTrajectory, clearTrajectory } from './map.js';
 import { displayResult, showToast } from './results-panel.js';
@@ -12,13 +12,12 @@ import {
   headwindComponent, timeToDistanceMin, parseHHMM, formatHHMM, parseWind,
 } from './lib/flight-time.js';
 
-const ORIGIN_NM = 3; // eventos a menos disso são "origem", não ingresso
-
 let lastEvents = [];   // ingressos à frente: [{kind, id, name, distNm, feature?}]
 let lastOrigin = null; // { id, name } da FIR de origem
 let lastDest = null;   // { distNm, id, name, type }
 let lastTrack = 0;
 let consultationRevision = 0;
+let radialLeg = null;
 // Recalculating the displayed coordinates should keep the report's provenance.
 let reportTarget = null;
 let operationBase = null;
@@ -64,6 +63,11 @@ export function initTrajectory() {
   const panel = document.getElementById('consultation-panel');
   panel.addEventListener('click', e => {
     const opener = e.target.closest('[data-consult-open]');
+    if (e.target.closest('.quick-crossings')) {
+      renderCrossings();
+      document.getElementById('view-crossings').showModal();
+      return;
+    }
     if (opener) showConsultPage(opener);
     else if (e.target.closest('#consult-return')) showConsultPage(null, true);
   });
@@ -75,27 +79,40 @@ export function initTrajectory() {
   });
   document.getElementById('btn-trajectory')?.addEventListener('click', runOperation);
   document.getElementById('btn-trajectory-clear')?.addEventListener('click', () => {
-    document.getElementById('traj-to').value = '';
+    const destination = document.getElementById('traj-to');
+    destination.value = '';
     reportTarget = null;
     clearOperationResults();
+    if (destination.closest('.pl-quick')) destination.focus({ preventScroll: true });
   });
   document.getElementById('btn-origin-base')?.addEventListener('click', () => {
     setOperationToRadialMode();
     document.getElementById('traj-to')?.focus();
   });
   document.getElementById('btn-traj-swap')?.addEventListener('click', () => {
+    // Keep the two edit fields in place and discard only the old direction.
     const a = document.getElementById('traj-from');
     const b = document.getElementById('traj-to');
     [a.value, b.value] = [b.value, a.value];
     reportTarget = null;
     clearOperationResults();
     updateOperationMode();
+    if (a.closest('.pl-quick')) (a.value ? b : a).focus();
   });
 
   for (const id of ['traj-from', 'traj-to']) {
     const el = document.getElementById(id);
+    el?.addEventListener('focus', () => {
+      if (el.closest('.pl-quick')) el.select();
+    });
     el?.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !e.ctrlKey) { e.preventDefault(); runOperation(); }
+      if (e.key !== 'Enter' || e.ctrlKey || e.isComposing) return;
+      e.preventDefault();
+      if (id === 'traj-from' && el.value.trim() && el.closest('.pl-quick')) {
+        document.getElementById('traj-to').focus();
+        return;
+      }
+      runOperation();
     });
     el?.addEventListener('input', () => {
       el.value = el.value.toUpperCase();
@@ -237,52 +254,88 @@ export async function runOperation() {
   }
 }
 
+// The quick list and the full timeline apply the same sampling and origin cut-off.
+function collectEntries(traj) {
+  const firs = firSequenceAlong(traj).map(f => ({ ...f, name: getFirInfo(f.id).label }));
+  const tmas = tmaEntriesAlong(traj, tmaGeoJSON);
+  return { originFir: firs[0]?.id, tmas, ...routeEntries(firs, tmas) };
+}
+
+function renderCrossings() {
+  // Radial clicks stay cheap. Sample that leg only when the user requests the list.
+  const events = radialLeg ? collectEntries(greatCirclePoints(...radialLeg, 160)).events : lastEvents;
+  const from = document.getElementById('traj-from').value.trim();
+  const to = document.getElementById('traj-to').value.trim();
+  document.getElementById('crossings-leg').textContent = `${from} → ${to}`;
+  document.getElementById('crossings-origin').textContent =
+    `Distância estimada desde ${from} até cada ingresso, ao longo do trecho.`;
+  document.querySelector('#view-crossings .pl-consult-hint').textContent =
+    `A lista considera ingressos a partir de ${ORIGIN_NM} NM da origem.`;
+  const list = document.getElementById('crossings-list');
+  list.replaceChildren();
+  if (!events.length) {
+    const empty = document.createElement('li');
+    empty.textContent = 'Nenhum ingresso identificado neste trecho.';
+    list.append(empty);
+  }
+  for (const event of events) {
+    const row = document.createElement('li');
+    const label = document.createElement('span');
+    const distance = document.createElement('b');
+    label.textContent = `${event.kind} ${event.name || event.id}`;
+    label.title = event.id || event.name;
+    distance.textContent = `≈ ${event.distNm.toFixed(0)} NM`;
+    row.append(label, distance);
+    const ref = event.entryRdl;
+    if (ref && ref.baseIcao !== from) {
+      const baseReading = document.createElement('small');
+      baseReading.textContent = `Do ponto de ingresso até ${ref.baseIcao} · ${ref.distanceNmFromBase.toFixed(1)} NM`;
+      row.append(baseReading);
+    }
+    list.append(row);
+  }
+}
+
+function returnToPlot() {
+  const field = document.activeElement;
+  if (field?.matches('#traj-from, #traj-to') && field.closest('.pl-quick')) {
+    field.closest('.plot-shell').focus({ preventScroll: true });
+  }
+}
+
 async function runRoute(fromRaw, toRaw, base, revision) {
   const a = await lookupPoint(fromRaw);
   const b = await lookupPoint(toRaw);
   if (revision !== consultationRevision) return;
 
-  const traj = greatCirclePoints(a.lat, a.lon, b.lat, b.lon, 160);
-  const dist = distanceNm(a.lat, a.lon, b.lat, b.lon);
+  const origin = legOrigin(a);
+  const { nm: dist, mag: mb } = measureLeg(origin, b);
   const tb = trueBearing(a.lat, a.lon, b.lat, b.lon);
-  const mb = normalizeBearing(tb - (a.magnetic_variation ?? magneticDeclination(a.lat, a.lon)));
-  const firsRaw = firSequenceAlong(traj);
-  const tmasRaw = tmaEntriesAlong(traj, tmaGeoJSON);
-  const routeTmas = tmasRaw.filter((t) => t.distNm >= ORIGIN_NM);
-  const tmaEntryLabels = await buildTmaEntryLabels(routeTmas, mb, base);
+  const traj = greatCirclePoints(a.lat, a.lon, b.lat, b.lon, 160);
+  const { originFir, tmas, tmaEntries, events } = collectEntries(traj);
+  const tmaEntryLabels = await buildTmaEntryLabels(tmaEntries, mb, base);
   if (revision !== consultationRevision) return;
   lastTrack = tb;
-
-  const firEvents = firsRaw
-    .filter((f) => f.distNm >= ORIGIN_NM)
-    .map((f) => ({ kind: 'FIR', id: f.id, name: getFirInfo(f.id).label, distNm: f.distNm }));
-  const tmaEvents = routeTmas
-    .map((t) => ({
-      kind: 'TMA',
-      id: t.id,
-      name: t.name,
-      distNm: t.distNm,
-      feature: t.feature,
-      entryRdl: tmaEntryLabels.find((entry) => entry.id === t.id),
-    }));
-
-  lastEvents = [...firEvents, ...tmaEvents].sort((x, y) => x.distNm - y.distNm);
-  const originFir = firsRaw[0]?.id || getFirForPoint(a.lat, a.lon);
-  lastOrigin = { id: originFir, name: getFirInfo(originFir).label };
+  tmaEntries.forEach((event, i) => { event.entryRdl = tmaEntryLabels[i]; });
+  lastEvents = events;
+  const originId = originFir || getFirForPoint(a.lat, a.lon);
+  lastOrigin = { id: originId, name: getFirInfo(originId).label };
   lastDest = { distNm: dist, id: b.identifier, name: b.name, type: b.point_type };
 
   clearRdlResult();
   clearRdlVisuals();
-  showTrajectory(a, b, traj, tmasRaw, {
+  showTrajectory(a, b, traj, tmas, {
     magBearing: mb,
     trueBearing: tb,
     distanceNm: dist,
     baseIcao: base.icao_code,
     tmaEntries: tmaEntryLabels,
+    compact: Boolean(document.querySelector('.pl-quick')),
   });
-  renderResult(a, b, dist, mb, tb);
+  renderResult(origin, b, dist, mb, tb);
   renderTimeline();
-
+  returnToPlot();
+  if (document.querySelector('.pl-quick')) return;
   showToast(
     lastEvents.length ? `Cruza ${lastEvents.length} FIR/TMA até o destino` : 'Sem cruzamentos até o destino',
     'success'
@@ -297,6 +350,8 @@ async function runRadial(toRaw, base, revision) {
   setRadialTarget(result, point);
   renderRadialResult(result);
 
+  // The quick panel already shows the result. Keep warnings about inferred coordinates.
+  if (document.querySelector('.pl-quick') && !point.coord?.assumed) return;
   if (point.point_type === 'AIRCRAFT') {
     showToast(`${point.name} · RDL ${result.formatted}`, 'info');
   } else if (point.point_type === 'COORD') {
@@ -379,6 +434,8 @@ function renderRadialResult(result, { saveHistory = true, reframe = true } = {})
   } : null;
   displayResult(result, { saveHistory });
   showRdlOnMap(result, { reframe });
+  radialLeg = [result.aerodrome_lat, result.aerodrome_lon, result.point_lat, result.point_lon];
+  returnToPlot();
 
   const label = document.getElementById('rdl-target-name');
   if (result.target_icao === 'MAP') {
@@ -389,6 +446,9 @@ function renderRadialResult(result, { saveHistory = true, reframe = true } = {})
     const info = result.target_info ? ` (${result.target_info})` : '';
     label.textContent = `${type}${result.target_icao}${name}${info}`;
   }
+  label.title = label.textContent;
+  document.getElementById('rdl-result').toggleAttribute('data-simple',
+    result.target_icao !== 'MAP' && !result.estimated && (!result.target_name || result.target_name === result.target_icao));
   const fir = document.getElementById('rdl-fir');
   fir.textContent = `${result.target_fir} (${result.target_fir_label})`;
 }
@@ -429,6 +489,7 @@ function updateOperationMode() {
     clearOperationResults();
   }
   currentOperationMode = nextMode;
+  document.getElementById('view-operacao').dataset.operation = nextMode;
 
   if (text) {
     text.textContent = radialMode
@@ -456,6 +517,7 @@ function clearTrajectoryState() {
 }
 
 function clearRdlResult() {
+  radialLeg = null;
   document.getElementById('rdl-result')?.classList.add('hidden');
 }
 
@@ -474,7 +536,7 @@ function altToFt(s) {
   return null;
 }
 
-const pad3 = (v) => String(Math.round(v)).padStart(3, '0');
+const pad3 = (v) => String(Math.round(v) % 360).padStart(3, '0');
 
 function fmtDur(min) {
   const t = Math.round(min);
@@ -491,14 +553,21 @@ function ptLabel(p) {
 function renderResult(a, b, dist, mb, tb) {
   showConsultPage();
   const el = document.getElementById('traj-result');
+  if (['WPT', 'AD', 'HP'].includes(b.point_type)) el.dataset.namedPoint = b.identifier;
+  else delete el.dataset.namedPoint;
+  const variation = 'DM na origem · ' + formatDeclination(a.legDecl, a.estimatedDecl);
   el.innerHTML = `
     <div class="result-card">
+      <div class="quick-reading" role="status">
+        <div title="${variation}">Rumo mag.<b>${pad3(mb)}°</b></div>
+        <div>Distância<b>${dist.toFixed(1)}<small> NM</small></b></div>
+      </div>
       <div class="traj-route-head">
         <div class="traj-route-title">
           <span class="traj-kicker">Destino</span>
           <span class="traj-dest">${ptLabel(b)}</span>
         </div>
-        <span class="route-proa-pill">HDG ${pad3(mb)}°</span>
+        <span class="route-proa-pill">Rumo ${pad3(mb)}°</span>
       </div>
       <div class="traj-route-line">
         <span>${a.identifier}</span>
@@ -506,10 +575,11 @@ function renderResult(a, b, dist, mb, tb) {
         <b>${b.identifier}</b>
       </div>
       <div class="instruments">
-        <div class="inst"><div class="inst-lbl">Dist</div><div class="inst-val">${dist.toFixed(0)}<span class="traj-unit"> NM</span></div></div>
+        <div class="inst"><div class="inst-lbl">Dist</div><div class="inst-val">${dist.toFixed(1)}<span class="traj-unit"> NM</span></div></div>
         <div class="inst"><div class="inst-lbl">Mag</div><div class="inst-val">${pad3(mb)}°</div></div>
         <div class="inst"><div class="inst-lbl">True</div><div class="inst-val">${pad3(tb)}°</div></div>
       </div>
+      <p class="pl-consult-hint">${variation}</p>
       <button type="button" class="pl-consult-action" data-consult-open="view-timeline" aria-controls="view-timeline" aria-label="Linha do tempo">
         Linha do tempo
         <small id="traj-timeline-summary">${timelineSummaryText()}</small>
@@ -521,9 +591,9 @@ function renderResult(a, b, dist, mb, tb) {
 function timelineSummaryText() {
   if (!lastDest) return 'sem rota';
   const crossings = lastEvents.length
-    ? `${lastEvents.length} cruzamento${lastEvents.length > 1 ? 's' : ''}`
+    ? `${lastEvents.length} ingresso${lastEvents.length > 1 ? 's' : ''}`
     : 'sem cruzamentos';
-  return `${crossings} · ${lastDest.distNm.toFixed(0)} NM`;
+  return `${crossings} · ${lastDest.distNm.toFixed(1)} NM`;
 }
 
 function timeCell(distNm, opts, dep) {
@@ -566,7 +636,7 @@ function renderTimeline() {
   for (const ev of lastEvents) {
     const isFir = ev.kind === 'FIR';
     const color = isFir ? '#0891b2' : '#9b5de5';
-    let sub = `@ ${ev.distNm.toFixed(0)} NM`;
+    let sub = `≈ ${ev.distNm.toFixed(0)} NM desde a origem`;
     let badge = '';
     if (!isFir) {
       const lo = altToFt(ev.feature?.properties?.lower);
@@ -595,7 +665,7 @@ function renderTimeline() {
   rows.push(`<div class="tl-item tl-dest">
     <span class="tl-dot" style="background:#16a34a"></span>
     <div class="tl-main"><div class="tl-name">${lastDest.id}${destName} <span class="tl-kind">DESTINO</span></div>
-    <div class="tl-sub">@ ${lastDest.distNm.toFixed(0)} NM</div></div>
+    <div class="tl-sub">${lastDest.distNm.toFixed(1)} NM desde a origem</div></div>
     <div class="tl-time">${timeCell(lastDest.distNm, opts, dep)}</div>
   </div>`);
 

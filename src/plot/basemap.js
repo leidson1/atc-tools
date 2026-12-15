@@ -98,7 +98,7 @@ const fixes = waypoints.filter((p) => Number.isFinite(p.lat) && Number.isFinite(
 
 const cities = [...locations.map(([name, x, y], i) => [name, x, y, i === 0 ? 2 : 1]), ...municipalities];
 export function createPlotBase(map, base, decl, { geographyOnly = false } = {}) {
-  const options = { ...defaultLayers, light: true, tiles: false };
+  const options = { ...defaultLayers, light: true, tiles: false, transparency: 0 };
   const canvas = document.createElement('canvas');
   Object.assign(canvas.style, {
     position: 'absolute',
@@ -292,6 +292,14 @@ export function createPlotBase(map, base, decl, { geographyOnly = false } = {}) 
     } else {
       ctx.fillStyle = options.light ? 'rgba(250,251,246,.25)' : 'rgba(8,27,42,.28)';
       ctx.fillRect(0, 0, W, H);
+    }
+    // Cover the cartographic background before painting chart symbols and labels.
+    if (options.transparency > 0) {
+      ctx.save();
+      ctx.globalAlpha = options.transparency / 100;
+      ctx.fillStyle = c.back;
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
     }
     const paintCities = () => {
       for (const { x, y, name, dx, dy, font, capital } of cityNames) {
@@ -503,7 +511,9 @@ export function createPlotBase(map, base, decl, { geographyOnly = false } = {}) 
     },
     setOptions(patch) {
       for (const key of Object.keys(options))
-        if (typeof patch?.[key] === 'boolean') options[key] = patch[key];
+        if (typeof options[key] === 'boolean' && typeof patch?.[key] === 'boolean') options[key] = patch[key];
+      if (Number.isFinite(patch?.transparency))
+        options.transparency = Math.min(100, Math.max(0, patch.transparency));
       schedule();
     },
     nearest(latlng, radiusPx = 10) {

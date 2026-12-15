@@ -4,17 +4,21 @@ import { createMapPicker } from '../lib/map-picker.js';
 import { bindMapDisplay } from '../lib/map-display.js';
 import { cursorReadout } from '../lib/cursor-readout.js';
 import { declinationForBase, formatDeclination } from '../lib/magnetic.js';
+import { editAircraftName } from './aircraft-name.js';
 import { createPositionEntry } from './position-entry.js';
 import { createTraceList } from './trace-list.js';
 import { coveredByPanel, createPlotViewport, floatingPanel, freeArea } from './viewport.js';
 import { bindPlotPanel } from './panel.js';
+import { legOrigin, measureLeg } from '../lib/plot-reference.js';
 import { headingOf, updatePosition, reportHistory } from '../lib/plot-position.js';
 import { measure, destination } from '../lib/plot-geometry.js';
 import { createPlotBase } from './basemap.js';
 import { createDrawing, angle, distance, readout, escapeText } from './drawing.js';
-import { button, icon, layout, help } from './view.js';
+import { button, icon, layout, help, licenses } from './view.js';
 import './plot.css';
 import './workspace.css';
+import './tools.css';
+import './consultation.css';
 import { referenceFor, speedField, predict, estimatesBlock } from './performance.js';
 
 const sessions = new Map();
@@ -62,7 +66,7 @@ function exercise(base, decl) {
   return state;
 }
 
-export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) {
+export function openPlot(info, { onConsult, onClear, onFocusConsultation, nearestConsultationPoint, initialPane = 'aircraft' }) {
   if (document.querySelector('.plot-shell')) return;
   const base = { lat: info.arp_lat, lon: info.arp_lon, id: info.icao_code };
   const decl = declinationForBase(info);
@@ -76,14 +80,15 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
     cursor = null,
     message = '';
   const draftPath = [];
+  let nameEdit = null;
   const shell = document.createElement('div');
   const isLight = localStorage.getItem('atc-theme') !== 'dark';
   document.documentElement.dataset.theme = isLight ? 'light' : 'dark';
-  shell.className = 'plot-shell pl-unified';
+  shell.className = 'plot-shell pl-unified pl-joined';
   shell.classList.toggle('pl-light', isLight);
   shell.tabIndex = -1;
   shell.setAttribute('role', 'main');
-  shell.setAttribute('aria-label', 'Radiais e plotagem para estudo');
+  shell.setAttribute('aria-label', 'Radiais e Plotagem para estudo');
   shell.innerHTML = layout(escapeText(base.id));
   document.body.append(shell);
   const $ = (s) => shell.querySelector(s);
@@ -95,24 +100,23 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
   const entry = createPositionEntry($('.pl-entry'), {
     base, decl, measureFromBase: pos => measureHere(base, pos),
     duplicate: name => state.marks.some(m => m.name === name),
-    preview({ mag, nm, dir, estimated }) {
+    preview({ mag, nm, dir, estimated, pos, courseTo }) {
       // The dashed guide follows the fields until the pointer moves again.
       hint.hide();
       lastMouse = null;
       cursor = mode === 'orient'
         ? dir == null ? null : destination(chosen().pos, dir, 20, decl)
-        : mag == null || nm == null ? null : destination(base, mag, nm, decl);
+        : pos && { ...pos, draftHeading: dir };
       $('.pl-current').textContent = !cursor ? 'Radial e distância'
-        : mode === 'orient' ? 'Proa · ' + angle(dir)
+        : mode === 'orient' ? (courseTo ? 'Rumo a ' + courseTo : 'Proa') + ' · ' + angle(dir)
           : (estimated ? '≈ Estimativa · ' : 'Posição · ') + readout({ mag, nm });
       paint();
     },
     submit(values) {
       if (mode === 'orient') {
-        setHeading(destination(chosen().pos, values.dir, 20, decl));
+        setHeading(destination(chosen().pos, values.dir, 20, decl), values.courseTo);
       } else if (mode === 'new' || mode === 'move') {
-        const pos = values.pos ?? destination(base, values.mag, values.nm, decl);
-        report(pos, mode === 'move', values, true);
+        report(values.pos, mode === 'move', values, true);
       }
     },
   });
@@ -148,19 +152,23 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
       : basePoint;
     map.setView(center, zoom, { animate: false });
   }
-  home();
-  const viewport = createPlotViewport(map);
+  // Read the current session when a result arrives, including after undo.
+  const viewport = createPlotViewport(map, () => mode === 'select' && !state.marks.length &&
+    !state.traces.length && !state.measurement);
   const basemap = createPlotBase(map, base, decl);
   basemap.setOptions({ light: isLight });
   const hint = cursorReadout(
     stage,
-    '.pl-side,.pl-tag,.pl-tip,.pl-measures,.pl-zoom,.pl-layers,.pl-map-attribution,.rdl-map-label-tag,.rdl-map-label-details',
+    '.pl-side,.pl-tag,.pl-tools,.pl-tip,.pl-measures,.pl-zoom,.pl-layers,.pl-map-attribution,.rdl-map-label-tag,.rdl-map-label-details',
   );
   let lastMouse = null;
   function setLayers(open) {
     $('.pl-layers').hidden = !open;
     action('layers').setAttribute('aria-expanded', String(open));
-    if (open) $('.pl-layers input:checked')?.focus({ preventScroll: true });
+    if (open) {
+      $('.pl-layers').scrollTop = 0;
+      $('.pl-layers input')?.focus({ preventScroll: true });
+    }
   }
   const chooser = createMapPicker({
     options: [
@@ -258,11 +266,13 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
       expanded && mode === 'select' && shell.dataset.pane === 'aircraft' ? events[highlighted] : null,
       reference, draftPath);
     traceList.syncHighlight();
+    nameEdit?.align();
   };
-  const releaseDisplay = bindMapDisplay($('#pl-display'), ({ aircraftLabel, ...display }) => {
+  const releaseDisplay = bindMapDisplay($('#pl-display'), ({ aircraftLabel, marker, ...display }) => {
     basemap.setOptions(display);
     hint.hide();
-    if (stage.dataset.aircraftLabel !== aircraftLabel) {
+    if (stage.dataset.aircraftLabel !== aircraftLabel || stage.dataset.marker !== marker) {
+      stage.dataset.marker = marker;
       stage.dataset.aircraftLabel = aircraftLabel;
       if (shell.dataset.pane) paint();
     }
@@ -274,7 +284,25 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
       paint();
     }
   };
+  const more = $('.pl-more');
+  more.addEventListener('click', () => {
+    const opening = shell.dataset.pane !== 'consult';
+    showPane(opening ? 'consult' : 'aircraft');
+    if (opening && !drawingInProgress()) onFocusConsultation();
+    $('.pl-side').scrollTop = 0;
+  });
   const panel = bindPlotPanel(shell, resizeMap);
+  // The desktop panel is now floating. Its former grid row no longer shrinks
+  // the height used to calculate the initial map scale.
+  home();
+  const scrollTimers = new WeakMap();
+  shell.addEventListener('scroll', ({ target }) => {
+    if (target.matches('.pl-name-editor')) return;
+    nameEdit?.onScroll(target);
+    target.classList.add('pl-scrolling');
+    clearTimeout(scrollTimers.get(target));
+    scrollTimers.set(target, setTimeout(() => target.classList.remove('pl-scrolling'), 850));
+  }, { capture: true, passive: true });
   const resize = new ResizeObserver(resizeMap);
   resize.observe(stage);
   const tick = () => {
@@ -282,8 +310,12 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
   };
   tick();
   const timer = setInterval(tick, 1000);
-  $('.pl-decl').textContent = 'DM ' + formatDeclination(decl, info.magnetic_variation == null);
-  $('.pl-decl').title = 'Declinação magnética de ' + base.id;
+  function showDeclination(origin) {
+    const segment = origin?.legDecl != null;
+    $('.pl-decl').textContent = 'DM ' + (segment ? formatDeclination(origin.legDecl, origin.estimatedDecl)
+      : formatDeclination(decl, info.magnetic_variation == null));
+    $('.pl-decl').title = segment ? 'Declinação magnética no início do trecho' : 'Declinação magnética de ' + base.id;
+  }
   function save() {
     session.undo.push(structuredClone(state));
     if (session.undo.length > 40) session.undo.shift();
@@ -298,17 +330,25 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
       }
     }
     shell.dataset.pane = pane;
-    for (const button of shell.querySelectorAll('.pl-panes [data-pane]')) {
-      button.setAttribute('aria-pressed', String(button.dataset.pane === pane));
-    }
-    $('.pl-lookup').hidden = pane !== 'consult';
+    const quick = pane === 'aircraft';
+    $('.pl-side').classList.toggle('pl-quick', quick);
+    const origin = document.getElementById('traj-from');
+    const destination = document.getElementById('traj-to');
+    origin.placeholder = quick ? 'Código' : 'AD, fixo ou coordenada';
+    destination.placeholder = quick ? 'AD ou fixo' : 'AD, fixo ou coordenada';
+    more.querySelector('span').textContent = quick ? 'Detalhes' : 'Voltar ao painel';
+    more.title = quick ? 'Abrir consulta completa e enquadrar o resultado' : 'Voltar ao painel';
+    if (quick && $('#view-operacao[hidden]')) $('#consult-return').click();
     for (const selector of ['.pl-upper', '.pl-list', '.pl-detail', '.pl-footnote']) {
       $(selector).hidden = pane !== 'aircraft';
     }
   }
+  function drawingInProgress() {
+    return (mode === 'trace' && draftPath.length > 0) || (mode === 'ruler' && first !== null);
+  }
   function showPane(pane) {
     setPane(pane);
-    setMode('select');
+    if (!drawingInProgress()) setMode('select');
     if (pane === 'aircraft') panel.revealSelection();
   }
   function select(id) {
@@ -316,19 +356,42 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
     state.selected = id;
     setMode('select');
   }
-  function rename(id) {
-    if (mode !== 'select' || !state.marks.some(m => m.id === id)) return;
+  function rename(id, anchor) {
+    if (mode !== 'select' || !anchor || nameEdit) return;
+    const mark = state.marks.find(m => m.id === id);
+    if (!mark) return;
     if (id !== state.selected) select(id);
-    commands.rename();
+    nameEdit = editAircraftName(shell, anchor, mark,
+      name => state.marks.some(m => m.id !== id && m.name === name),
+      name => {
+        nameEdit = null;
+        if (name !== mark.name) {
+          save();
+          mark.name = name;
+          // Keep the original buttons alive. The click ending the edit may
+          // also be selecting another row, changing heading, or starting a drag.
+          $(`.pl-list [data-mark="${id}"] b`).textContent = name;
+          const title = $('.pl-detail [data-act=rename] strong');
+          if (title && chosen() === mark) title.textContent = name;
+          action('move').title = 'Nova posição de ' + name + ' (P)';
+          action('undo').disabled = false;
+        }
+        paint();
+      });
+    paint();
   }
   function editHeading(id) {
     if (mode !== 'select' || !state.marks.some(m => m.id === id)) return;
     state.selected = id;
     setMode('orient');
   }
-  function setHeading(end) {
+  function setHeading(end, courseTo) {
     save();
-    chosen().end = end;
+    const mark = chosen();
+    mark.end = end;
+    delete mark.keptCourse;
+    if (courseTo) mark.courseTo = courseTo;
+    else delete mark.courseTo;
     setMode('select');
   }
   function setMode(next) {
@@ -341,17 +404,17 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
     const editing = ['new', 'move', 'orient'].includes(mode);
     const wasEditing = !$('.pl-entry').hidden;
     if (mode !== 'select' && !editing) panel.closeSheet();
-    if (mode === 'radial') {
-      panel.revealSide();
-      setPane('consult');
-    }
+    if (mode === 'trace' || mode === 'ruler') map.closePopup();
+    if (mode === 'radial') panel.revealSide();
     if (editing) {
       expanded = false;
       setPane('aircraft');
       panel.revealSide();
       $('.pl-side').scrollTop = 0;
     }
-    entry.show(mode, chosen(), suggestedName(state));
+    const consulted = $('#rdl-result:not(.hidden)')?.dataset.namedPoint
+      ?? $('#traj-result:not(.hidden)')?.dataset.namedPoint;
+    entry.show(mode, chosen(), suggestedName(state), consulted);
     if (wasEditing && !editing) $('.pl-side').scrollTop = 0;
     render();
     if (next === 'select' && shell.dataset.pane === 'aircraft' && expanded && chosen()) revealTiming();
@@ -365,14 +428,15 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
       map.panBy([p.x - (area.left + area.right) / 2, p.y - (area.top + area.bottom) / 2], { animate: false });
     }
   }
-  function report(pos, updating, { dir, gs, name, estimated } = {}, fromForm = false) {
+  function report(pos, updating, { dir, gs, name, estimated, courseTo } = {}, fromForm = false) {
     save();
     if (updating) {
       const index = state.marks.findIndex(m => m.id === state.selected);
-      state.marks[index] = updatePosition(chosen(), { pos, time: clock(), decl, heading: dir, estimated });
+      state.marks[index] = updatePosition(chosen(), { pos, time: clock(), decl, heading: dir, estimated, courseTo });
     } else {
       const mark = freshMark(state, pos);
       if (name) mark.name = name;
+      if (courseTo) mark.courseTo = courseTo;
       if (dir != null) mark.end = destination(pos, dir, 20, decl);
     }
     if (gs !== undefined) chosen().gs = gs;
@@ -381,13 +445,13 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
     setMode(fromForm || updating || dir != null ? 'select' : 'orient');
   }
   function consult(pos, target) {
-    if (mode === 'radial' || shell.dataset.pane !== 'consult') showPane('consult');
+    if (mode === 'radial') setMode('select');
     shell.focus({ preventScroll: true });
     $('.pl-side').scrollTop = 0;
     if (pos.lat === base.lat && pos.lon === base.lon) return;
     onConsult(pos.lat, pos.lon, target);
   }
-  const traceList = createTraceList(shell, measureHere, {
+  const traceList = createTraceList(shell, measureLeg, {
     remove(id) {
       const index = state.traces.findIndex(trace => trace.id === id);
       if (index < 0) return;
@@ -439,11 +503,11 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
     }
     message = '';
     if (mode === 'new' || mode === 'move') {
-      const values = entry.read(true);
+      const values = entry.read(pos);
       if (values) report(pos, mode === 'move', values);
-    } else if (mode === 'orient') setHeading(pos);
+    } else if (mode === 'orient') setHeading(pos, typeof target === 'string' ? target : undefined);
     else if (mode === 'ruler' && !first) {
-      first = pos;
+      first = legOrigin(pos);
       cursor = null;
       render();
     } else if (mode === 'ruler') {
@@ -453,20 +517,28 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
     } else if (mode === 'radial') {
       consult(pos, target);
     } else if (mode === 'trace') {
-      draftPath.push(pos);
+      draftPath.push(legOrigin(pos));
       render();
     }
   }
   function pointAt(e) {
     const { lat, lng } = e.latlng.wrap();
     const pos = { lat, lon: lng };
-    if (mode === 'new' || mode === 'move') return { pos };
+    if (mode === 'new' || mode === 'move') {
+      const fix = basemap.nearest(e.latlng, 10);
+      // The base has no radial of its own. Keep the area around it clickable.
+      return fix && fix.id !== base.id ? { pos: fix, label: fix.id } : { pos };
+    }
     const candidates = state.marks.map((m) => ({
       ...m,
       d: project(m.pos).distanceTo(e.containerPoint),
     }));
     const nearest = candidates.sort((a, b) => a.d - b.d)[0];
     if (nearest && nearest.d <= 12) return { id: nearest.id, pos: nearest.pos, label: nearest.name, estimated: nearest.estimated };
+    if (mode === 'trace' || mode === 'ruler') {
+      const point = nearestConsultationPoint?.(e.containerPoint, 9);
+      if (point) return { pos: { lat: point.lat, lon: point.lon, id: point.id }, label: point.label, estimated: point.estimated };
+    }
     const fix = basemap.nearest(e.latlng, 8);
     return fix ? { pos: fix, label: fix.id } : { pos };
   }
@@ -475,6 +547,7 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
       setLayers(false);
       return;
     }
+    if (mode === 'trace' && e.originalEvent?.detail > 1) return;
     const { id, pos, label, estimated } = pointAt(e);
     if (mode === 'select') {
       if (e.originalEvent?.detail > 1) return;
@@ -499,10 +572,11 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
       return;
     lastMouse = e;
     const { pos, label, estimated } = pointAt(e);
-    cursor = pos;
+    cursor = mode === 'new' || mode === 'move' ? entry.previewAt(pos) : pos;
     const origin = currentOrigin() || base;
-    const prefix =
-      mode === 'orient'
+    const starting = (mode === 'trace' && !draftPath.length) || (mode === 'ruler' && !first);
+    const prefix = starting ? (mode === 'trace' ? 'Traçado · início' : 'Régua · ponto A')
+      : mode === 'orient'
         ? 'Proa · ' + chosen().name
         : mode === 'trace' && draftPath.length
           ? 'Trecho ' + draftPath.length
@@ -514,7 +588,8 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
                 ? 'Posição · ' + base.id
                 : 'Radial · ' + base.id;
     const anchor = project(origin);
-    const value = anchor.equals(project(pos)) ? '— · 0.0 NM' : readout(measureHere(origin, pos));
+    const measureFrom = mode === 'ruler' || mode === 'trace' ? measureLeg : measureHere;
+    const value = starting ? 'Clique para marcar' : anchor.equals(project(pos)) ? '— · 0.0 NM' : readout(measureFrom(origin, pos));
     const title = label ? `${prefix} → ${estimated ? '≈ ' : ''}${label}` : prefix;
     $('.pl-current').textContent = `${title}   ${value}`;
     if (mode !== 'select') paint();
@@ -569,19 +644,19 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
       <div class="pl-row"><button type="button" data-act="rename" aria-label="Editar nome da aeronave" title="Editar nome"><strong>${escapeText(m.name)}</strong>${icon('edit')}</button><div class="pl-push"></div><time>${m.time} Z</time></div>
       ${m.estimated ? '<p class="pl-estimated">≈ Posição estimada pela proa</p>' : ''}
       <div class="pl-figures">
-        <div>Radial mag.<b>${angle(r.mag)}</b></div>
+        <div>${m.pos.id ? 'RDL · ' + escapeText(m.pos.id) : 'Radial mag.'}<b>${angle(r.mag)}</b></div>
         <div>Distância<b>${r.nm.toFixed(r.nm < 0.1 ? 2 : 1)}<small> NM</small></b></div>
-        <div title="Heading">Proa · HDG<b>${dir}</b></div>
+        <div title="${m.courseTo || m.keptCourse ? 'Rumo magnético calculado' : 'Heading'}">${m.courseTo ? '→ ' + escapeText(m.courseTo) : m.keptCourse ? 'Rumo' : 'Proa · HDG'}<b>${dir}</b></div>
       </div>
       <label><input data-extend type="checkbox" ${m.extend ? 'checked' : ''}>Prolongar nos dois sentidos</label>
       ${previous}
     </div>
     <div class="pl-options">
       ${button('orient', 'orient', 'Alterar proa · Heading', 'Proa')}
-      ${button('update', null, 'Atualizar por valores', 'Editar valores')}
-      ${button('remove', 'delete', 'Remover aeronave', 'Remover')}
-    </div>
-    ${timing}`;
+      ${button('update', null, 'Atualizar por valores', 'Editar')}
+      ${timing}
+      ${button('remove', 'delete', 'Remover aeronave', '')}
+    </div>`;
   }
 
   function render() {
@@ -603,14 +678,15 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
       row.setAttribute('aria-pressed', String(Number(row.dataset.mark) === state.selected));
     }
     if (list.innerHTML !== rows) list.innerHTML = rows;
-    $('.pl-count').textContent = state.marks.length;
     const demo = state.marks.some((m) => m.example);
-    $('.pl-session span').textContent = demo ? 'Exemplo fictício' : 'Posições manuais';
-    $('.pl-empty').hidden = Boolean(state.marks.length);
+    const count = state.marks.length;
+    $('.pl-session span').textContent =
+      `${count} ${count === 1 ? 'aeronave' : 'aeronaves'}${demo ? ' · Exemplo fictício' : ''}`;
+    action('move').hidden = !count;
     $('.pl-session').hidden = !state.marks.length;
     const moveLabel = item ? 'Nova posição de ' + item.name : 'Marcar a primeira posição';
     action('move').title = moveLabel + ' (P)';
-    action('example').hidden = demo;
+    action('example').hidden = Boolean(count);
     if (!item) expanded = false;
     events = expanded ? predict(item, reference) : [];
     $('.pl-detail').innerHTML = item ? details(item) : '';
@@ -622,10 +698,12 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
     }
     action('select').setAttribute('aria-pressed', String(mode === 'radial'));
     action('undo').disabled = mode === 'trace' ? !draftPath.length : !session.undo.length;
+    showDeclination(currentOrigin());
     const m = state.measurement;
     $('.pl-reading').hidden = !m;
+    $('.pl-reading').title = m ? 'DM na origem · ' + formatDeclination(m.a.legDecl, m.a.estimatedDecl) : '';
     $('.pl-reading').innerHTML = m
-      ? `${icon('ruler')}<span>Régua</span> <b>${readout(measureHere(m.a, m.b))}</b>${button('clear', 'close', 'Apagar medição')}`
+      ? `${icon('ruler')}<span>Régua</span> <b>${readout(measureLeg(m.a, m.b))}</b>${button('clear', 'close', 'Apagar medição')}`
       : '';
     if (mode !== 'select') traceList.close();
     traceList.render(state.traces);
@@ -700,7 +778,11 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
           if (d != null || (m.gs ?? null) !== gs) {
             save();
             m.gs = gs;
-            if (d != null) m.end = destination(m.pos, d, 20, decl);
+            if (d != null) {
+              m.end = destination(m.pos, d, 20, decl);
+              delete m.courseTo;
+              delete m.keptCourse;
+            }
           }
           setMode('select');
           return;
@@ -740,7 +822,34 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
       clearPointer();
       popup.innerHTML =
         help + button('dismiss', null, 'Fechar instruções', 'Entendi', 'class="pl-primary"');
-      popup.showModal();
+      if (!popup.open) popup.showModal();
+      popup.scrollTop = 0;
+      popup.querySelector('h2').focus({ preventScroll: true });
+    },
+    licenses: () => {
+      popup.innerHTML = `<h2 tabindex="-1">Licenças${button('help', null, 'Voltar à ajuda', 'Voltar')}</h2>
+        <p>Você pode usar, modificar e distribuir o código do ATC Tools sob a licença MIT.
+        Mantenha os avisos de autoria e licença. Dados, mapas e fichas de terceiros têm termos próprios.</p>
+        <p>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">contribuidores do OpenStreetMap</a> · ODbL.
+        <a href="https://github.com/leidson1/atc-tools/blob/master/docs/fontes-e-licencas.md" target="_blank" rel="noopener">Fontes e atribuições no GitHub</a></p>`;
+      for (const [name, text] of licenses) {
+        const heading = document.createElement('h3');
+        heading.textContent = name;
+        const notice = document.createElement('pre');
+        // Allow paragraph reflow while keeping the original notice intact for copying.
+        for (const chunk of text.trim().split(/((?:\r?\n){2,})/)) {
+          if (!chunk.trim()) notice.append(chunk);
+          else {
+            const paragraph = document.createElement('span');
+            paragraph.textContent = chunk;
+            notice.append(paragraph);
+          }
+        }
+        popup.append(heading, notice);
+      }
+      popup.insertAdjacentHTML('beforeend', button('dismiss', null, 'Fechar licenças', 'Fechar', 'class="pl-primary"'));
+      popup.scrollTop = 0;
+      popup.querySelector('h2').focus({ preventScroll: true });
     },
     dismiss: () => popup.close(),
     cancel: () => setMode('select'),
@@ -797,45 +906,19 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
       state.marks = state.marks.filter((m) => m.id !== state.selected);
       select(state.marks.at(-1)?.id ?? null);
     },
-    rename: () => {
-      const m = chosen();
-      form(
-        'Identificação',
-        '<label>Nome da aeronave<input name="name" required maxlength="10" autocomplete="off"></label>',
-        'Salvar',
-        (data) => {
-          const name = String(data.get('name')).trim().toUpperCase();
-          if (!name || state.marks.some((a) => a.id !== m.id && a.name === name)) {
-            const el = popup.querySelector('input');
-            el.setCustomValidity('Escolha um nome diferente para esta marcação.');
-            el.oninput = () => el.setCustomValidity('');
-            el.reportValidity();
-            return false;
-          }
-          save();
-          m.name = name;
-          render();
-        },
-      );
-      const input = popup.querySelector('input');
-      input.value = m.name;
-      input.select();
-    },
+    rename: () => rename(chosen()?.id, $('.pl-detail [data-act=rename] strong')),
   };
   shell.addEventListener('dblclick', e => {
     const row = e.target.closest('.pl-list [data-mark] b');
-    if (row) rename(Number(row.parentElement.dataset.mark));
+    if (row) rename(Number(row.parentElement.dataset.mark), row);
   });
   shell.addEventListener('click', (e) => {
     const btn = e.target.closest('button');
     if (!btn) return;
-    if (btn.closest('.pl-lookup')) {
-      if (mode !== 'select') setMode('select');
-      return;
-    }
-    if (btn.dataset.pane) {
+    if (btn.id === 'btn-settings') setLayers(false);
+    if (btn.closest('.pl-lookup')) return;
+    if (btn.dataset.act === 'open-joined') {
       panel.showTab();
-      showPane(btn.dataset.pane);
       return;
     }
     if ('speed' in btn.dataset) {
@@ -874,7 +957,8 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
       setMode(mode === key ? 'select' : key);
   });
   $('.pl-lookup').addEventListener('focusin', () => {
-    if (mode !== 'select') setMode('select');
+    // Looking up a point should not discard the first click or a draft path.
+    if (mode !== 'select' && !drawingInProgress()) setMode('select');
   });
   shell.addEventListener('input', ({ target }) => {
     if (target.name !== 'gs') return;
@@ -911,13 +995,7 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
       return;
     }
     if (e.target.closest('.pl-entry input') && e.key !== 'Escape') {
-      if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat &&
-          e.target.name === 'dir' && !e.target.value && mode === 'orient' &&
-          /^[nps]$/i.test(e.key)) {
-        e.preventDefault();
-        setMode(({ n: 'new', p: 'move', s: 'select' })[e.key.toLowerCase()]);
-      }
-      // Native editing, including Ctrl+Z, always wins inside a field.
+      // N, P and S can also start a fix or aerodrome code in the heading field.
       return;
     }
     if (
@@ -950,8 +1028,9 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
         action('layers').focus({ preventScroll: true });
       } else if (mode !== 'select') setMode('select');
       else if (shell.dataset.pane === 'aircraft' && expanded) commands.estimate();
+      else if (shell.dataset.pane === 'consult') showPane('aircraft');
       else if (shell.classList.contains('pl-open')) panel.closeSheet();
-      else if (shell.dataset.pane === 'consult') onClear();
+      else onClear();
     } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
       e.preventDefault();
       commands.undo();
@@ -965,6 +1044,7 @@ export function openPlot(info, { onConsult, onClear, initialPane = 'consult' }) 
   shell.addEventListener('keydown', handleKey);
   document.addEventListener('keydown', recoverFocus, true);
   function destroy() {
+    nameEdit?.finish(false);
     document.removeEventListener('keydown', recoverFocus, true);
     clearInterval(timer);
     localMap();

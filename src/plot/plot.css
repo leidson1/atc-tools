@@ -447,24 +447,6 @@
   width: 16px;
   height: 16px;
 }
-.pl-footnote [data-act='example'] {
-  color: var(--sky);
-  font-size: 14px;
-  padding: 0;
-  min-height: 40px;
-  margin-bottom: 8px;
-}
-.pl-empty {
-  padding: 12px 0 20px;
-  color: var(--muted);
-  line-height: 1.5;
-}
-.pl-empty h3 {
-  color: var(--ink);
-  font-size: 19px;
-  margin: 0 0 6px;
-}
-.pl-empty p { margin: 0; }
 .pl-options button { gap: 5px; }
 .pl-area {
   display: grid;
@@ -539,8 +521,7 @@
 .pl-vectors [data-tone='guide'] {
   --accent: var(--sky);
 }
-.pl-end,
-.pl-center {
+.pl-end {
   fill: var(--accent);
   stroke: var(--ocean);
   stroke-width: 1;
@@ -551,8 +532,8 @@
 }
 .pl-halo {
   fill: var(--accent);
-  fill-opacity: 0.17;
-  stroke-width: 1.2;
+  fill-opacity: 0.2;
+  stroke-width: 2.4;
 }
 .pl-old {
   stroke-width: 2;
@@ -1127,3 +1108,33 @@
     display: none;
   }
 }
+
+/* Leave the original name in the layout while its in-place editor is open. */
+[data-editing-name] { visibility: hidden; }
+.pl-tag [data-editing-name] { min-width: 98px; min-height: 22px; }
+.pl-card [data-editing-name] { min-width: 106px; }
+.plot-shell input.pl-name-editor {
+  position: absolute;
+  z-index: 30;
+  transform: translateY(-50%);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: var(--surface);
+  padding: 0 4px;
+  height: 30px;
+  color: var(--accent);
+  font: 700 16px var(--mono);
+  text-transform: uppercase;
+  box-shadow: 0 0 0 2px var(--surface);
+  outline: none;
+}
+.plot-shell input.pl-name-editor.on-map {
+  background: var(--night-surface);
+  color: var(--bright);
+  border-color: var(--bright);
+  height: 23px;
+  font-size: 15px;
+  box-shadow: none;
+}
+.pl-name-editor::selection { background: #b9eafa; color: #082236; }
+.plot-shell input.pl-name-editor:invalid { border-color: #e06244; }

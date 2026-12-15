@@ -1,4 +1,5 @@
 import { icon } from './view.js';
+import { toolLayout } from './viewport.js';
 import './panel.css';
 
 // One panel and one map. Only their arrangement changes at the breakpoint.
@@ -9,6 +10,8 @@ export function bindPlotPanel(shell, onResize) {
   const bar = shell.querySelector('.pl-bar');
   const work = shell.querySelector('.pl-work');
   const stage = shell.querySelector('.pl-stage');
+  const tools = stage.querySelector('.pl-tools');
+  const zoom = stage.querySelector('.pl-zoom');
   const toggle = tabs.querySelector('[data-act=panel]');
   const grip = tabs.querySelector('.pl-grip');
   const floatGrip = tabs.querySelector('.pl-float-grip');
@@ -17,6 +20,19 @@ export function bindPlotPanel(shell, onResize) {
   const attributionEdge = 28;
   let level = 0; // bottom tabs, partial height, extended height
   let swipe, drag, position;
+
+  // Keep the tools centered until the movable panel actually obstructs them.
+  function placeTools() {
+    const panel = !narrow.matches && side.offsetWidth
+      ? { left: side.offsetLeft, right: side.offsetLeft + side.offsetWidth, top: side.offsetTop }
+      : null;
+    const { center, spacing, tipCenter, tipWidth } = toolLayout(stage.clientWidth, panel);
+    tools.classList.toggle('pl-icons', spacing === 'icons');
+    tools.classList.toggle('pl-compact', spacing === 'compact');
+    stage.style.setProperty('--tool-center', `${center}px`);
+    stage.style.setProperty('--tip-center', `${tipCenter}px`);
+    stage.style.setProperty('--tip-space', `${tipWidth}px`);
+  }
 
   function placePanel(x, y) {
     if (narrow.matches || !side.offsetWidth) return;
@@ -27,10 +43,12 @@ export function bindPlotPanel(shell, onResize) {
     };
     side.style.setProperty('--panel-x', `${position.x}px`);
     side.style.setProperty('--panel-y', `${position.y}px`);
+    placeTools();
   }
 
   const panelResize = new ResizeObserver(() => {
-    if (position) placePanel(position.x, position.y);
+    if (position && !narrow.matches && side.offsetWidth) placePanel(position.x, position.y);
+    else placeTools();
     if (!narrow.matches) onResize(true);
   });
   panelResize.observe(side);
@@ -84,6 +102,12 @@ export function bindPlotPanel(shell, onResize) {
     const folded = !mobile && shell.classList.contains('pl-wide');
     const opened = mobile ? level > 0 : !folded;
     const focused = document.activeElement;
+    // An open phone drawer leaves little map height. Give the tools their own
+    // row instead of masking a plotted position underneath the buttons.
+    if (mobile && opened && tools.parentElement === stage) stage.before(tools);
+    if ((!mobile || !opened) && tools.parentElement !== stage) stage.insertBefore(tools, stage.querySelector('.pl-tip'));
+    if (mobile && zoom.parentElement !== bar) bar.insertBefore(zoom, bar.querySelector('.pl-basestyle'));
+    if (!mobile && zoom.parentElement !== stage) stage.insertBefore(zoom, stage.querySelector('.pl-tip'));
     if (mobile && side.parentElement !== work) work.prepend(side);
     else if (!mobile && side.parentElement !== stage) stage.insertBefore(side, stage.querySelector('.pl-zoom'));
     shell.classList.toggle('pl-open', mobile && opened);
@@ -104,6 +128,7 @@ export function bindPlotPanel(shell, onResize) {
     if (!opened) side.scrollTop = 0;
     else revealSelection();
     if (focused === toggle || (opened && side.contains(focused))) focused.focus({ preventScroll: true });
+    placeTools();
     if (mobile) onResize();
     else onResize(true);
   }

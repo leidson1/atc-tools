@@ -35,11 +35,9 @@ function placeTag(anchor, origin, requestedOffset, size, half, left, obstacles) 
     if (coversPoint(center, half, anchor, 20)) cost += 10_000;
     if (!requestedOffset && coversPoint(center, half, origin, 24)) cost += 1_000;
     if (center.x + half.x > size.x - 56 && center.y - half.y < 150) cost += 500;
-    if (!requestedOffset) {
-      for (const rect of obstacles) {
-        if (Math.abs(center.x - rect.x) < half.x + rect.hw + 6
-          && Math.abs(center.y - rect.y) < half.y + rect.hh + 6) cost += 2_000;
-      }
+    for (const rect of obstacles) {
+      if (Math.abs(center.x - rect.x) < half.x + rect.hw + 6
+        && Math.abs(center.y - rect.y) < half.y + rect.hh + 6) cost += rect.control ? 30_000 : 2_000;
     }
     if (cost < bestCost) {
       best = center;
@@ -49,7 +47,7 @@ function placeTag(anchor, origin, requestedOffset, size, half, left, obstacles) 
   return best.subtract(anchor);
 }
 
-function placeDetails(anchor, origin, offset, tagHalf, half, size, left) {
+function placeDetails(anchor, origin, offset, tagHalf, half, size, left, controls) {
   const tag = anchor.add(offset);
   const gap = tagHalf.y + half.y + 8;
   const preferred = L.point(tag.x, tag.y + Math.sign(offset.y || 1) * gap);
@@ -67,6 +65,8 @@ function placeDetails(anchor, origin, offset, tagHalf, half, size, left) {
       if (Math.abs(center.x - tag.x) < half.x + tagHalf.x
         && Math.abs(center.y - tag.y) < half.y + tagHalf.y) cost += 1_000;
       if (coversPoint(center, half, origin, 18)) cost += 500;
+      if (controls && Math.abs(center.x - controls.x) < half.x + controls.hw + 4
+        && Math.abs(center.y - controls.y) < half.y + controls.hh + 4) cost += 30_000;
       if (cost < bestCost) {
         best = center;
         bestCost = cost;
@@ -150,12 +150,12 @@ export function addRadialLabel(map, originPosition, pointPosition, result) {
     const half = L.point(tag.offsetWidth / 2, tag.offsetHeight / 2);
     const left = radialMapLeftInset(map) + 12;
     const box = map.getContainer().getBoundingClientRect();
-    const obstacles = Array.from(box.width && !manualOffset
-      ? stage.querySelectorAll('.pl-tag:not([hidden]), .pl-old, .pl-point, .pl-zoom, .pl-side, .pl-station:not([hidden])')
-      : [], node => {
+    const selector = manualOffset ? '.pl-tools'
+      : '.pl-tools, .pl-tag:not([hidden]), .pl-old, .pl-point, .pl-zoom, .pl-side, .pl-station:not([hidden])';
+    const obstacles = Array.from(box.width ? stage.querySelectorAll(selector) : [], node => {
         const r = node.getBoundingClientRect();
         return { x: r.left - box.left + r.width / 2, y: r.top - box.top + r.height / 2,
-          hw: r.width / 2, hh: r.height / 2 };
+          hw: r.width / 2, hh: r.height / 2, control: node.classList.contains('pl-tools') };
       });
     offset = placeTag(anchor, origin, manualOffset, size, half, left, obstacles);
     tag.style.left = `${offset.x}px`;
@@ -165,7 +165,7 @@ export function addRadialLabel(map, originPosition, pointPosition, result) {
 
     if (!details.hidden) {
       const detailsHalf = L.point(details.offsetWidth / 2, details.offsetHeight / 2);
-      const position = placeDetails(anchor, origin, offset, half, detailsHalf, size, left);
+      const position = placeDetails(anchor, origin, offset, half, detailsHalf, size, left, obstacles.find(o => o.control));
       details.style.left = `${position.x}px`;
       details.style.top = `${position.y}px`;
     }

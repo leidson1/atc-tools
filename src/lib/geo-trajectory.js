@@ -147,3 +147,14 @@ export function tmaEntriesAlong(traj, tmaGeoJSON) {
   }
   return out;
 }
+
+// The timeline and the compact list use the same origin exclusion.
+export const ORIGIN_NM = 3;
+
+export function routeEntries(firs, tmas) {
+  const afterOrigin = event => event.distNm >= ORIGIN_NM;
+  const firEntries = firs.filter(afterOrigin).map(f => ({ ...f, kind: 'FIR' }));
+  const tmaEntries = tmas.filter(afterOrigin).map(t => ({ ...t, kind: 'TMA' }));
+  const events = [...firEntries, ...tmaEntries].sort((a, b) => a.distNm - b.distNm);
+  return { tmaEntries, events };
+}

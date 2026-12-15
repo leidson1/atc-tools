@@ -46,23 +46,6 @@
   gap: 7px;
   font-size: 16px;
 }
-.pl-panes button[aria-pressed=true] { color: var(--sky); font-weight: 700; }
-.pl-panes button[aria-pressed=true]::after {
-  content: '';
-  position: absolute;
-  inset: auto 12px -1px;
-  height: 3px;
-  background: var(--sky);
-}
-.pl-count {
-  padding: 2px 5px;
-  border-radius: 5px;
-  min-width: 22px;
-  background: var(--raised);
-  color: var(--ink);
-  font: 700 15px/18px var(--mono);
-}
-.pl-count:not(:empty) { font-variant-numeric: tabular-nums; }
 .pl-unified .pl-entry { margin-top: 0; }
 .pl-unified .pl-upper { flex: none; }
 .pl-unified .pl-detail:empty { margin-top: 0; }
@@ -73,7 +56,24 @@
 
 .pl-popup:has(> h2) { width: min(620px, 94vw); }
 .pl-popup > h3 { font-size: 17px; margin-top: 20px; }
-.pl-popup > pre { font-size: 13px; overflow-wrap: anywhere; }
+.pl-popup > h2[tabindex] {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  outline: none;
+}
+.pl-popup > h2[tabindex] button { flex: none; color: var(--sky); border-color: var(--edge); font-size: 14px; }
+.pl-popup > p a { color: var(--sky); text-underline-offset: 3px; }
+.pl-popup > pre {
+  white-space: pre-wrap;
+  font: 14px/1.55 'Segoe UI', system-ui, sans-serif;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  margin: 10px 0 20px;
+}
+.pl-popup > pre span { white-space: normal; }
 
 /* The measured radial is a draggable tag, visually distinct from a report. */
 .pl-labels .rdl-map-label {
@@ -83,6 +83,7 @@
 }
 .pl-labels .rdl-map-label:has([aria-expanded=true]) { z-index: 3; }
 /* A position or heading click belongs to the map even if a tag covers it. */
+.pl-unified:is([data-mode=ruler], [data-mode=trace]) .pl-map :is(.route-end-marker, .route-entry-marker),
 .pl-unified:is([data-mode=new], [data-mode=move], [data-mode=orient]) .pl-tag,
 .pl-unified:not([data-mode=select]) :is(.rdl-map-label-tag, .rdl-map-label-details) {
   pointer-events: none;

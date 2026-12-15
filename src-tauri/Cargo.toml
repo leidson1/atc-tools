@@ -3,8 +3,8 @@ name = "atc-tools"
 version = "0.1.0"
 description = "ATC Tools - Ferramentas para Controle de Tráfego Aéreo"
 authors = ["Leidson"]
-license = ""
-repository = ""
+license = "MIT"
+repository = "https://github.com/leidson1/atc-tools"
 edition = "2021"
 rust-version = "1.77.2"
 

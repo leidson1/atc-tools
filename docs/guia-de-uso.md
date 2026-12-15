@@ -1,0 +1,101 @@
+# Radiais e Plotagem
+
+[Voltar ao início](../README.md) · [Abrir o mapa](https://leidson1.github.io/atc-tools/) · [Guia do Apoio](apoio-operacional.md)
+
+Este guia usa Palmas (`SBPJ`) e posições fictícias para mostrar como o aplicativo funciona. Os valores das telas ilustram a base de dados usada nas capturas. Não os utilize para navegação ou separação de tráfego.
+
+## Primeira consulta
+
+Na primeira abertura, informe o código ICAO do aeródromo, confira o nome e escolha **Iniciar**. A base atual aparece no topo do mapa. Clique nela para abrir as configurações e escolher outro aeródromo.
+
+| O que você procura | O que preencher | O que o painel mostra |
+| --- | --- | --- |
+| Posição em relação à base | Mantenha a origem em `SBPJ` e digite `ANDOG` no destino. | Radial magnética da base e distância em milhas náuticas (NM). |
+| Trecho entre dois pontos | Digite `SWEJ` na origem, pressione **Enter**, digite `ANDOG` e pressione **Enter**. | Rumo magnético inicial do trecho e distância. |
+| Ponto sem código | Clique livremente no mapa. | Radial e distância a partir da base, mesmo que a consulta anterior tivesse outra origem. |
+| Posição de uma aeronave do exercício | Pressione **R** e clique no ponto ou na etiqueta. | A consulta usa a posição marcada e preserva a ficha da aeronave. |
+
+Os campos aceitam aeródromos, fixos e coordenadas. Ao digitar coordenadas, confira os hemisférios. O painel **Detalhes** dá mais espaço para consultar valores extensos e mostra o histórico e os dados do aeródromo.
+
+### Ler e limpar o resultado
+
+- **Copiar** leva a identificação e a leitura da radial para a área de transferência. A etiqueta no mapa pode ser arrastada para deixar o ponto visível.
+- **Inverter** troca os extremos. Refaça a consulta para ler o novo rumo. A casa restaura a base como origem.
+- **×** limpa a consulta e mantém a origem. **Limpar** na lista de aeronaves remove as aeronaves. **Desfazer** recupera a última alteração da plotagem.
+- Uma consulta rápida preserva o enquadramento quando há aeronaves, medições ou traçados. **Detalhes** enquadra o resultado. Com aeronaves marcadas, **Voltar ao painel** recupera a vista anterior.
+
+## Régua e Traçado
+
+Pressione **E** e clique em A e B. O cursor mostra a leitura enquanto você escolhe o segundo ponto. A régua mantém uma medição por vez. No exemplo abaixo, a consulta e a régua usam os mesmos pontos, na mesma ordem.
+
+![SWEJ até ANDOG. A consulta e a Régua indicam 081 graus e 7,0 milhas náuticas.](imagens/regua.png)
+
+Para desenhar mais de um trecho, use **T** e clique nos vértices. O cursor mede o trecho a partir do último ponto. **Enter**, **Concluir** ou dois cliques finalizam o desenho. **Gerenciar** mostra o comprimento total e permite destacar, renomear ou excluir um traçado. Salvar o nome em branco recupera a numeração.
+
+A régua e o traçado encaixam nos pontos da consulta mesmo quando a camada de fixos está desligada. Uma busca rápida durante o desenho conserva os pontos já marcados. **Ctrl+Z** retira o último vértice do rascunho. **Esc** cancela o gesto atual.
+
+### Qual é a referência magnética?
+
+A radial usa o ponto de referência do aeródromo (ARP) e a declinação da base. Na consulta entre outros pontos, na régua e no traçado, o aplicativo usa a declinação do início de cada trecho. Quando falta um valor cadastrado, ele estima a declinação a partir das coordenadas. Consulte a indicação de DM nos detalhes. O cálculo de distância usa as coordenadas dos pontos.
+
+### Distância até um ingresso
+
+Na consulta de um trecho, escolha **FIR/TMA**. Para uma radial, abra **Detalhes → Ingressos em FIR/TMA**. A lista mostra onde o segmento desenhado entra nas regiões de informação de voo (FIR) e áreas de controle terminal (TMA) identificadas na base.
+
+![Janela do trecho SBBR a ANDOG com o ingresso estimado na TMA Palmas e duas distâncias de referência.](imagens/ingressos.png)
+
+No exemplo, **297 NM** é a distância aproximada percorrida desde `SBBR` até o ingresso estimado na TMA Palmas. **39,7 NM** é a distância entre esse ponto e a base `SBPJ`. A segunda leitura aparece para ingressos em TMA com referência disponível quando a base difere da origem.
+
+O aplicativo amostra o trecho e considera ingressos a partir de 3 NM da origem. A lista descreve cruzamentos geométricos. A ausência de um item não comprova que a trajetória esteja livre de determinada área. Em **Detalhes**, a rota oferece **Parâmetros de voo** e **Linha do tempo** para hipóteses de estudo.
+
+## Plotagem manual
+
+Comece com **Ver exemplo**. A demonstração carrega três aeronaves fictícias. Clique em uma delas para ver até três posições anteriores. Os números junto aos pontos indicam os minutos UTC dos registros. Só a posição atual conserva o vetor de proa. Use **Ligar pontos** para exibir o percurso em amarelo.
+
+![Exercício de três aeronaves com histórico limitado à selecionada, no tema escuro.](imagens/plotagem.png)
+
+| Ação | Mouse | Teclado |
+| --- | --- | --- |
+| Criar uma aeronave | **Nova aeronave**, depois posição e proa no mapa | **N** |
+| Atualizar a selecionada | **Nova posição** e clique no mapa | **P** |
+| Alterar a proa | **Proa** ou dois cliques no ponto ou nos valores da etiqueta | **H** |
+| Selecionar uma aeronave | Clique no ponto, na etiqueta ou na lista | **1** a **9**, na ordem da lista |
+| Renomear | Dois cliques no nome ou clique no lápis da ficha | **Enter** confirma e **Esc** cancela |
+
+### Exercício de atualização
+
+1. Pressione **N**. Digite `080`, **Enter**, `50`, **Enter**, `270`, **Enter**. A ficha registra a posição e a proa do exemplo.
+2. Pressione **P**. Digite `077`, **Enter**, `37,5`, **Enter**. Deixe **Proa** em branco e pressione **Enter**. A nova posição mantém a proa anterior.
+3. Use **H** para alterar só a proa. Se quiser mudar posição e proa juntas, informe a nova proa no último campo de **P**.
+
+Os campos numéricos aceitam vírgula ou ponto decimal. **Tab**, espaço e barra também avançam entre campos. Sem aeronaves, **P** inicia a primeira marcação. Os atalhos do mapa ficam suspensos enquanto você digita em um campo.
+
+### Usar um fixo ou aeródromo
+
+Em **N** ou **P**, escolha **Fixo ou AD** ou digite o código no campo Radial. A busca usa o catálogo local mesmo quando a camada está oculta. Um clique próximo de um ponto visível da carta encaixa nele. Confira o código junto ao cursor.
+
+**Proa ou destino** aceita graus ou um código. Depois de uma consulta por código, use **Posição** ou **Destino** para reutilizá-lo. Por exemplo, marcar `ANDOG` e indicar `SBBR` como destino produz um rumo inicial com a declinação da base, sem correção de vento. A seta representa uma hipótese de direção. O traço digitado tem 20 NM. Para recalcular após mudar de posição, informe o destino de novo.
+
+### Estimativas opcionais
+
+- **Estimar pela proa anterior** começa desmarcado. Com apenas radial ou distância, o sistema procura um cruzamento único à frente, entre 0,01 e 1.000 NM da base. Se houver duas soluções, nenhuma ou linhas coincidentes, complete os dois campos. O símbolo **≈** identifica a posição estimada. Se houver uma nova proa, ela vale a partir desse ponto.
+- **GS (kt)** é a velocidade no solo em nós. Você pode preencher uma hipótese ou escolher **Ver perfis**. Na ficha, abra **Estimativas** para revisar a velocidade e os eventos previstos. Os tempos partem da marcação e consideram até 200 NM com velocidade e altitude constantes. O relógio não desloca a posição.
+- A ferramenta usa uma projeção sobre um arco de círculo máximo. A referência de través no exercício de Palmas é o VOR PMS. Nas demais bases, o cálculo usa o ARP.
+
+## Personalizar o mapa
+
+Em **Camadas**, escolha a transparência do fundo, o marcador (**Ponto**, **Anel** ou **Losango**) e os formatos das etiquetas. A etiqueta do cursor pode ficar oculta. Nas aeronaves, `070/39.2` indica radial 070° e distância 39,2 NM.
+
+![Painel Camadas com transparência de 35%, marcador em anel, etiquetas e controles das referências do mapa.](imagens/camadas.png)
+
+O padrão exibe anéis de distância, cidades, aeródromos, nomes, FIR, TMA e zonas de controle (CTR). Rosa magnética, fixos e nome da TMA começam desligados. **Restaurar padrão** repõe as camadas e preserva o formato das etiquetas. As preferências ficam no navegador.
+
+No computador, arraste a faixa superior do painel ou use as setas do teclado com a alça em foco. O **−** recolhe o painel. **Painel** o reabre. [No celular](imagens/celular.png), abra **Consulta e aeronaves** na base da tela e arraste a alça para mudar a altura.
+
+## O que fica salvo
+
+As marcações, os traçados e as consultas do mapa pertencem à aba e ficam separados por aeródromo. **Recarregar apaga a sessão do mapa.** O navegador pode conservar a base e as preferências de exibição. O [registro das fichas](apoio-operacional.md#privacidade-e-registro) segue regras próprias.
+
+O [arquivo offline](https://leidson1.github.io/atc-tools/offline/) traz o mapa local e os dados do momento da geração. Quando houver conexão, abra **Configurações → Dados aeronáuticos** para comparar a cópia com a publicação. Uma nova versão exige um novo download.
+
+[Fontes cartográficas e licenças](fontes-e-licencas.md) · [Relatar uma dificuldade](../CONTRIBUTING.md)

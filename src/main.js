@@ -6,7 +6,7 @@ import './styles/ops-support.css';
 import './styles/unified-consult.css';
 
 import { getAerodromeInfo } from './api.js';
-import { attachConsultationMap } from './map.js';
+import { attachConsultationMap, focusConsultation, nearestConsultationPoint } from './map.js';
 import { declinationForBase, formatDeclination } from './lib/magnetic.js';
 import { getFirForPoint, getFirInfo } from './fir-data.js';
 import { clearHistory, initCopyButton, initHistory, setHistoryBase, showToast } from './results-panel.js';
@@ -36,14 +36,15 @@ async function init() {
   document.addEventListener('keydown', (event) => {
     if (!event.ctrlKey || event.key !== 'Enter' || !workspace) return;
     if (document.querySelector('dialog[open], .ops-fullscreen, .modal:not(.hidden)')) return;
-    if (document.querySelector('.pl-unified')?.dataset.pane === 'consult') runOperation();
+    const shell = document.querySelector('.pl-unified');
+    if (shell?.dataset.pane === 'consult' || shell?.querySelector('.pl-quick .pl-entry[hidden]')) runOperation();
   });
 
   const entry = new URLSearchParams(location.search).get('modulo');
   const selectedBase = await showWelcomeIfNeeded();
   try {
     const info = await initialBase(selectedBase);
-    mountWorkspace(info, entry === 'plotagem' ? 'aircraft' : 'consult');
+    mountWorkspace(info);
   } catch (error) {
     showStartupActions(error);
   }
@@ -61,7 +62,7 @@ async function initialBase(icao) {
   }
 }
 
-function mountWorkspace(info, initialPane) {
+function mountWorkspace(info, initialPane = 'aircraft') {
   const consultation = document.getElementById('consultation-panel');
   const settings = document.getElementById('btn-settings');
   const support = document.getElementById('btn-open-apoio');
@@ -80,6 +81,8 @@ function mountWorkspace(info, initialPane) {
   workspace = openPlot(info, {
     initialPane,
     onConsult: consultMapPoint,
+    onFocusConsultation: focusConsultation,
+    nearestConsultationPoint,
     onClear: clearOperationResults,
   });
   const shell = document.querySelector('.pl-unified');

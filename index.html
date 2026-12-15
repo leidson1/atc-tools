@@ -36,25 +36,25 @@
             <label class="route-field-label" for="traj-from">Origem</label>
             <div class="field route-field">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="10" r="3"/><path d="M12 21s-7-5.6-7-11a7 7 0 1114 0c0 5.4-7 11-7 11z"/></svg>
-              <input type="text" id="traj-from" placeholder="AD, fixo ou coordenada" maxlength="40" autocomplete="off" />
+              <input type="text" id="traj-from" title="Origem · AD, fixo ou coordenada" placeholder="AD, fixo ou coordenada" maxlength="40" autocomplete="off" />
               <button type="button" id="btn-origin-base" class="field-icon-btn" title="Voltar origem para a base" aria-label="Voltar origem para a base">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/></svg>
               </button>
               <button type="button" id="btn-traj-swap" class="field-icon-btn" title="Inverter origem/destino" aria-label="Inverter origem e destino">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 10l-3 3 3 3"/><path d="M4 13h16"/><path d="M17 14l3-3-3-3"/><path d="M20 11H4"/></svg>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h17l-4-4M21 17H4l4 4"/></svg>
               </button>
             </div>
 
             <label class="route-field-label" for="traj-to">Destino</label>
             <div class="field route-field">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="10" r="3"/><path d="M12 21s-7-5.6-7-11a7 7 0 1114 0c0 5.4-7 11-7 11z"/></svg>
-              <input type="text" id="traj-to" placeholder="AD, fixo ou coordenada" maxlength="40" autocomplete="off" />
+              <input type="text" id="traj-to" title="Destino · AD, fixo ou coordenada" placeholder="AD, fixo ou coordenada" maxlength="40" autocomplete="off" />
             </div>
           </div>
 
           <div class="rota-actions">
             <button id="btn-trajectory" class="pl-primary pl-consult-submit">Calcular</button>
-            <button id="btn-trajectory-clear" class="pl-consult-secondary" title="Limpar consulta">Limpar</button>
+            <button id="btn-trajectory-clear" class="pl-consult-secondary" title="Limpar destino e resultado" aria-label="Limpar consulta">Limpar</button>
           </div>
           <p id="operation-mode-text" class="pl-consult-hint">Use um destino ou marque um ponto no mapa.</p>
 
@@ -66,6 +66,10 @@
             <div class="big-readout">
               <small>RDL / DME · <span id="rdl-base-icao">SBPJ</span></small>
               <span id="rdl-value">---/--.-</span>
+            </div>
+            <div class="quick-reading">
+              <div>Radial mag.<b id="quick-bearing"></b></div>
+              <div>Distância<b><span id="quick-nm"></span><small> NM</small></b></div>
             </div>
             <div class="instruments">
               <div class="inst"><div class="inst-lbl">Mag</div><div class="inst-val" id="rdl-mag">--</div></div>
@@ -83,6 +87,10 @@
           </button>
 
           <div id="traj-result" class="hidden"></div>
+          <button type="button" class="quick-crossings" aria-haspopup="dialog" aria-controls="view-crossings"
+            aria-label="Ingressos em FIR e TMA" title="Ver ingressos em FIR e TMA">
+            <span>Ingressos em </span>FIR/TMA
+          </button>
           <div class="pl-consult-links">
             <button type="button" data-consult-open="view-historico" aria-controls="view-historico" aria-label="Histórico de consultas">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5v5h5M3 10a9 9 0 1 1 1 7M12 7v6l4 2"/></svg>
@@ -110,6 +118,16 @@
             </div>
           </div>
         </div>
+        <dialog id="view-crossings" aria-labelledby="crossings-title" aria-describedby="crossings-leg crossings-origin">
+          <header>
+            <h3 id="crossings-title">Ingressos em FIR e TMA</h3>
+            <form method="dialog"><button type="submit" aria-label="Fechar ingressos" autofocus>×</button></form>
+          </header>
+          <strong id="crossings-leg"></strong>
+          <p id="crossings-origin"></p>
+          <ol id="crossings-list"></ol>
+          <p class="pl-consult-hint"></p>
+        </dialog>
         <div id="view-timeline" data-consult-page hidden>
           <div id="traj-timeline"></div>
           <div class="level-hint" id="traj-tl-hint"></div>
@@ -136,10 +154,10 @@
     </div>
 
     <!-- Settings Modal -->
-    <div id="settings-modal" class="modal hidden">
+    <div id="settings-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settings-heading">
       <div class="modal-content">
         <div class="modal-header">
-          <h2>Configurações</h2>
+          <h2 id="settings-heading">Configurações</h2>
           <button id="btn-close-settings" class="btn-icon" aria-label="Fechar configurações">✕</button>
         </div>
         <div class="modal-body">
@@ -148,6 +166,7 @@
             <input type="text" id="settings-default-aero" placeholder="SBPJ" maxlength="4" />
             <small class="form-hint">Origem padrão das radiais e distâncias.</small>
           </div>
+          <div class="map-display" id="settings-appearance"></div>
           <button id="btn-save-settings" class="btn-primary btn-full">Salvar configurações</button>
 
           <section class="data-info" aria-labelledby="data-heading">
@@ -182,7 +201,7 @@
           </svg>
         </div>
         <h1 class="welcome-title">ATC Tools</h1>
-        <p class="welcome-subtitle">Radiais e plotagem</p>
+        <p class="welcome-subtitle">Radiais e Plotagem</p>
         <p class="welcome-desc">
           Cálculo de RDL/DME, plotagem de coordenadas e cruzamento de TMA para Controle de Tráfego Aéreo.
         </p>

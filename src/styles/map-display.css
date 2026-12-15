@@ -82,3 +82,50 @@ body.leaflet-dragging .leaflet-container .leaflet-interactive { cursor: grabbing
   .md-control > button { width: 42px; padding: 0; justify-content: center; }
   .md-control > button span { display: none; }
 }
+
+.md-fade {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.map-display .md-fade label { color: var(--ink); font-weight: 600; margin: 0; min-height: 0; }
+.md-fade output { color: var(--sky); font: 700 16px var(--mono); }
+.map-display .md-fade input {
+  grid-column: 1 / -1;
+  margin: 0;
+  width: 100%;
+  height: 30px;
+  cursor: pointer;
+  accent-color: var(--sky);
+}
+.md-modes input:is([data-display=marker], [data-preview=marker]) + span {
+  --bright: #63edd0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.pl-layers .map-display legend { margin-bottom: 4px; }
+.pl-layers .map-display fieldset { margin-bottom: 9px; }
+.pl-layers .md-heading { margin-top: 12px; }
+@media (max-height: 800px) and (min-width: 761px) {
+  .pl-layers .md-layers label { min-height: 36px; }
+}
+
+#settings-appearance {
+  --surface: var(--bg-panel);
+  --ink: var(--text-primary);
+  --sky: var(--accent);
+  --edge: var(--border);
+  --muted: var(--text-secondary);
+  --mono: var(--font-mono);
+  width: 100%;
+  margin-block: 14px 18px;
+  font-size: 15px;
+}
+#settings-appearance .md-modes span { line-height: 40px; }
+#settings-appearance .md-modes svg { width: 27px; height: 27px; }
+@media (max-width: 380px) {
+  #settings-appearance .md-modes span { flex-direction: column; gap: 1px; padding-block: 4px; line-height: 20px; }
+}

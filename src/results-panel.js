@@ -12,9 +12,15 @@ export function displayResult(result, options = {}) {
 
   const resultSection = document.getElementById('rdl-result');
   resultSection.classList.remove('hidden');
+  // Share only catalogue references. A free click or an aircraft report is not a fix.
+  if (['WPT', 'AD', 'HP'].includes(result.target_type)) resultSection.dataset.namedPoint = result.target_icao;
+  else delete resultSection.dataset.namedPoint;
 
   document.getElementById('rdl-base-icao').textContent = result.aerodrome_icao;
   document.getElementById('rdl-value').textContent = (result.estimated ? '≈ ' : '') + result.formatted;
+  const [bearing, distance] = result.formatted.split('/');
+  document.getElementById('quick-bearing').textContent = `${result.estimated ? '≈ ' : ''}${bearing}°`;
+  document.getElementById('quick-nm').textContent = distance;
   document.getElementById('rdl-mag').textContent = `${result.radial_magnetic.toFixed(1)}°`;
   document.getElementById('rdl-true').textContent = `${result.radial_true.toFixed(1)}°`;
   document.getElementById('rdl-dist').textContent = `${result.distance_nm.toFixed(1)} NM`;

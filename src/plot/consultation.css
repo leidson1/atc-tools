@@ -1,0 +1,370 @@
+/* The floating panel keeps the same inputs in the compact and full views. */
+.pl-panes :is([data-act=open-joined], .pl-float-grip span),
+.pl-joined .pl-side:has(.pl-entry:not([hidden])) :is(.pl-lookup, .pl-more) { display: none; }
+.pl-joined .pl-panes .pl-more { display: flex; color: var(--sky); font-weight: 600; }
+.pl-joined .pl-panes .pl-more svg { width: 17px; }
+.pl-joined .pl-panes { grid-template-columns: minmax(0, 1fr) auto 44px; }
+.pl-joined .pl-panes [data-act=panel] { grid-column: 3; }
+.pl-joined .pl-side:not(:has(.pl-entry:not([hidden]))) .pl-float-grip span:first-child,
+.pl-joined .pl-side:has(.pl-entry:not([hidden])) .pl-float-grip span:last-child {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 650;
+}
+.pl-quick .pl-options { gap: 4px; margin-top: 2px; }
+.pl-quick .pl-options .pl-show-estimates {
+  margin: 0;
+  border-color: transparent;
+  width: auto;
+}
+.pl-quick .pl-options .pl-show-estimates :is(svg, b) { display: none; }
+.pl-quick .pl-options [data-act=remove] { min-width: 38px; }
+.pl-quick .pl-options [data-act=remove] svg { display: block; }
+.pl-quick .pl-options [data-act=remove]:hover { color: var(--warn); }
+/* The two endpoints share a frame, with only one set of editable fields. */
+.pl-quick .pl-lookup {
+  flex: none;
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.pl-quick #view-operacao {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) 36px minmax(0, 1fr) 34px 50px;
+  grid-template-rows: 21px 32px;
+  align-items: center;
+  position: relative;
+  gap: 0;
+}
+.pl-quick #view-operacao::before {
+  content: '';
+  grid-area: 1 / 1 / 3 / 5;
+  align-self: stretch;
+  background: var(--raised);
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+}
+.pl-quick #view-operacao:has(input:focus)::before {
+  border-color: var(--sky);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--sky) 16%, transparent);
+}
+.pl-quick #consultation-panel :is(.rota-actions, .route-stack, .route-field) { display: contents; }
+.pl-quick #view-operacao :is(.route-field > svg, .pl-consult-links, .pl-consult-hint, .pl-consult-action),
+.pl-quick #rdl-result :is(.instruments, .big-readout, .result-foot),
+.pl-quick #traj-result :is(.traj-route-head, .traj-route-line, .instruments),
+#consultation-panel .quick-reading,
+#consultation-panel .quick-crossings { display: none; }
+.pl-quick #view-operacao .route-field-label {
+  margin: 0;
+  padding: 4px 0 0 10px;
+  min-height: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.pl-quick #view-operacao label[for=traj-from] { grid-area: 1 / 1; }
+.pl-quick #view-operacao label[for=traj-to] { grid-area: 1 / 3; }
+.pl-quick #view-operacao .route-field input {
+  width: 100%;
+  height: 100%;
+  padding: 0 0 4px 10px;
+  color: var(--ink);
+  font: 700 17px/1.2 var(--mono);
+  border-radius: 6px;
+  text-overflow: ellipsis;
+}
+.pl-quick #view-operacao .route-field input:focus { outline: none; text-overflow: clip; }
+.pl-quick #view-operacao:has(#traj-from:focus) [for=traj-from],
+.pl-quick #view-operacao:has(#traj-to:focus) [for=traj-to] { color: var(--sky); font-weight: 650; }
+.pl-quick #traj-from { grid-area: 2 / 1; }
+.pl-quick #traj-to { grid-area: 2 / 3; }
+.pl-quick #view-operacao #btn-traj-swap,
+.pl-quick #view-operacao #btn-origin-base,
+.pl-quick #view-operacao #btn-trajectory-clear {
+  padding: 0;
+  min-height: 36px;
+  height: 44px;
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  justify-self: center;
+}
+.pl-quick #view-operacao #btn-traj-swap { grid-area: 1 / 2 / 3; width: 36px; color: var(--sky); }
+.pl-quick #btn-traj-swap svg { width: 20px; height: 20px; }
+.pl-quick #btn-traj-swap::before {
+  content: '';
+  position: absolute;
+  height: 32px;
+  width: 32px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--sky) 8%, transparent);
+}
+.pl-quick #view-operacao #btn-origin-base { grid-area: 1 / 1 / 3; justify-self: end; width: 31px; z-index: 1; }
+.pl-quick #view-operacao #btn-origin-base svg { width: 17px; height: 17px; }
+.pl-quick #view-operacao[data-operation=rdl] #btn-origin-base { display: none; }
+.pl-quick #view-operacao[data-operation=route] #traj-from { padding-right: 30px; }
+.pl-quick #view-operacao #btn-trajectory-clear { grid-area: 1 / 4 / 3; width: 32px; font-size: 0; gap: 0; }
+.pl-quick #view-operacao #btn-trajectory-clear::after { content: '×'; font: 400 23px/1 system-ui, sans-serif; }
+.pl-quick #view-operacao:has(#traj-to:placeholder-shown) #btn-trajectory-clear { visibility: hidden; }
+.pl-quick #view-operacao:has(#traj-to:placeholder-shown) #traj-to { grid-column-end: 5; }
+.pl-quick #view-operacao :is(#btn-traj-swap, #btn-origin-base, #btn-trajectory-clear):hover {
+  color: var(--sky);
+  background: color-mix(in srgb, var(--sky) 12%, transparent);
+}
+.pl-quick #view-operacao #btn-trajectory {
+  grid-area: 1 / 5 / 3;
+  justify-self: end;
+  position: relative;
+  width: 44px;
+  height: 100%;
+  padding: 0;
+  font-size: 0;
+  gap: 0;
+}
+.pl-quick #btn-trajectory::before {
+  content: '';
+  width: 16px;
+  height: 16px;
+  border: 2px solid;
+  border-radius: 50%;
+  transform: translate(-2px, -2px);
+}
+.pl-quick #btn-trajectory::after {
+  content: '';
+  position: absolute;
+  width: 9px;
+  height: 2px;
+  background: currentColor;
+  transform: translate(6px, 6px) rotate(45deg);
+}
+.pl-quick #view-operacao :is(#rdl-result, #traj-result) {
+  grid-area: 3 / 1 / 4 / -1;
+  min-width: 0;
+  padding: 0 0 0 3px;
+  margin: 9px 0 0;
+  border: none;
+  background: transparent;
+}
+.pl-quick #view-operacao #rdl-result {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 76px;
+  align-items: center;
+  gap: 0;
+}
+.pl-quick #rdl-result .result-head { display: contents; }
+.pl-quick #rdl-result #rdl-target-name {
+  grid-column: 1 / -1;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  margin-bottom: 4px;
+}
+.pl-quick #rdl-result[data-simple] #rdl-target-name { display: none; }
+.pl-quick #rdl-result #btn-copy-rdl { grid-area: 2 / 2; justify-self: end; }
+.pl-quick #view-operacao #traj-result .result-card {
+  border: 0;
+  margin: 0;
+  padding: 0 76px 0 0;
+  background: transparent;
+}
+.pl-quick #view-operacao .quick-reading {
+  display: grid;
+  grid-column: 1;
+  grid-row: 2;
+  grid-template-columns: 41% 59%;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.pl-quick #view-operacao .quick-reading b {
+  display: block;
+  margin-top: 2px;
+  color: var(--sky);
+  font: 700 25px/1.05 var(--mono);
+  letter-spacing: -.03em;
+}
+.pl-quick #view-operacao .quick-reading small { font: 650 14px/1 system-ui, sans-serif; }
+#consultation-panel #view-operacao:has(:is(#rdl-result, #traj-result):not(.hidden)) .quick-crossings {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-inline: 7px;
+  font-size: 14px;
+  color: var(--sky);
+}
+.pl-quick #view-operacao .quick-crossings {
+  grid-area: 3 / 3 / 4 / -1;
+  justify-self: end;
+  margin-top: 9px;
+  z-index: 1;
+}
+.pl-quick #consultation-panel #view-operacao .quick-crossings span,
+.pl-quick #consultation-panel #view-operacao:has(#rdl-result:not(.hidden)) .quick-crossings { display: none; }
+.pl-quick #rdl-result #btn-copy-rdl, .pl-quick #view-operacao .quick-crossings {
+  background: var(--raised);
+  border: 0;
+  border-radius: 7px;
+  color: var(--sky);
+  padding: 0 9px;
+  min-height: 38px;
+  font-size: 14px;
+}
+.pl-quick #rdl-result #btn-copy-rdl:hover, .pl-quick #view-operacao .quick-crossings:hover {
+  background: color-mix(in srgb, var(--sky) 15%, transparent);
+}
+.pl-quick .pl-figures { align-items: end; }
+.pl-quick .pl-figures > div { min-width: 0; }
+.pl-quick .pl-figures > div:first-child { font-size: 14px; }
+/* Secondary readings remain out of the way until requested. */
+#view-crossings {
+  width: min(430px, 94vw);
+  max-height: 82dvh;
+  margin: auto;
+  padding: 16px 22px 20px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  box-shadow: 0 14px 46px #041a2733;
+  overflow: auto;
+}
+#view-crossings::backdrop { background: #041a2761; }
+#view-crossings header { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+#view-crossings header button { padding: 0; width: 42px; height: 42px; font: 400 25px/1 system-ui; }
+#crossings-title { font-size: 19px; margin: 0; }
+#crossings-leg { display: block; margin-top: 8px; color: var(--sky); font: 700 20px var(--mono); overflow-wrap: anywhere; }
+#crossings-origin { margin: 6px 0 14px; color: var(--muted); font-size: 15px; overflow-wrap: anywhere; }
+#crossings-list { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--line); }
+#crossings-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 10px;
+  align-items: baseline;
+  padding: 13px 0;
+  border-top: 1px solid var(--line);
+}
+#crossings-list li:only-child:not(:has(b)) { display: block; }
+#crossings-list span { font-weight: 600; overflow-wrap: anywhere; }
+#crossings-list b { font: 700 18px var(--mono); }
+#crossings-list small { grid-column: 1 / -1; color: var(--muted); font-size: 14px; }
+#view-crossings .pl-consult-hint { margin: 14px 0 0; color: var(--muted); font-size: 13px; }
+/* No empty aircraft card. Keep creation within one click. */
+.pl-quick:has(.pl-list:empty) :is(.pl-detail, .pl-list, .pl-footnote, .pl-version) { display: none; }
+.pl-quick:has(.pl-list:empty) .pl-create {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+}
+.pl-quick:has(.pl-list:empty) .pl-create button {
+  background: transparent;
+  color: var(--sky);
+  border: none;
+  font-weight: 600;
+  min-height: 38px;
+}
+.pl-quick:has(.pl-list:empty) .pl-create [data-act=example] { color: var(--muted); font-weight: 500; }
+.pl-quick:has(.pl-list:empty) .pl-create button:hover:not(:disabled) { background: var(--raised); color: var(--sky); }
+.pl-quick:has(.pl-list:empty) .pl-create kbd { border-color: var(--edge); }
+/* One row per aircraft, with a single accent for the active selection. */
+.pl-joined .pl-quick .pl-session { font-size: 14px; }
+.pl-quick .pl-list button[data-mark] { border-radius: 0; border: none; padding-inline: 10px; }
+.pl-quick .pl-list button[data-mark]:not([aria-pressed=true]) { box-shadow: inset 0 -1px var(--line); }
+.pl-quick .pl-list button[data-mark][aria-pressed=true] {
+  box-shadow: inset 3px 0 var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  border-radius: 3px 6px 6px 3px;
+}
+.pl-quick .pl-card { border: 0; border-radius: 9px; }
+.pl-quick .pl-card .pl-figures {
+  grid-template-columns: 1fr 1.25fr .95fr;
+  gap: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.pl-quick .pl-figures > div + div {
+  border-left: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  padding-left: 10px;
+}
+.pl-quick .pl-figures b { margin-top: 3px; font-size: clamp(24px, 2vw, 28px); }
+.pl-quick .pl-figures small { font-size: 13px; }
+@media (min-width: 761px) {
+  .pl-joined .pl-stage > .pl-side { --tab-height: 44px; }
+  .pl-joined .pl-stage .pl-panes { grid-template-rows: 44px; margin-bottom: 10px; }
+  .pl-joined .pl-stage .pl-panes .pl-float-grip {
+    grid-column: 1;
+    display: flex;
+    gap: 14px;
+    height: 100%;
+    padding-left: 14px;
+    background: transparent;
+    border: none;
+  }
+  .pl-joined .pl-panes .pl-float-grip::before { width: 26px; order: 2; }
+  .pl-joined .pl-quick .pl-list button[data-mark] { min-height: 38px; }
+  .pl-joined .pl-quick .pl-list:not(:empty) { max-height: 158px; }
+  .pl-joined .pl-quick .pl-figures { margin: 0 0 6px; }
+  .pl-joined .pl-quick .pl-card label { min-height: 31px; }
+  .pl-joined .pl-quick .pl-detail { margin-top: 8px; }
+  .pl-joined .pl-quick .pl-session:not([hidden]) { min-height: 32px; }
+  .pl-joined .pl-quick .pl-options { margin-top: 2px; }
+  .pl-joined .pl-quick > .pl-version { display: none; }
+}
+@media (min-width: 761px) and (max-height: 815px) {
+  .pl-joined .pl-quick .pl-lookup { margin-bottom: 7px; padding-bottom: 7px; }
+  .pl-joined .pl-quick .pl-list:not(:empty) { max-height: 112px; }
+  .pl-joined .pl-quick .pl-list button[data-mark] { min-height: 36px; }
+  .pl-joined .pl-quick .pl-detail { margin-top: 4px; }
+  .pl-joined .pl-stage .pl-quick .pl-panes { margin-bottom: 6px; }
+  .pl-joined .pl-quick .pl-card .pl-row button { min-height: 32px; }
+  .pl-joined .pl-quick .pl-card .pl-figures { margin: 0 0 3px; }
+  .pl-joined .pl-quick .pl-card .pl-previous button { min-height: 32px; }
+}
+@media (max-width: 760px) {
+  /* A short lookup should not leave an empty drawer over the chart. */
+  .pl-joined.pl-open:not(.pl-tall) .pl-quick:has(.pl-list:empty):has(.pl-entry[hidden]) {
+    height: auto;
+    max-height: var(--sheet-height);
+  }
+  .pl-joined .pl-panes [data-act=open-joined] { display: flex; justify-content: start; padding-left: 12px; }
+  .pl-joined:not(.pl-open) .pl-panes .pl-more { display: none; }
+  .pl-joined.pl-open .pl-quick .pl-panes::before {
+    content: 'Consulta e aeronaves';
+    padding-left: 12px;
+    align-self: center;
+    font-weight: 600;
+  }
+  .pl-joined.pl-open .pl-panes [data-act=open-joined] { display: none; }
+  .pl-joined.pl-open .pl-panes .pl-more { grid-column: 1 / 3; justify-content: start; padding-left: 12px; }
+  .pl-joined.pl-open .pl-quick .pl-panes .pl-more { grid-column: 2; }
+  .pl-joined .pl-quick .pl-lookup { margin-bottom: 7px; padding-bottom: 7px; }
+  .pl-joined .pl-quick .pl-session { min-height: 38px; }
+  .pl-joined .pl-quick:has(.pl-list:empty) .pl-create button,
+  .pl-quick #rdl-result #btn-copy-rdl, .pl-quick #view-operacao .quick-crossings { min-height: 44px; }
+  .pl-joined .pl-quick .pl-options [data-act=remove] { min-width: 44px; }
+  .pl-joined .pl-quick .pl-options .pl-show-estimates { min-height: 44px; }
+}
+@media (max-width: 355px) {
+  .pl-joined.pl-open .pl-quick .pl-panes::before { content: 'Consulta'; }
+  .pl-quick #view-operacao .quick-reading b { font-size: 21px; }
+  .pl-quick #view-operacao .quick-reading { font-size: 12px; }
+  .pl-quick #view-operacao { grid-template-columns: minmax(0, 1.17fr) 32px minmax(0, 1fr) 30px 48px; }
+  .pl-quick #view-operacao .route-field-label { padding-left: 6px; }
+  .pl-quick #view-operacao .route-field input { padding-left: 6px; font-size: 16px; }
+  .pl-quick #view-operacao #btn-traj-swap { width: 32px; }
+  .pl-quick #view-operacao #btn-trajectory-clear { width: 30px; }
+  .pl-quick #view-operacao[data-operation=route] #traj-from { padding-right: 29px; }
+  .pl-quick #view-operacao #btn-origin-base { width: 29px; }
+  .pl-quick .pl-card .pl-figures { font-size: 13px; }
+  .pl-quick .pl-figures > div + div { padding-left: 5px; }
+}

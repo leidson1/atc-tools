@@ -1,6 +1,7 @@
 // Manual annotations are separate from Leaflet's layers and from live traffic.
 import { reportHistory } from '../lib/plot-position.js';
-import { measure } from '../lib/plot-geometry.js';
+import { aircraftSymbol } from '../lib/aircraft-symbol.js';
+import { destination, measure } from '../lib/plot-geometry.js';
 
 const radialDigits = (v) => String(Math.round(v) % 360).padStart(3, '0');
 const distanceDigits = (v) => v.toFixed(v < 0.1 ? 2 : 1);
@@ -28,6 +29,13 @@ function positionLabel(anchor, offset, rect, avoid) {
         [sign * (hw + 55), 0],
         [-sign * (hw + 55), 0],
       ];
+  if (!offset && h < 340) {
+    // With the phone sheet extended, use the narrow gaps beside the toolbar.
+    for (const dir of [sign, -sign]) {
+      const dx = dir * (hw + 30);
+      candidates.push([dx, 0], [dx, 36], [dx, -36], [dx, 85], [dx, -85]);
+    }
+  }
   let best,
     min = Infinity;
   for (const [dx, dy] of candidates) {
@@ -35,7 +43,7 @@ function positionLabel(anchor, offset, rect, avoid) {
     let cost = Math.hypot(p.x - x - dx, p.y - y - dy);
     for (const item of avoid) {
       if (Math.abs(item.x - p.x) < item.hw + hw + 6 && Math.abs(item.y - p.y) < item.hh + hh + 6)
-        cost += 1000;
+        cost += item.priority ?? 1000;
     }
     if (cost < min) {
       best = p;
@@ -68,7 +76,7 @@ function minutePosition(p, hw, w, h, boxes) {
 export function createDrawing(map, stage, base, decl, handlers) {
   const svg = stage.querySelector('.pl-vectors');
   const layer = stage.querySelector('.pl-labels');
-  const zoom = stage.querySelector('.pl-zoom');
+  const controls = [...stage.querySelectorAll('.pl-zoom, .pl-tools, .pl-tip')];
   const attribution = stage.querySelector('.pl-map-attribution');
   const station = document.createElement('span');
   station.className = 'pl-station';
@@ -122,10 +130,11 @@ export function createDrawing(map, stage, base, decl, handlers) {
     tag.ondblclick = e => {
       e.preventDefault();
       // Pointer capture retargets the event to the button, including on touch.
-      const name = tag.querySelector('b').getBoundingClientRect();
+      const anchor = tag.querySelector('b');
+      const name = anchor.getBoundingClientRect();
       const insideName = e.clientX >= name.left && e.clientX <= name.right
         && e.clientY >= name.top && e.clientY <= name.bottom;
-      if (insideName) handlers.rename(id);
+      if (insideName) handlers.rename(id, anchor);
       else handlers.editHeading(id);
     };
     layer.append(tag);
@@ -152,7 +161,7 @@ export function createDrawing(map, stage, base, decl, handlers) {
         Math.abs(project(cursor).x - center.x - side * 55) < 45);
     station.style.left = center.x + side * 55 + 'px';
     station.style.top = center.y + 'px';
-    const avoid = marks.map((m) => ({ ...m.p, hw: 17, hh: 17 }));
+    const avoid = marks.map((m) => ({ ...m.p, hw: 17, hh: 17, priority: 5000 }));
     const selectedMark = marks.find(m => m.id === state.selected);
     const history = state.showPrevious === false ? [] : reportHistory(selectedMark)
       .map(report => ({ ...report, p: project(report.pos) }));
@@ -161,10 +170,14 @@ export function createDrawing(map, stage, base, decl, handlers) {
     const radial = stage.querySelector('.rdl-map-label:not([hidden])');
     if (radial) {
       const box = stage.getBoundingClientRect();
+      const point = radial.getBoundingClientRect();
+      avoid.push({ x: point.left - box.left, y: point.top - box.top, hw: 9, hh: 9, priority: 5000 });
       for (const node of radial.querySelectorAll('.rdl-map-label-tag, .rdl-map-label-details:not([hidden])')) {
         const r = node.getBoundingClientRect();
-        occupied.push({ x: r.left - box.left + r.width / 2, y: r.top - box.top + r.height / 2,
-          hw: r.width / 2 + 3, hh: r.height / 2 + 3 });
+        const label = { x: r.left - box.left + r.width / 2, y: r.top - box.top + r.height / 2,
+          hw: r.width / 2 + 3, hh: r.height / 2 + 3 };
+        occupied.push(label);
+        if (h < 340) avoid.push(label);
       }
     }
     const extended = [];
@@ -181,24 +194,17 @@ export function createDrawing(map, stage, base, decl, handlers) {
         if (x > 0 && y > 0 && x < w && y < h) occupied.push({ x, y, hw: 4, hh: 3 });
       }
     }
-    // Follow the actual zoom control, including the mobile offset below the active tool.
-    const controls = zoom.getBoundingClientRect();
-    const credit = attribution.getBoundingClientRect();
     const bounds = stage.getBoundingClientRect();
-    const panel = stage.querySelector('.pl-side')?.getBoundingClientRect();
-    if (panel?.width && panel.height) {
-      const obstacle = { x: panel.left - bounds.left + panel.width / 2, y: panel.top - bounds.top + panel.height / 2,
-        hw: panel.width / 2, hh: panel.height / 2 };
+    // Measure the actual overlay positions after a drag or breakpoint change.
+    for (const el of [stage.querySelector('.pl-side'), ...controls, attribution]) {
+      if (!el || !stage.contains(el) || !el.offsetWidth) continue;
+      const box = el.getBoundingClientRect();
+      const obstacle = { x: box.left - bounds.left + box.width / 2, y: box.top - bounds.top + box.height / 2,
+        hw: box.width / 2 + 4, hh: box.height / 2 + 4, priority: 10000 };
       avoid.push(obstacle);
       occupied.push(obstacle);
     }
-    avoid.push(
-      { x: credit.left - bounds.left + credit.width / 2, y: credit.top - bounds.top + credit.height / 2,
-        hw: credit.width / 2, hh: credit.height / 2 },
-      { x: center.x + side * 35, y: center.y, hw: 62, hh: 22 },
-      { x: controls.left - bounds.left + controls.width / 2, y: controls.top - bounds.top + controls.height / 2,
-        hw: controls.width / 2 + 5, hh: controls.height / 2 + 6 },
-    );
+    avoid.push({ x: center.x + side * 35, y: center.y, hw: 62, hh: 22 });
     const parts = [],
       dots = [];
     function path(d, style, attrs = '') {
@@ -254,13 +260,18 @@ export function createDrawing(map, stage, base, decl, handlers) {
       tag.setAttribute('aria-pressed', String(selected));
       let leader = '';
       if (!tag.hidden) {
+        // An expanded editor must not cause the label to jump to another
+        // side of the mark halfway through a double click.
+        const left = name.dataset.editingName;
+        const offset = left == null ? m.offset
+          : [Number(left) + tag.offsetWidth / 2 - p.x, tag.offsetTop - p.y];
         const t = positionLabel(
           p,
-          m.offset,
-          { w, h: h - credit.height, hw: tag.offsetWidth / 2, hh: tag.offsetHeight / 2 },
+          offset,
+          { w, h: h - attribution.offsetHeight, hw: tag.offsetWidth / 2, hh: tag.offsetHeight / 2 },
           avoid,
         );
-        avoid.push(t);
+        avoid.push({ ...t, priority: 4000 });
         occupied.push(t);
         tag.style.left = t.x + 'px';
         tag.style.top = t.y + 'px';
@@ -282,7 +293,7 @@ export function createDrawing(map, stage, base, decl, handlers) {
         if (strokes) parts.unshift(`<g>${strokes}</g>`);
       }
       dots.push(
-        `<g data-tone="${m.tone}">${old}${leader}${selected ? dot(p, 14, 'pl-halo') : ''}${dot(p, 9, 'pl-point')}${dot(p, 4, 'pl-center')}</g>`,
+        `<g data-tone="${m.tone}">${old}${leader}${selected ? dot(p, 15, 'pl-halo') : ''}<g class="pl-aircraft" transform="translate(${p.x} ${p.y})">${aircraftSymbol(stage.dataset.marker)}</g></g>`,
       );
     }
     if (estimate) {
@@ -320,7 +331,10 @@ export function createDrawing(map, stage, base, decl, handlers) {
           mode === 'orient'
             ? trace(a, b, marks.find((m) => m.id === state.selected).extend, true)
             : line(a, b, 'pl-draft');
-      if (b && mode !== 'select') draft += dot(b, 7, 'pl-point');
+      if (b && cursor.draftHeading != null) {
+        draft += trace(b, project(destination(cursor, cursor.draftHeading, 20, decl)), false, true);
+      }
+      if (b && mode !== 'select') draft += dot(b, cursor.id ? 10 : 7, 'pl-point');
       const tone = mode === 'orient' ? marks.find((m) => m.id === state.selected).tone : 'guide';
       parts.push(`<g data-tone="${tone}">${draft}</g>`);
     }

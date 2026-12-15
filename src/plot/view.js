@@ -1,4 +1,6 @@
-import license from './geography/MUNICIPIOS-LICENSE.txt?raw';
+import appLicense from '../../LICENSE?raw';
+import leafletLicense from 'leaflet/LICENSE?raw';
+import citiesLicense from './geography/MUNICIPIOS-LICENSE.txt?raw';
 const paths = {
   radar: 'M21.5 12a9.5 9.5 0 1 1-9.5-9.5 M17 12a5 5 0 1 1-5-5 M12 12l8.5-8.5 M11 12h2 M12 11v2',
   trace: 'M5 18 10 8l5 7 4-9 M7 19a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M12 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M21 4a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
@@ -35,7 +37,7 @@ export const button = (action, key, label, text = '', extra = '') =>
 export function layout(base) {
   return `<div class="pl-head">
     <strong class="pl-brand">${icon('radar')}ATC Tools</strong>
-    <div class="pl-active">Radiais e plotagem</div>
+    <div class="pl-active">Radiais e Plotagem</div>
     <button class="pl-base" type="button" data-act="base" title="Alterar aeródromo base">${icon('pin')}<span>Base</span><b>${base}</b></button>
     <div class="pl-warning">${icon('info')}<span><span class="pl-study">Estudo · </span>Sem uso operacional</span></div>
     <div class="pl-clock"><time></time> UTC</div>
@@ -46,21 +48,20 @@ export function layout(base) {
     <div class="pl-work">
       <aside class="pl-side" id="plot-panel" aria-label="Consulta e aeronaves">
         <div class="pl-panes" role="group" aria-label="Conteúdo do painel">
-          <div class="pl-float-grip" role="group" tabindex="0" aria-label="Mover painel com as setas" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight" title="Arraste para mover o painel"></div>
+          <div class="pl-float-grip" role="group" tabindex="0" aria-label="Mover painel com as setas" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight" title="Arraste para mover o painel">
+            <span>${icon('target')}Consulta</span><span>${icon('plane')}Aeronaves</span>
+          </div>
           <button type="button" class="pl-grip" aria-label="Ampliar painel"></button>
-          <button type="button" data-pane="consult">${icon('target')}Consulta</button>
-          <button type="button" data-pane="aircraft">${icon('plane')}Aeronaves <b class="pl-count"></b></button>
+          <button type="button" data-act="open-joined">Consulta e aeronaves</button>
+          <button type="button" class="pl-more">${icon('map')}<span>Detalhes</span></button>
           ${button('panel', 'minus', 'Recolher painel', '', 'aria-controls="plot-panel" aria-expanded="true"')}
         </div>
         <div class="pl-lookup"></div>
         <div class="pl-upper">
-          <div class="pl-empty">
-            <h3>Marque a primeira posição</h3>
-            <p>Clique em <strong>Nova aeronave</strong> e marque o ponto no mapa ou digite a radial e a distância.</p>
-          </div>
           <div class="pl-create">
             ${button('new', 'add', 'Nova aeronave', 'Nova aeronave')}
             ${button('move', 'pin', 'Nova posição', 'Nova posição')}
+            ${button('example', null, 'Ver exemplo com 3 aeronaves', 'Ver exemplo')}
           </div>
           <div class="pl-session"><span></span>${button('reset', null, 'Limpar todas as aeronaves', 'Limpar')}</div>
         </div>
@@ -68,16 +69,20 @@ export function layout(base) {
         <div class="pl-list"></div>
         <div class="pl-detail"></div>
         <div class="pl-footnote">
-          ${button('example', null, 'Ver exemplo com 3 aeronaves', 'Ver exemplo com 3 aeronaves')}
           <div>${icon('info')}<span>Recarregar apaga as marcações.</span></div>
         </div>
         <div class="pl-version"></div>
       </aside>
-      <section class="pl-area" aria-label="Mapa de radiais e plotagem">
+      <section class="pl-area" aria-label="Mapa de Radiais e Plotagem">
         <div class="pl-stage">
           <div class="pl-map"></div>
           <svg class="pl-vectors" aria-hidden="true"></svg>
           <div class="pl-labels"></div>
+          <div class="pl-tools" role="group" aria-label="Ferramentas do mapa">
+            ${button('select', 'target', 'Consultar radial de um ponto ou aeronave', 'Radial')}
+            ${button('ruler', 'ruler', 'Medir entre dois pontos', 'Régua')}
+            ${button('trace', 'trace', 'Traçar uma linha por pontos', 'Traçado')}
+          </div>
           <div class="pl-zoom">${button('in', 'add', 'Aproximar')}${button('out', 'minus', 'Afastar')}${button('home', 'target', 'Voltar à base')}</div>
           <div class="pl-tip" role="status"></div>
           <div class="pl-measures">
@@ -92,10 +97,7 @@ export function layout(base) {
           <div class="pl-layers" id="pl-layers" hidden><div class="map-display" id="pl-display"></div></div>
         </div>
         <div class="pl-bar">
-          ${button('select', 'target', 'Consultar radial de um ponto ou aeronave', 'Radial')}
-          ${button('ruler', 'ruler', 'Medir entre dois pontos', 'Régua')}
-          ${button('trace', 'trace', 'Traçar uma linha por pontos', 'Traçado')}
-          <i></i>${button('undo', 'undo', 'Desfazer última alteração', 'Desfazer')}
+          ${button('undo', 'undo', 'Desfazer última alteração', 'Desfazer')}
           <div class="pl-status"><div>${icon('target')}<span class="pl-current"></span></div><span class="pl-decl"></span></div>
           <div class="pl-basestyle"></div>
           ${button('layers', 'layers', 'Camadas e exibição do mapa', 'Camadas', 'aria-expanded="false" aria-controls="pl-layers"')}
@@ -105,29 +107,44 @@ export function layout(base) {
     <dialog class="pl-popup"></dialog>`;
 }
 
-export const help = `<h2>Como usar o mapa</h2>
+export const licenses = [
+  ['ATC Tools · MIT', appLicense],
+  ['Leaflet · BSD 2-Clause', leafletLicense],
+  ['Municípios Brasileiros · MIT', citiesLicense],
+];
+
+export const help = `<h2 tabindex="-1">Como usar o mapa
+    ${button('licenses', null, 'Licenças', 'Licenças')}
+  </h2>
+  <p>Use <b>Radial</b>, <b>Régua</b> e <b>Traçado</b> na barra flutuante no alto do mapa.</p>
   <p>Clique no mapa para consultar a radial da base. Clique em uma aeronave para abrir sua ficha ou use <b>1 a 9</b> para selecioná-la pela ordem da lista. Para consultar a radial da posição marcada, pressione <b>R</b> e clique na aeronave.</p>
-  <p>Em <b>Consulta</b>, abra <b>Histórico</b> para rever consultas ou <b>Aeródromo</b> para conferir os dados da base. Use <b>Voltar</b> para retornar à busca.</p>
-  <p>Arraste a barra superior do painel para movê-lo. Com a barra em foco, use as setas do teclado. O botão <b>−</b> ao lado de <b>Aeronaves</b> recolhe o painel. Use <b>Painel</b> na barra inferior para reabrir.</p>
-  <p>No celular, toque em <b>Consulta</b> ou <b>Aeronaves</b> no rodapé. Arraste a barra do painel para cima ou para baixo para ajustar a altura. Use <b>−</b> para recolher o painel.</p>
+  <p>Use <b>Origem</b> e <b>Destino</b> para consultar um trecho. Pressione <b>Enter</b> para passar da origem ao destino e novamente para consultar. As setas invertem os dois pontos. A casa repõe a base como origem.</p>
+  <p>Da base até o destino, a consulta mostra a radial magnética e a distância. Entre outros pontos, mostra o rumo magnético inicial e a distância. Em <b>FIR/TMA</b>, a distância até cada ingresso é medida ao longo do trecho desde a origem escolhida.</p>
+  <p>Em <b>Detalhes</b>, abra <b>Histórico</b> para rever consultas ou <b>Aeródromo</b> para conferir os dados da base. Use <b>Voltar</b> para retornar à busca.</p>
+  <p>Arraste a barra superior do painel para movê-lo. Com a barra em foco, use as setas do teclado. O botão <b>−</b> no alto do painel recolhe o painel. Use <b>Painel</b> na barra inferior para reabrir.</p>
+  <p>No celular, toque no nome do painel no rodapé. Arraste a barra do painel para cima ou para baixo para ajustar a altura. Use <b>−</b> para recolher o painel.</p>
   <h3>Aeronaves</h3>
-  <p>Na aba <b>Aeronaves</b>, use os botões do painel ou os atalhos. Ao voltar de uma consulta, o mapa recupera o enquadramento das aeronaves.</p>
+  <p>Para criar e atualizar aeronaves, use os botões do painel ou os atalhos. Ao voltar de uma consulta, o mapa recupera o enquadramento das aeronaves.</p>
   <p><b>N · Nova aeronave</b> permite marcar a posição e depois a proa com o mouse. Pelo teclado, digite <b>080 ↵ 50 ↵ 270 ↵</b>. Enter avança da radial para a distância e depois para a proa. Na proa, Enter confirma. Você também pode avançar com espaço, barra ou Tab e usar vírgula ou ponto decimal.</p>
+  <p>Em <b>N</b> ou <b>P</b>, escolha <b>Fixo ou AD</b> ou comece a digitar o código na radial. O clique perto de um fixo ou aeródromo visível encaixa na posição da carta. Confira o código junto ao cursor.</p>
+  <p>Em <b>Proa ou destino</b>, digite graus ou o código de um ponto. Por exemplo, <b>ANDOG ↵ SBBR ↵</b> marca a posição em ANDOG e traça o rumo inicial para SBBR. A seta usa a declinação da base, sem correção de vento. Em <b>P</b>, o campo vazio mantém o ângulo anterior. Para recalcular, informe o destino de novo.</p>
+  <p>Após consultar um fixo ou aeródromo, use <b>Posição</b> ou <b>Destino</b> para reaproveitar o código na plotagem. Confira os campos antes de confirmar.</p>
   <p><b>P · Nova posição</b> atualiza a aeronave selecionada. Clique no mapa ou digite a radial e a distância. Pressione Enter na proa em branco para manter a anterior. Se informar outra proa, ela passa a valer no novo ponto. Sem aeronaves, P abre a primeira marcação.</p>
-  <p><b>H · Proa (HDG)</b> altera só a proa. Você também pode clicar duas vezes no ponto ou nos valores da etiqueta. Para alterar o indicativo, clique duas vezes no nome da etiqueta ou da lista. Arrastar a etiqueta move só o texto.</p>
+  <p><b>H · Proa (HDG)</b> altera só a proa. Você também pode clicar duas vezes no ponto ou nos valores da etiqueta. Para alterar o indicativo, clique duas vezes no nome da etiqueta ou da lista, ou use o lápis na ficha. Edite ali mesmo. Enter ou um clique fora salva um nome válido. Esc cancela. Arrastar a etiqueta move só o texto.</p>
   <p>Na barra inferior, <b>Camadas</b> permite ligar e desligar cada referência do mapa. As escolhas ficam neste navegador. <b>Restaurar padrão</b> repõe as camadas iniciais e mantém os formatos das etiquetas.</p>
+  <p>Em <b>Configurações</b>, experimente a transparência do mapa e os marcadores <b>Ponto</b>, <b>Anel</b> e <b>Losango</b>. Salve para manter ou feche para voltar à escolha anterior. Em <b>Camadas</b>, esses ajustes são imediatos. Os traços, as aeronaves e as referências aeronáuticas continuam visíveis mesmo em 100%.</p>
   <p>Em <b>Camadas</b>, escolha o formato das etiquetas das aeronaves. Na compacta e na de uma linha, <b>070/39.2</b> indica radial 070° e distância de 39,2 NM. A completa mostra as unidades.</p>
   <p><b>Histórico</b> mostra até três posições anteriores da aeronave selecionada. Só a posição atual tem vetor de proa e prolongamento. Os números pequenos são os minutos UTC dos registros. Ative <b>Ligar pontos</b> para unir as posições com uma linha amarela.</p>
   <p>Em <b>Nova aeronave</b>, a velocidade no solo (GS) é opcional. Use <b>Ver perfis</b> para escolher um exemplo. Na ficha da aeronave, <b>Estimativas</b> mostra os cálculos e permite alterar a GS.</p>
   <h3>Posição estimada</h3>
   <p>Ao atualizar, marque <b>Estimar pela proa anterior</b> se tiver só a radial ou só a distância. Confira a prévia marcada com <b>≈</b>. Se não houver um único cruzamento à frente, informe as duas medidas. A estimativa usa a proa anterior mesmo que você digite uma nova.</p>
   <h3>Régua e traçados</h3>
-  <p><b>E</b> mede entre dois pontos. <b>T</b> inicia um traçado por cliques. Use <b>Enter</b> ou <b>Concluir</b> para terminar. Durante o desenho, <b>Ctrl+Z</b> retira o último ponto. <b>Esc</b> cancela o gesto e <b>S</b> volta à seleção.</p>
+  <p><b>E</b> mede entre dois pontos. <b>T</b> inicia um traçado por cliques. O rumo usa a declinação do início de cada trecho. A régua e o traçado encaixam nos pontos da consulta mesmo com a camada de fixos desligada. Use <b>Enter</b> ou <b>Concluir</b> para terminar. Durante o desenho, <b>Ctrl+Z</b> retira o último ponto. <b>Esc</b> cancela o gesto e <b>S</b> volta à seleção.</p>
   <p>Em <b>Gerenciar</b>, clique no traçado para destacá-lo. Use o lápis para dar um nome ou salve em branco para voltar ao número. A lixeira apaga a linha. <b>Desfazer</b> ou <b>Ctrl+Z</b> reverte a alteração.</p>
   <p>As marcações ficam na memória da aba, separadas por base. Recarregar apaga a sessão.</p>
   <h3>Referências e cálculos</h3>
   <p>A radial e a distância partem do ARP da base. A proa magnética orienta o traço. A projeção parte da posição anterior e usa um arco de círculo máximo, sem correção de vento. O mapa representa os trechos por linhas retas. Uma proa digitada gera um segmento gráfico de 20 NM.</p>
   <p>As estimativas de tempo usam o traçado e a velocidade no solo (GS) informada. Consideram os próximos 200 NM sem mudanças de velocidade ou altitude. Os tempos contam a partir da marcação e não acompanham o relógio.</p>
   <p>O través corresponde à aproximação lateral a 90° da trajetória. Em SBPJ, a referência para o través é o VOR PMS. Nas demais bases, o ARP.</p>
-  <h3>Fontes cartográficas</h3><p>O mapa local funciona sem internet. Ruas, Cinza claro e Relevo consultam a Esri. O OpenStreetMap também usa a internet. Se a conexão falhar, o mapa local reaparece.</p><p>Natural Earth · IBGE · OpenStreetMap (ODbL). Vias e margens detalhadas na região de Palmas. A escala de visualização limita os nomes e fixos exibidos.</p><p>Municípios brasileiros, Kelvin S. do Prado.</p><pre style="white-space:pre-wrap">${license}</pre>
+  <h3>Fontes cartográficas</h3><p>O mapa local funciona sem internet. Ruas, Cinza claro e Relevo consultam a Esri. O OpenStreetMap também usa a internet. Se a conexão falhar, o mapa local reaparece.</p><p>Natural Earth · IBGE · OpenStreetMap (ODbL). Vias e margens detalhadas na região de Palmas. A escala de visualização limita os nomes e fixos exibidos.</p><p>Municípios Brasileiros, de Kelvin S. do Prado. Consulte os avisos de uso no botão <b>Licenças</b>.</p>
   <p>Ferramenta de estudo, sem vigilância ou alerta de conflito. Não usar para controle ou separação de tráfego.</p>`;

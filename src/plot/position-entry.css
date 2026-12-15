@@ -24,12 +24,48 @@
 .pe-current span { white-space: nowrap; }
 .pe-grid {
   display: grid;
-  grid-template-columns: 1fr 1.35fr 1fr;
+  grid-template-columns: minmax(55px, .8fr) minmax(78px, 1.08fr) minmax(105px, 1.3fr);
   gap: 8px;
 }
 .pe-grid label:last-child { white-space: nowrap; }
 .pl-entry .pe-grid label:last-child { font-size: 14px; }
-.pe-grid.pe-heading { grid-template-columns: minmax(100px, 45%); }
+.pe-grid.pe-heading { grid-template-columns: 1fr; }
+.pe-grid [data-field=fix] { grid-column: 1 / 3; }
+.pl-entry .pe-source {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  background: var(--raised);
+  border-radius: 8px;
+}
+.pl-entry .pe-source button {
+  flex: 1;
+  min-height: 34px;
+  padding: 0 4px;
+  font-size: 14px;
+  border-radius: 6px;
+}
+.pl-entry .pe-source button[aria-pressed=true] {
+  background: var(--surface);
+  box-shadow: 0 1px 4px #132b4626;
+  color: var(--sky);
+}
+.pl-entry .pe-reference {
+  font-weight: 600;
+  color: var(--sky);
+  white-space: pre-line;
+}
+.pl-entry .pe-reference:empty { display: none; }
+.pe-reuse { display: flex; gap: 4px; align-items: center; color: var(--muted); font-size: 14px; }
+.pe-reuse span { margin-right: auto; }
+.pe-reuse b { font: 700 15px var(--mono); color: var(--ink); }
+.plot-shell .pe-reuse button {
+  padding: 0 7px;
+  min-height: 34px;
+  font-size: 14px;
+  border-color: var(--edge);
+  color: var(--sky);
+}
 .pl-entry .pe-grid label,.pl-entry .pe-name {
   display: grid;
   gap: 5px;
@@ -69,7 +105,9 @@
 .pl-entry .pe-estimate:not(:empty) ~ [role=alert]:not(:empty) { margin-top: 0; }
 .pl-entry:has([role=alert]:not(:empty)) .pe-estimate { display: none; }
 .pl-entry .pe-number input { padding: 0 15px 0 8px; }
-.pl-entry .pe-number input[name=nm] { padding-right: 30px; }
+.pl-entry .pe-number input[name=nm] { padding-right: 27px; }
+.plot-shell .pl-entry .pe-number input:is([name=fix], [name=dir]) { padding-inline: 8px; }
+.pl-entry .pe-number input[name=dir]::placeholder { text-transform: none; font-size: 17px; }
 .pl-entry input::placeholder { color: var(--muted); opacity: .74; font-weight: 400; }
 .pl-entry input[aria-invalid] { border-color: #d44a31; }
 .pl-entry .pe-help { margin: -4px 0 0; font-size: 14px; }
@@ -112,7 +150,7 @@
 .pl-card .pl-previous input { flex-shrink: 0; }
 @media (max-width: 1100px) {
   .pl-entry { padding: 12px; }
-  .pl-entry .pe-number input { font-size: 18px; }
+  .plot-shell .pl-entry .pe-number input { font-size: 18px; }
 }
 @media (max-width: 760px) {
   .pl-unified .pl-side:has(.pl-entry:not([hidden])) {

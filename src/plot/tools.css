@@ -1,0 +1,76 @@
+/* Map tools stay within reach as the floating panel moves. */
+.pl-tools {
+  position: absolute;
+  top: 14px;
+  left: var(--tool-center, 50%);
+  transform: translateX(-50%);
+  z-index: 4;
+  display: flex;
+  gap: 2px;
+  width: max-content;
+  padding: 3px;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  box-shadow: 0 1px 3px #071d3918, 0 5px 16px #071d3924;
+}
+.pl-tools button {
+  padding: 0 12px;
+  gap: 7px;
+  color: var(--ink);
+  font-size: 15px;
+  min-height: 42px;
+}
+.plot-shell .pl-tools button[aria-pressed=true]:not(:disabled) {
+  background: var(--sky);
+  color: var(--surface);
+  border-color: transparent;
+}
+.pl-tools button:not([aria-pressed=true]) kbd { color: var(--muted); }
+.pl-unified .pl-tip {
+  top: 72px;
+  left: var(--tip-center, 50%);
+  max-width: var(--tip-space, calc(100% - 16px));
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: 4px;
+}
+.pl-unified .pl-tip > span { flex: 1 1 112px; min-width: 0; }
+.pl-tools.pl-compact kbd, .pl-tools.pl-icons :is(span, kbd) { display: none; }
+.pl-tools.pl-compact button { padding-inline: 9px; gap: 5px; }
+.pl-tools.pl-icons ~ .pl-tip { padding: 6px; text-align: center; }
+.pl-tools.pl-icons ~ .pl-tip :is(span, button) { flex-basis: 100%; }
+.pl-tools.pl-icons button { width: 44px; padding: 0; }
+@media (min-width: 1011px) {
+  .pl-unified .pl-bar [data-act=undo] span { display: inline; }
+}
+@media (max-width: 760px) {
+  .pl-tools { top: 8px; }
+  .pl-unified.pl-open .pl-area { grid-template-rows: 60px minmax(0, 1fr) 88px; }
+  .pl-unified.pl-open .pl-area > .pl-tools {
+    position: static;
+    transform: none;
+    place-self: center;
+    box-shadow: none;
+  }
+  .pl-unified.pl-tall .pl-side {
+    --sheet-height: min(calc(60% - 50px), max(152px, calc(100% - 334px)));
+  }
+  .pl-unified.pl-open .pl-stage .pl-tip { top: 5px; }
+  .pl-tools button { min-height: 44px; }
+  .pl-unified .pl-tip { top: 67px; }
+  .pl-unified .pl-bar .pl-zoom {
+    position: static;
+    transform: none;
+    border: none;
+    box-shadow: none;
+    max-height: none;
+    padding: 0;
+    background: transparent;
+  }
+  .pl-unified .pl-bar .pl-zoom button { width: 44px; min-height: 44px; }
+  .pl-unified .pl-bar .pl-zoom button:last-child { border: none; }
+}
+@media (max-width: 355px) {
+  .pl-tools.pl-compact button { padding-inline: 5px; font-size: 14px; }
+}

@@ -86,14 +86,17 @@ export async function calculateRdlBatch(aerodromeIcao, points) {
   );
 }
 
+// Shared offline catalogue. Plotting accepts codes, while Consulta also parses coordinates.
+export function lookupNamedPoint(identifier) {
+  const id = identifier.trim().toUpperCase();
+  const aero = getAerodrome(id);
+  return aero ? aerodromeToNavPoint(aero) : getWaypoint(id);
+}
+
 export async function lookupPoint(identifier) {
   const id = identifier.trim().toUpperCase();
-
-  const aero = getAerodrome(id);
-  if (aero) return aerodromeToNavPoint(aero);
-
-  const wpt = getWaypoint(id);
-  if (wpt) return wpt;
+  const point = lookupNamedPoint(id);
+  if (point) return point;
 
   const coord = parseCoordinate(identifier);
   if (coord) {

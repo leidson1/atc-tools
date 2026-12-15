@@ -22,7 +22,7 @@ export function reportHistory(mark) {
   return mark?.previous ? [mark.previous, ...(mark.older ?? [])] : [];
 }
 
-export function updatePosition(mark, { pos, decl, time, heading, estimated = false }) {
+export function updatePosition(mark, { pos, decl, time, heading, courseTo, estimated = false }) {
   let end = null;
   if (heading != null) {
     if (!Number.isFinite(heading) || heading < 0 || heading > 360) {
@@ -36,8 +36,18 @@ export function updatePosition(mark, { pos, decl, time, heading, estimated = fal
     if (direction) end = destination(pos, direction.mag, direction.nm, decl);
   }
 
+  const updated = { ...mark };
+  if (heading != null) {
+    delete updated.courseTo;
+    delete updated.keptCourse;
+    if (courseTo) updated.courseTo = courseTo;
+  } else if (mark.courseTo && (pos.lat !== mark.pos.lat || pos.lon !== mark.pos.lon)) {
+    // A blank HDG retains the angle, not a new direct-to from the updated position.
+    delete updated.courseTo;
+    updated.keptCourse = true;
+  }
   return {
-    ...mark,
+    ...updated,
     pos,
     end,
     time,

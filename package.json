@@ -1,7 +1,15 @@
 {
   "name": "atc-tools",
   "private": true,
-  "version": "0.16.0",
+  "description": "Consulta de radiais e distâncias, plotagem manual e fichas de apoio para estudo de tráfego aéreo. Funciona no navegador, online e offline.",
+  "license": "MIT",
+  "homepage": "https://leidson1.github.io/atc-tools/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/leidson1/atc-tools.git"
+  },
+  "bugs": "https://github.com/leidson1/atc-tools/issues",
+  "version": "0.17.0",
   "type": "module",
   "scripts": {
     "dev": "vite",

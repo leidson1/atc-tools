@@ -817,7 +817,11 @@ export function openPlot(info, { onConsult, onClear, onFocusConsultation, neares
     },
     in: () => map.zoomIn(0.5),
     out: () => map.zoomOut(0.5),
-    home,
+    home: () => {
+      home();
+      // The floating panel can be parked directly over the map center.
+      if (coveredByPanel(project(base), floatingPanel(map))) ensureVisible(base);
+    },
     help: () => {
       clearPointer();
       popup.innerHTML =

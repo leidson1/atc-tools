@@ -208,11 +208,6 @@
   .pl-unified .pl-stage { min-height: 0; }
   /* A vertical stack covers the second position in the portrait example. */
   .pl-unified .pl-zoom { display: flex; max-height: calc(100% - 20px); overflow: auto; }
-  .pl-unified .pl-zoom button:last-child {
-    border-top-color: transparent;
-    border-left-color: var(--line);
-    border-radius: 0 8px 8px 0;
-  }
   @media (prefers-reduced-motion: no-preference) {
     .pl-unified.pl-open .pl-side { animation: pl-reveal .18s ease-out; }
     .pl-unified.pl-tall .pl-side { animation-name: pl-extend; }

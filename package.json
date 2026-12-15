@@ -9,7 +9,7 @@
     "url": "git+https://github.com/leidson1/atc-tools.git"
   },
   "bugs": "https://github.com/leidson1/atc-tools/issues",
-  "version": "0.17.0",
+  "version": "0.17.1",
   "type": "module",
   "scripts": {
     "dev": "vite",

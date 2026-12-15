@@ -20,6 +20,7 @@ const paths = {
   help: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 5 2l-2 2v1m0 3v.1',
   info: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 16v-5M12 7.5v.1',
   pin: 'M20 10q0 5-8 12Q4 15 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  recenter: 'M2 7V3h4m12 0h4v4m0 10v4h-4M6 21H2v-4M17.5 10c0 4-5.5 9-5.5 9s-5.5-5-5.5-9a5.5 5.5 0 1 1 11 0ZM13.5 10a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z',
   panel: 'M3 4h18v16H3ZM10 4v16',
   sun: 'M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0M12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2',
   check: 'm4 12 5 5L20 6',
@@ -83,7 +84,11 @@ export function layout(base) {
             ${button('ruler', 'ruler', 'Medir entre dois pontos', 'Régua')}
             ${button('trace', 'trace', 'Traçar uma linha por pontos', 'Traçado')}
           </div>
-          <div class="pl-zoom">${button('in', 'add', 'Aproximar')}${button('out', 'minus', 'Afastar')}${button('home', 'target', 'Voltar à base')}</div>
+          <div class="pl-zoom">
+            ${button('in', 'add', 'Aproximar')}
+            ${button('out', 'minus', 'Afastar')}
+            ${button('home', 'recenter', `Voltar à base ${base} e restaurar o zoom`, 'Base')}
+          </div>
           <div class="pl-tip" role="status"></div>
           <div class="pl-measures">
             <div class="pl-reading" hidden></div>
@@ -117,6 +122,7 @@ export const help = `<h2 tabindex="-1">Como usar o mapa
     ${button('licenses', null, 'Licenças', 'Licenças')}
   </h2>
   <p>Use <b>Radial</b>, <b>Régua</b> e <b>Traçado</b> na barra flutuante no alto do mapa.</p>
+  <p>Para centralizar o mapa no aeródromo e recuperar o zoom inicial, clique em <b>Base</b> junto a <b>+</b> e <b>−</b>. A consulta e as marcações permanecem.</p>
   <p>Clique no mapa para consultar a radial da base. Clique em uma aeronave para abrir sua ficha ou use <b>1 a 9</b> para selecioná-la pela ordem da lista. Para consultar a radial da posição marcada, pressione <b>R</b> e clique na aeronave.</p>
   <p>Use <b>Origem</b> e <b>Destino</b> para consultar um trecho. Pressione <b>Enter</b> para passar da origem ao destino e novamente para consultar. As setas invertem os dois pontos. A casa repõe a base como origem.</p>
   <p>Da base até o destino, a consulta mostra a radial magnética e a distância. Entre outros pontos, mostra o rumo magnético inicial e a distância. Em <b>FIR/TMA</b>, a distância até cada ingresso é medida ao longo do trecho desde a origem escolhida.</p>

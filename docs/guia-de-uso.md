@@ -21,6 +21,7 @@ Os campos aceitam aeródromos, fixos e coordenadas. Ao digitar coordenadas, conf
 
 - **Copiar** leva a identificação e a leitura da radial para a área de transferência. A etiqueta no mapa pode ser arrastada para deixar o ponto visível.
 - **Inverter** troca os extremos. Refaça a consulta para ler o novo rumo. A casa restaura a base como origem.
+- **Base**, junto aos botões de zoom **+** e **−**, centraliza o mapa no aeródromo configurado e recupera o zoom inicial. A origem, o destino, a leitura e as marcações permanecem como estavam.
 - **×** limpa a consulta e mantém a origem. **Limpar** na lista de aeronaves remove as aeronaves. **Desfazer** recupera a última alteração da plotagem.
 - Uma consulta rápida preserva o enquadramento quando há aeronaves, medições ou traçados. **Detalhes** enquadra o resultado. Com aeronaves marcadas, **Voltar ao painel** recupera a vista anterior.
 

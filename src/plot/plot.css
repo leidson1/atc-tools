@@ -646,9 +646,18 @@
   color: var(--ink);
   padding: 0;
 }
-.pl-zoom button:last-child {
-  border-top-color: var(--line);
-  border-radius: 0 0 8px 8px;
+.pl-zoom [data-act='home'] {
+  flex-direction: column;
+  gap: 2px;
+  min-height: 50px;
+  font-size: 14px;
+  line-height: 1.1;
+  color: var(--surface);
+  background: var(--sky);
+}
+.pl-zoom [data-act='home']:hover:not(:disabled) {
+  color: var(--surface);
+  background: color-mix(in srgb, var(--sky) 78%, var(--ink));
 }
 .pl-layers {
   right: 12px;

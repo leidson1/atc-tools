@@ -69,7 +69,12 @@
     background: transparent;
   }
   .pl-unified .pl-bar .pl-zoom button { width: 44px; min-height: 44px; }
-  .pl-unified .pl-bar .pl-zoom button:last-child { border: none; }
+  .pl-unified .pl-bar .pl-zoom [data-act=home] {
+    width: auto;
+    flex-direction: row;
+    gap: 5px;
+    padding-inline: 9px;
+  }
 }
 @media (max-width: 355px) {
   .pl-tools.pl-compact button { padding-inline: 5px; font-size: 14px; }

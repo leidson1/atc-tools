@@ -164,13 +164,14 @@ export function createPlotBase(map, base, decl, { geographyOnly = false } = {}) 
     const scale = (256 * 2 ** zoom) / 360 / Math.cos(rad(center.lat)) / 60.04;
     const occupied = obstacles.slice();
     const keep = (x, y, w, h) => occupied.push({ x, y, w, h });
-    const blocked = (x, y, w, h = 20) =>
+    const blocked = (x, y, w, h = 20, pointId) =>
       x - w / 2 < 8 ||
       x + w / 2 > W - 8 ||
       y - h / 2 < 8 ||
       y + h / 2 > H - 8 ||
       occupied.some(
-        (a) => Math.abs(x - a.x) < (w + a.w) / 2 + 5 && Math.abs(y - a.y) < (h + a.h) / 2 + 4,
+        (a) => (!pointId || a.endId !== pointId) &&
+          Math.abs(x - a.x) < (w + a.w) / 2 + 5 && Math.abs(y - a.y) < (h + a.h) / 2 + 4,
       );
     const line = (x, y, u, v, color, width = 1) => {
       ctx.beginPath();
@@ -268,13 +269,17 @@ export function createPlotBase(map, base, decl, { geographyOnly = false } = {}) 
           const font = capital === 2 ? 17 : capital ? 15 : 14;
           ctx.font = (capital ? '650 ' : '500 ') + font + 'px "Segoe UI",sans-serif';
           const w = ctx.measureText(name).width;
-          for (const [dx, dy] of [
+          for (const [dx, dy, besideEnd] of [
             [w / 2 + 9, -1],
             [-w / 2 - 9, -1],
             [0, -16],
             [0, 17],
+            // Offset the name beside the end of an extended vector, clear of its dashed continuation.
+            ...(capital && continuations.some(([, , bx, by]) => Math.hypot(bx - x, by - y) < 18)
+              ? [[w / 2 + 13, 22, true], [-w / 2 - 13, 22, true], [w / 2 + 13, -22, true], [-w / 2 - 13, -22, true]] : []),
           ]) {
             if (blocked(x + dx, y + dy, w, 19)) continue;
+            if (besideEnd && crossesTrack(x + dx, y + dy, w, 19)) continue;
             if (
               !geographyOnly &&
               options.rose &&
@@ -367,7 +372,9 @@ export function createPlotBase(map, base, decl, { geographyOnly = false } = {}) 
           visiblePoints.some((t) => Math.hypot(t.x - q.x, t.y - q.y) < (zoom < 8.65 ? 62 : 38)))
       )
         return;
-      if (blocked(q.x, q.y, 9, 9)) return;
+      // A vector must not hide its own destination or make it impossible to snap to again.
+      // Its label still has to fit beside the line, just like any other map label.
+      if (blocked(q.x, q.y, 9, 9, p.id)) return;
       if (q.x >= 0 && q.x <= W && q.y >= 0 && q.y <= H) visiblePoints.push({ ...p, x: q.x, y: q.y });
     };
     if (options.ad)
@@ -502,11 +509,11 @@ export function createPlotBase(map, base, decl, { geographyOnly = false } = {}) 
         tracks.length === continuations.length &&
         tracks.every((t, i) => t.every((v, j) => v === continuations[i][j])) &&
         rects.length === obstacles.length &&
-        rects.every((r, i) => ['x', 'y', 'hw', 'hh'].every((k) => r[k] === obstacles[i][k]))
+        rects.every((r, i) => ['x', 'y', 'hw', 'hh', 'endId'].every((k) => r[k] === obstacles[i][k]))
       )
         return;
       continuations = tracks;
-      obstacles = rects.map(({ x, y, hw, hh }) => ({ x, y, hw, hh, w: hw * 2, h: hh * 2 }));
+      obstacles = rects.map(({ x, y, hw, hh, endId }) => ({ x, y, hw, hh, endId, w: hw * 2, h: hh * 2 }));
       schedule();
     },
     setOptions(patch) {

@@ -1,7 +1,7 @@
 // Manual annotations are separate from Leaflet's layers and from live traffic.
 import { reportHistory } from '../lib/plot-position.js';
 import { aircraftSymbol } from '../lib/aircraft-symbol.js';
-import { destination, measure } from '../lib/plot-geometry.js';
+import { measure } from '../lib/plot-geometry.js';
 
 const radialDigits = (v) => String(Math.round(v) % 360).padStart(3, '0');
 const distanceDigits = (v) => v.toFixed(v < 0.1 ? 2 : 1);
@@ -91,6 +91,7 @@ export function createDrawing(map, stage, base, decl, handlers) {
     tag.className = 'pl-tag';
     tag.innerHTML = '<b></b><small></small>';
     tag.dataset.tag = id;
+    tag.setAttribute('aria-haspopup', 'menu');
     let drag;
     tag.onpointerdown = (e) => {
       if (e.button !== 0 || drag) return;
@@ -191,7 +192,7 @@ export function createDrawing(map, stage, base, decl, handlers) {
       for (let k = 1; k <= n; k++) {
         const x = m.p.x + ((end.x - m.p.x) * k) / n,
           y = m.p.y + ((end.y - m.p.y) * k) / n;
-        if (x > 0 && y > 0 && x < w && y < h) occupied.push({ x, y, hw: 4, hh: 3 });
+        if (x > 0 && y > 0 && x < w && y < h) occupied.push({ x, y, hw: 4, hh: 3, endId: m.courseTo });
       }
     }
     const bounds = stage.getBoundingClientRect();
@@ -212,7 +213,7 @@ export function createDrawing(map, stage, base, decl, handlers) {
     }
     const line = (a, b, style) => path(`M${a.x} ${a.y}L${b.x} ${b.y}`, style);
     const dot = (p, r, style) => `<circle cx="${p.x}" cy="${p.y}" r="${r}" class="${style}"/>`;
-    function trace(a, b, extend, preview = false) {
+    function trace(a, b, extend, preview = false, named = false) {
       const length = Math.hypot(b.x - a.x, b.y - a.y);
       if (length < 1) return '';
       const ux = (b.x - a.x) / length,
@@ -221,14 +222,14 @@ export function createDrawing(map, stage, base, decl, handlers) {
       const end = 2 * Math.hypot(w, h) + Math.hypot(a.x, a.y);
       const arrow = at(Math.min(85, length * 0.72));
       return [
-        extend ? line(at(-end), a, 'pl-dash') + line(b, at(end), 'pl-dash') : '',
+        extend ? line(at(-end), a, 'pl-dash') + line(b, at(length + end), 'pl-dash') : '',
         line(a, b, preview ? 'pl-draft' : 'pl-ink'),
         path(
           'M-6 -5L2 0L-6 5',
           'pl-ink',
           `transform="translate(${arrow.x} ${arrow.y}) rotate(${(Math.atan2(uy, ux) * 180) / Math.PI})"`,
         ),
-        dot(b, 3, 'pl-end'),
+        named ? dot(b, 5, 'pl-destination') : '',
       ].join('');
     }
 
@@ -246,8 +247,8 @@ export function createDrawing(map, stage, base, decl, handlers) {
       tag.classList.toggle('is-selected', selected);
       const { mag, nm } = measure(base, m.pos, decl);
       const value = stage.dataset.aircraftLabel === 'full'
-        ? angle(mag) + ' ' + distance(nm)
-        : radialDigits(mag) + '/' + distanceDigits(nm);
+        ? 'R' + angle(mag) + ' · ' + distance(nm)
+        : 'R' + radialDigits(mag) + '/' + distanceDigits(nm) + ' NM';
       const reading = (m.estimated ? '≈' : '') + value;
       const [name, numbers] = tag.children;
       if (name.textContent !== m.name || numbers.textContent !== reading) {
@@ -280,7 +281,7 @@ export function createDrawing(map, stage, base, decl, handlers) {
         occupied.push({ x: (p.x + elbow) / 2, y: p.y, hw: Math.abs(elbow - p.x) / 2, hh: 3 });
         leader = path(`M${p.x} ${p.y}H${elbow}L${tail} ${t.y}`, 'pl-leader');
       }
-      if (m.end) parts.push(`<g data-tone="${m.tone}">${trace(p, project(m.end), m.extend)}</g>`);
+      if (m.end) parts.push(`<g data-tone="${m.tone}">${trace(p, project(m.end), m.extend, false, Boolean(m.courseTo))}</g>`);
       let old = '';
       if (selected && history.length) {
         let next = p;
@@ -329,10 +330,10 @@ export function createDrawing(map, stage, base, decl, handlers) {
       if (a && b)
         draft +=
           mode === 'orient'
-            ? trace(a, b, marks.find((m) => m.id === state.selected).extend, true)
+            ? trace(a, b, marks.find((m) => m.id === state.selected).extend, true, Boolean(cursor.id))
             : line(a, b, 'pl-draft');
-      if (b && cursor.draftHeading != null) {
-        draft += trace(b, project(destination(cursor, cursor.draftHeading, 20, decl)), false, true);
+      if (b && cursor.draftEnd) {
+        draft += trace(b, project(cursor.draftEnd), false, true, Boolean(cursor.draftEnd.id));
       }
       if (b && mode !== 'select') draft += dot(b, cursor.id ? 10 : 7, 'pl-point');
       const tone = mode === 'orient' ? marks.find((m) => m.id === state.selected).tone : 'guide';

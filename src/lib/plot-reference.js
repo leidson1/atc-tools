@@ -27,14 +27,14 @@ export function namedPosition(base, code, decl) {
   return { pos, ...measure(base, pos, decl) };
 }
 
-// A named destination supplies an initial course at this report only. Never
-// move the aircraft to the destination or automatically turn a later report.
+// Keep the catalogue coordinates as the vector endpoint for this report.
 export function courseToPoint(pos, code, decl) {
   const point = lookupNamedPoint(code);
   if (!point) throw new RangeError('Destino não encontrado. Confira o código.');
-  if (pos.lat === point.lat && pos.lon === point.lon) {
+  const target = { lat: point.lat, lon: point.lon, id: point.identifier };
+  if (pos.lat === target.lat && pos.lon === target.lon) {
     throw new RangeError('O destino coincide com a posição.');
   }
-  const { mag } = measure(pos, point, decl);
-  return { dir: mag, courseTo: point.identifier };
+  const { mag } = measure(pos, target, decl);
+  return { dir: mag, courseTo: target.id, target };
 }

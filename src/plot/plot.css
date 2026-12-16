@@ -530,6 +530,10 @@
   fill: var(--ocean);
   stroke-width: 2;
 }
+.pl-destination {
+  fill: none;
+  stroke-width: 2.5;
+}
 .pl-halo {
   fill: var(--accent);
   fill-opacity: 0.2;

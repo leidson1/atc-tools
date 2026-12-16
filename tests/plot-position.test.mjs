@@ -4,7 +4,7 @@ import { DEFAULT_AERODROMES } from '../src/lib/defaults.js';
 import { declinationForBase } from '../src/lib/magnetic.js';
 import { destination, measure } from '../src/lib/plot-geometry.js';
 import { projectReport } from '../src/lib/plot-intersection.js';
-import { headingOf, reportHistory, updatePosition } from '../src/lib/plot-position.js';
+import { headingEnd, headingOf, reportHistory, updatePosition } from '../src/lib/plot-position.js';
 
 const sbpj = DEFAULT_AERODROMES.SBPJ;
 const base = { lat: sbpj.arp_lat, lon: sbpj.arp_lon };
@@ -145,6 +145,16 @@ test('an explicitly invalid heading is rejected', () => {
       RangeError,
     );
   }
+});
+
+test('a heading endpoint rejects invalid coordinates, declination and destinations without a unique direction', () => {
+  const pos = { lat: 0, lon: 0 };
+  const target = { lat: 7, lon: 8, id: 'FIX' };
+  assert.throws(() => headingEnd(pos, -1, 0, target), /Proa inválida/);
+  assert.throws(() => headingEnd(pos, 270, 0, { lat: 91, lon: 0 }), /Coordenada inválida/);
+  assert.throws(() => headingEnd(pos, 270, NaN, target), /Declinação inválida/);
+  assert.throws(() => headingEnd(pos, 270, 0, pos), /rumo único/);
+  assert.throws(() => headingEnd(pos, 270, 0, { lat: 0, lon: 180 }), /rumo único/);
 });
 
 test('SBPJ 080/50 HDG 270 só estima um cruzamento único e aplica a nova proa depois', () => {

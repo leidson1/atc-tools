@@ -62,24 +62,21 @@
   border: 1px solid var(--ops-tint-strong);
   border-radius: 12px;
   display: flex; align-items: center; gap: 14px;
-  padding: 12px 16px 12px 18px;
+  padding: 14px 20px;
   margin-bottom: 18px;
   position: relative; overflow: hidden;
 }
-.ops-active-banner-stripe {
-  position: absolute; left: 0; top: 0; bottom: 0; width: 5px;
-  background: var(--ops-c);
-}
-.ops-active-banner-body { flex: 1; min-width: 0; margin-left: 4px; }
+.ops-active-banner-body { flex: 1; min-width: 0; }
+[data-theme="dark"] .ops-active-banner-eyebrow { color: color-mix(in srgb, var(--ops-c), white 55%); }
 .ops-active-banner-eyebrow {
-  font-size: 10.5px; font-weight: 800; color: var(--ops-c);
+  font-size: 12px; font-weight: 700; color: var(--ops-c2);
   text-transform: uppercase; letter-spacing: 0.6px;
 }
 .ops-active-banner-title {
   font-size: 15px; font-weight: 800; color: var(--text-primary); margin-top: 2px;
 }
 .ops-active-banner-meta {
-  font-size: 11.5px; color: var(--text-secondary);
+  font-size: 14px; color: var(--text-secondary);
   font-family: var(--font-mono); margin-top: 3px;
 }
 .ops-active-banner-actions {
@@ -93,7 +90,7 @@
 }
 .ops-active-banner-resume:hover { filter: brightness(1.08); }
 .ops-active-banner-discard {
-  background: transparent; color: var(--text-muted);
+  background: transparent; color: var(--text-secondary);
   border: 1px solid var(--border);
   padding: 9px 13px; border-radius: 9px;
   font-size: 12.5px; font-weight: 700; cursor: pointer;
@@ -123,7 +120,6 @@
   border-radius: 16px; padding: 22px 22px 16px;
   width: 100%; max-width: 460px;
   box-shadow: 0 18px 50px rgba(0,0,0,0.32);
-  border-top: 4px solid var(--ops-c);
 }
 .ops-identify-header { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 18px; }
 .ops-identify-icon {

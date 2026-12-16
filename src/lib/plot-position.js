@@ -1,6 +1,17 @@
 import { destination, measure } from './plot-geometry.js';
 
-const TYPED_HEADING_LENGTH_NM = 20;
+export const TYPED_HEADING_LENGTH_NM = 20;
+
+export function headingEnd(pos, heading, decl, target) {
+  if (!Number.isFinite(heading) || heading < 0 || heading > 360) {
+    throw new RangeError('Proa inválida.');
+  }
+  if (target != null) {
+    measure(pos, target, decl);
+    return target;
+  }
+  return destination(pos, heading, TYPED_HEADING_LENGTH_NM, decl);
+}
 
 function measureHeading(mark, decl) {
   if (!mark.end) return null;
@@ -22,29 +33,28 @@ export function reportHistory(mark) {
   return mark?.previous ? [mark.previous, ...(mark.older ?? [])] : [];
 }
 
-export function updatePosition(mark, { pos, decl, time, heading, courseTo, estimated = false }) {
+export function updatePosition(mark, { pos, decl, time, heading, courseTo, target, estimated = false }) {
+  const moved = pos.lat !== mark.pos.lat || pos.lon !== mark.pos.lon;
+  const updated = { ...mark };
   let end = null;
   if (heading != null) {
-    if (!Number.isFinite(heading) || heading < 0 || heading > 360) {
-      throw new RangeError('Proa inválida.');
-    }
-    end = destination(pos, heading, TYPED_HEADING_LENGTH_NM, decl);
-  } else if (pos.lat === mark.pos.lat && pos.lon === mark.pos.lon) {
-    end = mark.end ?? null;
-  } else {
-    const direction = measureHeading(mark, decl);
-    if (direction) end = destination(pos, direction.mag, direction.nm, decl);
-  }
-
-  const updated = { ...mark };
-  if (heading != null) {
+    end = headingEnd(pos, heading, decl, target);
     delete updated.courseTo;
     delete updated.keptCourse;
-    if (courseTo) updated.courseTo = courseTo;
-  } else if (mark.courseTo && (pos.lat !== mark.pos.lat || pos.lon !== mark.pos.lon)) {
-    // A blank HDG retains the angle, not a new direct-to from the updated position.
-    delete updated.courseTo;
-    updated.keptCourse = true;
+    const destinationCode = courseTo || target?.id;
+    if (destinationCode) updated.courseTo = destinationCode;
+  } else if (moved) {
+    const direction = measureHeading(mark, decl);
+    if (direction) {
+      const length = mark.courseTo ? TYPED_HEADING_LENGTH_NM : direction.nm;
+      end = destination(pos, direction.mag, length, decl);
+    }
+    if (mark.courseTo) {
+      delete updated.courseTo;
+      updated.keptCourse = true;
+    }
+  } else {
+    end = mark.end ?? null;
   }
   return {
     ...updated,

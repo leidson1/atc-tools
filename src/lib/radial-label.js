@@ -150,12 +150,12 @@ export function addRadialLabel(map, originPosition, pointPosition, result) {
     const half = L.point(tag.offsetWidth / 2, tag.offsetHeight / 2);
     const left = radialMapLeftInset(map) + 12;
     const box = map.getContainer().getBoundingClientRect();
-    const selector = manualOffset ? '.pl-tools'
-      : '.pl-tools, .pl-tag:not([hidden]), .pl-old, .pl-point, .pl-zoom, .pl-side, .pl-station:not([hidden])';
+    const selector = manualOffset ? '.pl-tools, .pl-aircraft'
+      : '.pl-tools, .pl-aircraft, .pl-tag:not([hidden]), .pl-old, .pl-point, .pl-zoom, .pl-side, .pl-station:not([hidden])';
     const obstacles = Array.from(box.width ? stage.querySelectorAll(selector) : [], node => {
         const r = node.getBoundingClientRect();
         return { x: r.left - box.left + r.width / 2, y: r.top - box.top + r.height / 2,
-          hw: r.width / 2, hh: r.height / 2, control: node.classList.contains('pl-tools') };
+          hw: r.width / 2, hh: r.height / 2, control: node.matches('.pl-tools, .pl-aircraft') };
       });
     offset = placeTag(anchor, origin, manualOffset, size, half, left, obstacles);
     tag.style.left = `${offset.x}px`;
@@ -219,6 +219,13 @@ export function addRadialLabel(map, originPosition, pointPosition, result) {
     notify();
   };
 
+  // A new position can land under an existing label without any map movement.
+  function onReportsChanged() {
+    const before = offset;
+    render();
+    if (offset && (!before || !offset.equals(before))) notify();
+  }
+  map.on('plotmarkschange', onReportsChanged);
   map.on('move resize plotpanelmove', render);
   map.on('moveend', notify);
   render();
@@ -227,6 +234,7 @@ export function addRadialLabel(map, originPosition, pointPosition, result) {
     toggleDetails,
     remove() {
       drag = null;
+      map.off('plotmarkschange', onReportsChanged);
       map.off('move resize plotpanelmove', render);
       map.off('moveend', notify);
       root.remove();

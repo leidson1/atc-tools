@@ -197,7 +197,6 @@ function renderActiveSessionBanner() {
   const total = session.steps.length;
   return `
     <div class="ops-active-banner ops-color-${p.color}">
-      <div class="ops-active-banner-stripe"></div>
       <div class="ops-active-banner-body">
         <div class="ops-active-banner-eyebrow">⚠ Procedimento em andamento</div>
         <div class="ops-active-banner-title">${escapeHTML(p.title)}</div>

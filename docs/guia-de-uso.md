@@ -75,7 +75,17 @@ Os campos numéricos aceitam vírgula ou ponto decimal. **Tab**, espaço e barra
 
 Em **N** ou **P**, escolha **Fixo ou AD** ou digite o código no campo Radial. A busca usa o catálogo local mesmo quando a camada está oculta. Um clique próximo de um ponto visível da carta encaixa nele. Confira o código junto ao cursor.
 
-**Proa ou destino** aceita graus ou um código. Depois de uma consulta por código, use **Posição** ou **Destino** para reutilizá-lo. Por exemplo, marcar `ANDOG` e indicar `SBBR` como destino produz um rumo inicial com a declinação da base, sem correção de vento. A seta representa uma hipótese de direção. O traço digitado tem 20 NM. Para recalcular após mudar de posição, informe o destino de novo.
+Após uma consulta a `SJ11`, **Em SJ11** preenche a posição atual. **Para SJ11** preenche o destino. Para partir de outro ponto, informe a radial e a distância ou escolha **Fixo ou AD** e digite o código da posição.
+
+Em **Proa ou destino**, o código de um fixo ou aeródromo leva a linha contínua até esse ponto, assinalado com um círculo. O rumo inicial usa a declinação da base, sem correção de vento. Um clique livre define o fim do segmento. Uma proa em graus gera uma projeção gráfica de 20 NM. O tracejado é o prolongamento opcional.
+
+Ao mudar a posição com **P**, deixar a proa em branco conserva o ângulo anterior. Se o traço apontava para um destino identificado, ele passa à projeção de 20 NM. Para recalcular o rumo até o mesmo destino, informe o código novamente.
+
+### Botão direito
+
+Com as ferramentas em repouso, clique com o botão direito na aeronave, na etiqueta ou na linha da lista para escolher **Nova posição** ou **Nova proa**. A ação vale para a aeronave clicada. Também é possível consultar a radial e iniciar uma medição ou um traçado nesse ponto.
+
+Em um ponto livre do mapa, escolha **Consultar radial**, **Régua daqui**, **Traçado daqui** ou **Nova aeronave aqui**. O primeiro ponto já fica marcado. **Esc** fecha o menu. Durante o uso de uma ferramenta, o botão direito no mapa cancela o gesto.
 
 ### Estimativas opcionais
 
@@ -85,7 +95,7 @@ Em **N** ou **P**, escolha **Fixo ou AD** ou digite o código no campo Radial. A
 
 ## Personalizar o mapa
 
-Em **Camadas**, escolha a transparência do fundo, o marcador (**Ponto**, **Anel** ou **Losango**) e os formatos das etiquetas. A etiqueta do cursor pode ficar oculta. Nas aeronaves, `070/39.2` indica radial 070° e distância 39,2 NM.
+Em **Camadas**, escolha a transparência do fundo, o marcador (**Ponto**, **Anel** ou **Losango**) e os formatos das etiquetas. A etiqueta do cursor pode ficar oculta. Nas aeronaves, `R070/39.2 NM` indica radial 070° e distância de 39,2 milhas náuticas.
 
 ![Painel Camadas com transparência de 35%, marcador em anel, etiquetas e controles das referências do mapa.](imagens/camadas.png)
 

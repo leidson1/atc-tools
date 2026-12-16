@@ -10,7 +10,8 @@ import { createTraceList } from './trace-list.js';
 import { coveredByPanel, createPlotViewport, floatingPanel, freeArea } from './viewport.js';
 import { bindPlotPanel } from './panel.js';
 import { legOrigin, measureLeg } from '../lib/plot-reference.js';
-import { headingOf, updatePosition, reportHistory } from '../lib/plot-position.js';
+import { headingEnd, headingOf, updatePosition, reportHistory } from '../lib/plot-position.js';
+import { createContextMenu } from './context-menu.js';
 import { measure, destination } from '../lib/plot-geometry.js';
 import { createPlotBase } from './basemap.js';
 import { createDrawing, angle, distance, readout, escapeText } from './drawing.js';
@@ -97,16 +98,17 @@ export function openPlot(info, { onConsult, onClear, onFocusConsultation, neares
   const chosen = () => state.marks.find((m) => m.id === state.selected);
   const measureHere = (a, b) => measure(a, b, decl);
   const stage = $('.pl-stage');
+  const contextMenu = createContextMenu(shell);
+  let entryPreview = null;
   const entry = createPositionEntry($('.pl-entry'), {
     base, decl, measureFromBase: pos => measureHere(base, pos),
     duplicate: name => state.marks.some(m => m.name === name),
-    preview({ mag, nm, dir, estimated, pos, courseTo }) {
+    preview({ mag, nm, dir, estimated, pos, courseTo, target }) {
       // The dashed guide follows the fields until the pointer moves again.
       hint.hide();
       lastMouse = null;
-      cursor = mode === 'orient'
-        ? dir == null ? null : destination(chosen().pos, dir, 20, decl)
-        : pos && { ...pos, draftHeading: dir };
+      const end = dir == null ? null : headingEnd(pos, dir, decl, target);
+      cursor = entryPreview = mode === 'orient' ? end : pos && { ...pos, draftEnd: end };
       $('.pl-current').textContent = !cursor ? 'Radial e distância'
         : mode === 'orient' ? (courseTo ? 'Rumo a ' + courseTo : 'Proa') + ' · ' + angle(dir)
           : (estimated ? '≈ Estimativa · ' : 'Posição · ') + readout({ mag, nm });
@@ -114,7 +116,7 @@ export function openPlot(info, { onConsult, onClear, onFocusConsultation, neares
     },
     submit(values) {
       if (mode === 'orient') {
-        setHeading(destination(chosen().pos, values.dir, 20, decl), values.courseTo);
+        setHeading(headingEnd(chosen().pos, values.dir, decl, values.target), values.courseTo);
       } else if (mode === 'new' || mode === 'move') {
         report(values.pos, mode === 'move', values, true);
       }
@@ -397,7 +399,7 @@ export function openPlot(info, { onConsult, onClear, onFocusConsultation, neares
   function setMode(next) {
     mode = next === 'move' && !chosen() ? 'new' : next;
     highlighted = -1;
-    cursor = first = null;
+    entryPreview = cursor = first = null;
     draftPath.length = 0;
     message = '';
     setLayers(false);
@@ -428,16 +430,16 @@ export function openPlot(info, { onConsult, onClear, onFocusConsultation, neares
       map.panBy([p.x - (area.left + area.right) / 2, p.y - (area.top + area.bottom) / 2], { animate: false });
     }
   }
-  function report(pos, updating, { dir, gs, name, estimated, courseTo } = {}, fromForm = false) {
+  function report(pos, updating, { dir, gs, name, estimated, courseTo, target } = {}, fromForm = false) {
     save();
     if (updating) {
       const index = state.marks.findIndex(m => m.id === state.selected);
-      state.marks[index] = updatePosition(chosen(), { pos, time: clock(), decl, heading: dir, estimated, courseTo });
+      state.marks[index] = updatePosition(chosen(), { pos, time: clock(), decl, heading: dir, estimated, courseTo, target });
     } else {
       const mark = freshMark(state, pos);
       if (name) mark.name = name;
       if (courseTo) mark.courseTo = courseTo;
-      if (dir != null) mark.end = destination(pos, dir, 20, decl);
+      if (dir != null) mark.end = headingEnd(pos, dir, decl, target);
     }
     if (gs !== undefined) chosen().gs = gs;
     expanded = false;
@@ -525,7 +527,8 @@ export function openPlot(info, { onConsult, onClear, onFocusConsultation, neares
     const { lat, lng } = e.latlng.wrap();
     const pos = { lat, lon: lng };
     if (mode === 'new' || mode === 'move') {
-      const fix = basemap.nearest(e.latlng, 10);
+      const point = nearestConsultationPoint?.(e.containerPoint, 9);
+      const fix = point?.id ? { lat: point.lat, lon: point.lon, id: point.id } : basemap.nearest(e.latlng, 10);
       // The base has no radial of its own. Keep the area around it clickable.
       return fix && fix.id !== base.id ? { pos: fix, label: fix.id } : { pos };
     }
@@ -535,9 +538,10 @@ export function openPlot(info, { onConsult, onClear, onFocusConsultation, neares
     }));
     const nearest = candidates.sort((a, b) => a.d - b.d)[0];
     if (nearest && nearest.d <= 12) return { id: nearest.id, pos: nearest.pos, label: nearest.name, estimated: nearest.estimated };
-    if (mode === 'trace' || mode === 'ruler') {
+    if (mode === 'trace' || mode === 'ruler' || mode === 'orient' || e.type === 'contextmenu') {
       const point = nearestConsultationPoint?.(e.containerPoint, 9);
-      if (point) return { pos: { lat: point.lat, lon: point.lon, id: point.id }, label: point.label, estimated: point.estimated };
+      if (point) return { pos: { lat: point.lat, lon: point.lon, id: point.id },
+        label: mode === 'orient' ? point.id : point.label, estimated: point.estimated };
     }
     const fix = basemap.nearest(e.latlng, 8);
     return fix ? { pos: fix, label: fix.id } : { pos };
@@ -561,12 +565,56 @@ export function openPlot(info, { onConsult, onClear, onFocusConsultation, neares
     const { id } = pointAt(e);
     if (id) editHeading(id);
   });
-  map.on('contextmenu', () => setMode('select'));
+  // Capture the actual point at menu opening. Moving the pointer to an action
+  // or opening the side panel must not change the selected map coordinates.
+  function openPointMenu(event, point, trigger = shell) {
+    event.preventDefault();
+    clearPointer();
+    if (mode !== 'select') {
+      setMode('select');
+      return;
+    }
+    const { id, pos, label, estimated } = point;
+    const atBase = project(base).distanceTo(project(pos)) < 1;
+    const title = atBase ? base.id :
+      [label, (estimated ? '≈ ' : '') + 'R' + readout(measureHere(base, pos))].filter(Boolean).join(' · ');
+    const target = id ? { aircraft: label, estimated } : label;
+    const fromHere = tool => () => {
+      setMode(tool);
+      place(pos, target);
+    };
+    const edit = tool => () => {
+      state.selected = id;
+      setMode(tool);
+    };
+    const items = [];
+    if (id) {
+      items.push(
+        { label: 'Nova posição', icon: 'pin', shortcut: 'P', action: edit('move') },
+        { label: 'Nova proa', icon: 'orient', shortcut: 'H', action: edit('orient') },
+      );
+    }
+    if (!atBase) items.push({ label: 'Consultar radial', icon: 'target', shortcut: 'R', action: () => consult(pos, target) });
+    items.push(
+      { label: 'Régua daqui', icon: 'ruler', shortcut: 'E', action: fromHere('ruler') },
+      { label: 'Traçado daqui', icon: 'trace', shortcut: 'T', action: fromHere('trace') },
+    );
+    if (!id && !atBase) items.push({ label: 'Nova aeronave aqui', icon: 'plane', shortcut: 'N', action: fromHere('new') });
+    contextMenu.open({ x: event.clientX, y: event.clientY, title, items, trigger });
+  }
+  map.on('contextmenu', e => openPointMenu(e.originalEvent, pointAt(e)));
+  shell.addEventListener('contextmenu', event => {
+    const trigger = event.target.closest('.pl-tag, .pl-list [data-mark]');
+    if (!trigger || event.target.closest('input, [contenteditable]')) return;
+    const mark = state.marks.find(m => m.id === Number(trigger.dataset.tag ?? trigger.dataset.mark));
+    if (mark) openPointMenu(event, { id: mark.id, pos: mark.pos, label: mark.name, estimated: mark.estimated }, trigger);
+  });
+  map.on('movestart', contextMenu.close);
   function hover(e) {
     if (
       e.originalEvent?.buttons ||
       !map.getBounds().contains(e.latlng) ||
-      popup.open ||
+      popup.open || !$('.pl-context-menu').hidden ||
       !$('.pl-layers').hidden
     )
       return;
@@ -599,7 +647,7 @@ export function openPlot(info, { onConsult, onClear, onFocusConsultation, neares
   function clearPointer() {
     hint.hide();
     lastMouse = null;
-    cursor = null;
+    cursor = entryPreview;
     $('.pl-current').textContent = 'Radial e distância';
     paint();
   }
@@ -666,7 +714,7 @@ export function openPlot(info, { onConsult, onClear, onFocusConsultation, neares
       ? state.marks
           .map((m) => {
             const value = measureHere(base, m.pos);
-            return `<button data-mark="${m.id}" data-tone="${m.tone}" aria-pressed="${m.id === state.selected}">
+            return `<button data-mark="${m.id}" data-tone="${m.tone}" aria-haspopup="menu" aria-pressed="${m.id === state.selected}">
         <i></i><b title="Dois cliques para renomear">${escapeText(m.name)}</b><span${m.estimated ? ' title="Posição estimada"' : ''}>${m.estimated ? '≈' : ''}${angle(value.mag)}</span><span>${distance(value.nm)}</span>
       </button>`;
           })
@@ -711,6 +759,7 @@ export function openPlot(info, { onConsult, onClear, onFocusConsultation, neares
     if (!shell.contains(document.activeElement) && !popup.open) shell.focus({ preventScroll: true });
     tips();
     clearPointer();
+    map.fire('plotmarkschange');
   }
 
   function form(title, body, submit, callback) {
@@ -779,7 +828,7 @@ export function openPlot(info, { onConsult, onClear, onFocusConsultation, neares
             save();
             m.gs = gs;
             if (d != null) {
-              m.end = destination(m.pos, d, 20, decl);
+              m.end = headingEnd(m.pos, d, decl);
               delete m.courseTo;
               delete m.keptCourse;
             }
@@ -1048,6 +1097,7 @@ export function openPlot(info, { onConsult, onClear, onFocusConsultation, neares
   shell.addEventListener('keydown', handleKey);
   document.addEventListener('keydown', recoverFocus, true);
   function destroy() {
+    contextMenu.destroy();
     nameEdit?.finish(false);
     document.removeEventListener('keydown', recoverFocus, true);
     clearInterval(timer);

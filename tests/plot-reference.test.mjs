@@ -40,16 +40,18 @@ test('posição por código usa a mesma coordenada da Consulta e aceita letras e
   }
 });
 
-test('um destino distante calcula o rumo a partir do reporte, preservando a posição', () => {
+test('rumo a SJ11 usa a coordenada do catálogo e parte da posição do reporte', () => {
   const pos = destination(base, 80, 50, decl);
   const initial = { ...pos };
-  const result = courseToPoint(pos, 'sbbr', decl);
-  const expected = measure(pos, lookupNamedPoint('SBBR'), decl);
-  assert.equal(result.courseTo, 'SBBR');
+  const catalogue = lookupNamedPoint('SJ11');
+  const result = courseToPoint(pos, ' sj11 ', decl);
+  const expected = measure(pos, catalogue, decl);
+  assert.equal(result.courseTo, 'SJ11');
+  assert.deepEqual(result.target, { lat: catalogue.lat, lon: catalogue.lon, id: 'SJ11' });
   close(result.dir, expected.mag);
-  assert.notEqual(result.dir, measure(base, lookupNamedPoint('SBBR'), decl).mag);
+  assert.notEqual(result.dir, measure(base, catalogue, decl).mag);
   assert.deepEqual(pos, initial);
-  close(courseToPoint(pos, 'SBBR', 0).dir + 22, result.dir);
+  close(courseToPoint(pos, 'SJ11', 0).dir + 22, result.dir);
 });
 
 test('posição inválida, base coincidente e destino coincidente não produzem um vetor', () => {
@@ -61,23 +63,36 @@ test('posição inválida, base coincidente e destino coincidente não produzem 
   assert.ok(Number.isFinite(courseToPoint(pos, 'SBPJ', decl).dir));
 });
 
-test('atualizar sem novo destino conserva o ângulo e não atribui um direto ao novo ponto', () => {
-  const { pos } = namedPosition(base, 'ANDOG', decl);
-  const { courseTo, dir } = courseToPoint(pos, 'SBBR', decl);
-  const mark = { pos, end: destination(pos, dir, 20, decl), courseTo };
+test('o vetor chega a SJ11 e um novo reporte sem proa conserva o ângulo por 20 NM', () => {
+  const pos = destination(base, 80, 50, decl);
+  const { courseTo, dir, target } = courseToPoint(pos, 'SJ11', decl);
+  const mark = updatePosition({ pos }, { pos, decl, heading: dir, courseTo, target });
+  assert.strictEqual(mark.end, target);
+  assert.ok(measure(pos, mark.end, decl).nm > 20);
+
+  const same = updatePosition(mark, { pos: { ...pos }, decl });
+  assert.strictEqual(same.end, target);
+  assert.equal(same.courseTo, 'SJ11');
+
   const next = namedPosition(base, 'DIDAS', decl).pos;
   const kept = updatePosition(mark, { pos: next, decl });
   close(headingOf(kept, decl), dir);
+  close(measure(next, kept.end, decl).nm, 20);
   assert.equal(kept.keptCourse, true);
   assert.equal(kept.courseTo, undefined);
-  assert.equal(mark.courseTo, 'SBBR');
+  assert.strictEqual(kept.previous.end, target);
+  assert.equal(mark.courseTo, 'SJ11');
+
   const replacement = courseToPoint(next, 'ANDOG', decl);
-  const direct = updatePosition(kept, { pos: next, decl, heading: replacement.dir, courseTo: replacement.courseTo });
+  const direct = updatePosition(kept, { pos: next, decl, heading: replacement.dir,
+    courseTo: replacement.courseTo, target: replacement.target });
   close(headingOf(direct, decl), replacement.dir);
+  assert.strictEqual(direct.end, replacement.target);
   assert.equal(direct.courseTo, 'ANDOG');
   assert.equal(direct.keptCourse, undefined);
   const numeric = updatePosition(direct, { pos: next, decl, heading: 0 });
   close(headingOf(numeric, decl), 0);
+  close(measure(next, numeric.end, decl).nm, 20);
   assert.equal(numeric.courseTo, undefined);
   assert.equal(numeric.keptCourse, undefined);
 });

@@ -163,7 +163,7 @@
 #trace-list [data-route] { display: flex; align-items: center; gap: 4px; }
 #trace-list [data-route] + [data-route] { border-top: 1px solid var(--line); }
 #trace-list [data-route]:is(:hover, :focus-within, :has([aria-pressed=true])) { background: var(--raised); }
-#trace-list [data-route]:has([aria-pressed=true]) { box-shadow: inset 3px 0 var(--accent); }
+#trace-list [data-route]:has([aria-pressed=true]) { background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
 #trace-list button { width: 44px; padding: 0 8px; }
 #trace-list button:first-child { flex: 1; justify-content: space-between; color: var(--ink); }
 #trace-list [data-act=erase-trace]:hover { color: var(--warn); }

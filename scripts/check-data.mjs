@@ -5,6 +5,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AERODROMES_LAYER, AERODROMES_PATH, aerodromesMatch, parseAerodromes } from './lib/aerodromes.mjs';
+import { AIRWAY_LAYERS, AIRWAY_PAGE_LIMIT, AIRWAYS_PATH, airwaysMatch, assertSafeAirwaysReplacement, parseAirways } from './lib/airways.mjs';
 import { WFS_BASES, fetchDecea, fetchWfs, isAcessoBloqueado, isNetworkError } from './lib/decea-fetch.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -24,6 +25,8 @@ const LAYERS = [
   { label: 'TMA', layer: 'ICA:TMA', local: 'src/tma-boundaries.json', localGeoJson: true },
   { label: 'CTR', layer: 'ICA:CTR', local: 'src/ctr-boundaries.json', localGeoJson: true },
   { label: 'FIR', layer: 'ICA:fir', local: 'src/fir-boundaries.json', localGeoJson: true },
+  { label: 'Aerovias inferiores', layer: AIRWAY_LAYERS[0].layer, airway: true },
+  { label: 'Aerovias superiores', layer: AIRWAY_LAYERS[1].layer, airway: true },
 ];
 
 function readLocalLayer(item) {
@@ -75,6 +78,7 @@ async function fetchLayerSummary(item) {
     outputFormat: 'application/json',
     srsName: 'EPSG:4326',
   });
+  if (item.airway) qs.set('count', String(AIRWAY_PAGE_LIMIT));
   const { res, base } = await fetchWfs(qs);
   if (!res.ok) throw new Error(`${item.layer} HTTP ${res.status}`);
   // So conta como porta usada a que de fato entregou a camada.
@@ -90,6 +94,7 @@ async function fetchLayerSummary(item) {
 
   return {
     aerodromes,
+    airwayCollection: item.airway ? data : null,
     summary: {
       layer: item.layer,
       officialCount: features.length,
@@ -128,6 +133,8 @@ async function main() {
   const previous = readLocalMetadata();
   let shouldFail = false;
   let aerodromesChanged = false;
+  let airwaysChanged = false;
+  const airwayCollections = new Map();
   const falhas = [];
   const metadata = {
     generated_at: new Date().toISOString(),
@@ -177,12 +184,13 @@ async function main() {
   console.log('GeoAISWEB');
   for (const item of LAYERS) {
     try {
-      const { summary, aerodromes } = await fetchLayerSummary(item);
+      const { summary, aerodromes, airwayCollection } = await fetchLayerSummary(item);
       metadata.layers[item.layer] = summary;
+      if (item.airway) airwayCollections.set(item.layer, airwayCollection);
       const data = readLocalLayer(item);
       const local = item.localGeoJson ? data?.features?.length : data?.length;
       const previousLayer = previous?.layers?.[item.layer];
-      const remoteChanged = hasChanged(summary, previousLayer);
+      const remoteChanged = hasChanged(summary, previousLayer) || (item.airway && !previousLayer);
       const contentChanged = aerodromes !== null && !aerodromesMatch(data, aerodromes);
       if (contentChanged) aerodromesChanged = true;
       if (remoteChanged || contentChanged) shouldFail = true;
@@ -207,6 +215,23 @@ async function main() {
       // congelava os dados aeronauticos com o workflow verde.
       falhas.push({ layer: item.layer, label: item.label, err });
       console.log(`  ${item.label}: erro - ${err.message}`);
+    }
+  }
+
+  // As duas camadas formam uma unica base. Nao basta comparar as contagens
+  // individualmente: a geometria, os extremos, direcoes e emenda tambem tem
+  // de coincidir, inclusive entre as camadas.
+  if (AIRWAY_LAYERS.every(({ layer }) => airwayCollections.has(layer))) {
+    try {
+      const official = parseAirways(...AIRWAY_LAYERS.map(({ layer }) => airwayCollections.get(layer)));
+      const local = readLocalLayer({ local: AIRWAYS_PATH });
+      assertSafeAirwaysReplacement(local, official);
+      airwaysChanged = !airwaysMatch(local, official);
+      if (airwaysChanged) shouldFail = true;
+      console.log(`  Aerovias (base offline): ${airwaysChanged ? 'CONTEUDO DIFERENTE' : 'OK'}`);
+    } catch (err) {
+      falhas.push({ label: 'Aerovias (base integrada)', err });
+      console.log(`  Aerovias (base integrada): erro - ${err.message}`);
     }
   }
 
@@ -245,13 +270,12 @@ async function main() {
       process.exit(5);
     }
 
-    console.log(`\nFALHA: camada(s) do GeoAISWEB inacessiveis por erro nao-transitorio: ${nomes}.`);
-    console.log('Verifique se o DECEA renomeou ou removeu a camada (ja aconteceu antes;');
-    console.log('veja LAYER_CANDIDATES em scripts/sync-waypoints.mjs).');
+    console.log(`\nFALHA: dados do GeoAISWEB invalidos ou inacessiveis por erro nao-transitorio: ${nomes}.`);
+    console.log('Verifique as mensagens acima, incluindo validade do conteudo e disponibilidade das camadas.');
     process.exit(4);
   }
 
-  // Rede de seguranca: mesmo sem excecao, o metadata precisa ter as 7 camadas.
+  // Rede de seguranca: mesmo sem excecao, o metadata precisa ter todas as camadas.
   const ausentes = LAYERS.filter((i) => !metadata.layers[i.layer]).map((i) => i.label);
   if (ausentes.length) {
     console.log(`\nFALHA: camada(s) ausentes no metadata apos a coleta: ${ausentes.join(', ')}.`);
@@ -259,8 +283,9 @@ async function main() {
   }
 
   if (WRITE_METADATA) {
-    if (aerodromesChanged) {
-      console.log('\nMetadata nao gravada: os aerodromos locais diferem da fonte oficial.');
+    if (aerodromesChanged || airwaysChanged) {
+      const datas = [aerodromesChanged && 'aerodromos', airwaysChanged && 'aerovias'].filter(Boolean);
+      console.log(`\nMetadata nao gravada: a base local de ${datas.join(' e ')} difere da fonte oficial.`);
       process.exit(2);
     }
     mkdirSync(dirname(METADATA_PATH), { recursive: true });

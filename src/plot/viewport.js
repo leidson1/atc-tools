@@ -58,7 +58,7 @@ export function freeArea({ x: width, y: height }, panel) {
   return choices.reduce((best, area) => score(area) > score(best) ? area : best);
 }
 
-function fitOptions(map, options) {
+export function fitOptions(map, options) {
   const panel = floatingPanel(map);
   const tools = floatingTools(map);
   if (!panel && !tools) return options;

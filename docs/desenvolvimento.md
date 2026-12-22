@@ -33,6 +33,7 @@ A [configuração do Vite](../vite.config.js) usa `/atc-tools/` como caminho da 
 | Inicialização e troca de base | [main.js](../src/main.js), [welcome.js](../src/welcome.js) e [settings.js](../src/settings.js) |
 | Consulta e representação no mapa | [api.js](../src/api.js), [trajectory.js](../src/trajectory.js), [map.js](../src/map.js) e [results-panel.js](../src/results-panel.js) |
 | Painel, atalhos e desenhos | [plot.js](../src/plot/plot.js), [view.js](../src/plot/view.js), [drawing.js](../src/plot/drawing.js) e [consultation.css](../src/plot/consultation.css) |
+| Rota, régua e cruzamentos | [route-editor.js](../src/plot/route-editor.js), [route-parser.js](../src/lib/route-parser.js), [route-station.js](../src/lib/route-station.js) e [route-airspace.js](../src/lib/route-airspace.js) |
 | Referência magnética e geometria | [magnetic.js](../src/lib/magnetic.js), [plot-reference.js](../src/lib/plot-reference.js), [plot-geometry.js](../src/lib/plot-geometry.js) e [geo-trajectory.js](../src/lib/geo-trajectory.js) |
 | Cartografia e preferências | [Mapa local](../src/plot/basemap.js), [fundos online](../src/basemap.js), [camadas](../src/lib/map-display.js) e [geografia](../src/plot/geography/) |
 | Catálogo e fichas | [ops-catalog.js](../src/ops-catalog.js), [ops-support.js](../src/ops-support.js), [ops-documents.js](../src/ops-documents.js) e [protocolos](../src/data/protocols/) |
@@ -48,16 +49,16 @@ A [configuração do Vite](../vite.config.js) usa `/atc-tools/` como caminho da 
 
 ## Atualização das bases
 
-A versão web lê [aeródromos e helipontos](../src/data/aerodromes.json), [fixos](../src/data/waypoints.json) e os limites de [FIR](../src/fir-boundaries.json), [TMA](../src/tma-boundaries.json) e [CTR](../src/ctr-boundaries.json). A referência de declinação usa valores disponíveis no cadastro ou uma estimativa com a [base magnética local](../src/data/magvar.json).
+A versão web lê [aeródromos e helipontos](../src/data/aerodromes.json), [fixos](../src/data/waypoints.json), [aerovias](../src/data/airways.json) e os limites de [FIR](../src/fir-boundaries.json), [TMA](../src/tma-boundaries.json) e [CTR](../src/ctr-boundaries.json). A referência de declinação usa valores disponíveis no cadastro ou uma estimativa com a [base magnética local](../src/data/magvar.json).
 
 | Comando | Efeito |
 | --- | --- |
 | `npm run data:check` | Consulta as fontes externas e compara com a cópia local. |
 | `node scripts/check-data.mjs --fail-on-change` | Retorna código 2 quando há diferença ou necessidade de revalidação. Os fluxos automatizados distinguem esse resultado de falhas de acesso. |
 | `npm run data:sync` | Atualiza os arquivos locais. É um atalho para `npm run sync-data`. Revise as diferenças antes de publicar. |
-| `npm run sync-aerodromes`, `npm run sync-waypoints` e `npm run sync-airspace` | Executam uma etapa de importação. Para conferir a consistência do conjunto, use a checagem completa. |
+| `npm run sync-aerodromes`, `npm run sync-waypoints`, `npm run sync-airspace` e `npm run sync-airways` | Executam uma etapa de importação. Para conferir a consistência do conjunto, use a checagem completa. |
 
-O [verificador](../scripts/check-data.mjs) acompanha a emenda e a vigência informadas pelo ROTAER e as camadas do GeoAISWEB. Compara os nove campos importados dos aeródromos e helipontos por código, mesmo quando a contagem não muda. As demais camadas passam por conferência de resumos e revalidação completa com limite de sete dias. Uma resposta de aeródromos parcial, duplicada ou inválida interrompe a atualização.
+O [verificador](../scripts/check-data.mjs) acompanha a emenda e a vigência informadas pelo ROTAER e as camadas do GeoAISWEB. Compara os nove campos importados dos aeródromos e helipontos por código, mesmo quando a contagem não muda. Também compara o conteúdo integrado das duas [camadas de aerovias](dados-de-aerovias.md). As demais camadas passam por conferência de resumos e revalidação completa com limite de sete dias. Uma resposta de aeródromos ou aerovias parcial, duplicada ou inválida interrompe a atualização.
 
 O cadastro do GeoAISWEB tem prioridade. Os complementos locais só preenchem lacunas de localidades que ainda constam na fonte. O aplicativo exibe a emenda da camada de aeródromos e a última coleta completa confirmada em horário de Brasília. O indicador compara a cópia com a publicação do ATC Tools. Ele não certifica a vigência dos dados.
 
@@ -67,7 +68,7 @@ O cadastro do GeoAISWEB tem prioridade. Os complementos locais só preenchem lac
 - [Update Official Data](../.github/workflows/update-data.yml) está agendado para 11h30 UTC. Repete a checagem e, quando há mudanças, sincroniza, confere a base, executa os testes e gera os dois formatos. Se houver diferenças, grava na branch padrão e aciona a publicação. Falhas de acesso à fonte podem impedir a atualização.
 - [Deploy to GitHub Pages](../.github/workflows/deploy-pages.yml) é acionado por envio a `master` ou `main` e também permite execução manual. Gera o site, a página de download e `offline/atc-tools-offline.html`. O procedimento diário dispara esse fluxo explicitamente após gravar com o token da automação.
 
-O identificador de conteúdo depende dos cinco arquivos de dados usados na compilação. Uma mudança apenas na data de coleta pode atualizar os metadados sem pedir um novo download. A cópia offline tenta ler o `version.json` publicado quando há conexão. Ela nunca substitui o arquivo no computador.
+O identificador de conteúdo depende dos seis arquivos de dados listados em [vite.config.js](../vite.config.js). Uma mudança apenas na data de coleta pode atualizar os metadados sem pedir um novo download. A cópia offline tenta ler o `version.json` publicado quando há conexão. Ela nunca substitui o arquivo no computador.
 
 ## Manutenção das fichas
 

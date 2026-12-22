@@ -8,7 +8,7 @@ import './position-entry.css';
 
 const labels = { new: 'Nova aeronave', move: 'Nova posição', orient: 'Proa · HDG' };
 
-function numberAt(field) {
+export function numberAt(field) {
   const raw = field.value.trim();
   if (!/^(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(raw)) return null;
   const value = Number(raw.replace(',', '.'));

@@ -553,7 +553,7 @@ function ptLabel(p) {
 function renderResult(a, b, dist, mb, tb) {
   showConsultPage();
   const el = document.getElementById('traj-result');
-  if (['WPT', 'AD', 'HP'].includes(b.point_type)) el.dataset.namedPoint = b.identifier;
+  if (['WPT', 'AD', 'HP', 'VOR', 'DVOR', 'NDB'].includes(b.point_type)) el.dataset.namedPoint = b.identifier;
   else delete el.dataset.namedPoint;
   const variation = 'DM na origem · ' + formatDeclination(a.legDecl, a.estimatedDecl);
   el.innerHTML = `

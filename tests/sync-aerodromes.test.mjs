@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { AERODROMES_LAYER, AERODROMES_PATH, aerodromesMatch, parseAerodromes } from '../scripts/lib/aerodromes.mjs';
+import { AIRWAY_LAYERS, AIRWAYS_PATH, parseAirways } from '../scripts/lib/airways.mjs';
 
 function feature(overrides = {}, geometry = { type: 'Point', coordinates: [-49.5, -10.5] }) {
   return {
@@ -159,6 +160,24 @@ test('rejeita registros que seriam descartados por codigo ou coordenadas invalid
   );
 });
 
+function airwayCollection(high, { direction = 'BOTH', ...overrides } = {}) {
+  const level = high ? 'UPPER' : 'LOWER';
+  const pk = high ? 2 : 1;
+  return collection([{
+    type: 'Feature', id: `airway.${pk}`,
+    geometry: { type: 'LineString', coordinates: [[-48, -9], [-48, -10]] },
+    properties: {
+      airwayseg_pk: pk, airway_pk: pk, text_designator: high ? 'UZ84' : 'Z84', level,
+      sequence: 10, direction, from_fix_ident: 'MOMDO', to_fix_ident: 'NOVOI',
+      from_fix_type: 'WAYPOINT', to_fix_type: 'WAYPOINT', initial_true_track: 180,
+      emenda: '2020-01-01Z', emenda_futura: null,
+    },
+  }], {
+    crs: { type: 'name', properties: { name: 'urn:ogc:def:crs:EPSG::4326' } },
+    ...overrides,
+  });
+}
+
 function sandbox(t) {
   const root = mkdtempSync(join(tmpdir(), 'atc-aerodromes-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -167,6 +186,10 @@ function sandbox(t) {
 
   const localPath = join(root, AERODROMES_PATH);
   writeFileSync(localPath, JSON.stringify(parseAerodromes(collection())) + '\n');
+  const airwaysPath = join(root, AIRWAYS_PATH);
+  writeFileSync(airwaysPath, JSON.stringify(parseAirways(airwayCollection(false), airwayCollection(true))) + '\n');
+  const airwaySourcePath = join(root, 'source-airways.json');
+  writeFileSync(airwaySourcePath, JSON.stringify([airwayCollection(false), airwayCollection(true)]));
   const metadataPath = join(root, 'src', 'data', 'metadata.json');
   writeFileSync(metadataPath, JSON.stringify({
     generated_at: new Date().toISOString(),
@@ -179,6 +202,10 @@ function sandbox(t) {
         amendment: '2026-11-26Z (1)',
         futureAmendment: '-',
       },
+      ...Object.fromEntries(AIRWAY_LAYERS.map(({ layer }) => [layer, {
+        layer, officialCount: 1, comparableCount: 1, uniqueCount: null,
+        amendment: '2020-01-01Z (1)', futureAmendment: '-',
+      }])),
     },
   }));
 
@@ -186,11 +213,14 @@ function sandbox(t) {
   writeFileSync(mockPath, [
     "import { readFileSync } from 'node:fs';",
     "const official = JSON.parse(readFileSync(new URL('./source.json', import.meta.url), 'utf8'));",
+    "const airways = JSON.parse(readFileSync(new URL('./source-airways.json', import.meta.url), 'utf8'));",
     'let requests = 0;',
     'globalThis.fetch = async (input) => {',
     '  const url = new URL(input);',
     '  const layer = url.searchParams.get("typeNames");',
     '  if (!layer) return new Response();',
+    '  if (layer === "ICA:vw_aerovia_baixa_v2") return Response.json(airways[0]);',
+    '  if (layer === "ICA:vw_aerovia_alta_v2") return Response.json(airways[1]);',
     '  if (layer !== "ICA:airport_heliport") return Response.json({ features: [] });',
     '  if (++requests > 1) throw new Error("Consulta repetida dos aerodromos");',
     '  return Response.json(official);',
@@ -199,7 +229,11 @@ function sandbox(t) {
 
   return {
     localPath,
+    airwaysPath,
     metadataPath,
+    updateAirways(lower, upper) {
+      writeFileSync(airwaySourcePath, JSON.stringify([lower, upper]));
+    },
     run(payload, script, ...args) {
       writeFileSync(join(root, 'source.json'), JSON.stringify(payload));
       const child = spawnSync(process.execPath, [
@@ -254,4 +288,46 @@ test('resposta parcial falha na checagem e preserva o arquivo durante sync', (t)
   assert.equal(sync.status, 1, sync.stderr + sync.stdout);
   assert.match(sync.stderr, /resposta incompleta/);
   assert.equal(readFileSync(fixture.localPath, 'utf8'), before);
+});
+
+test('checagem detecta conteudo de aerovia alterado mesmo com total e emenda iguais', (t) => {
+  const fixture = sandbox(t);
+  const old = readFileSync(fixture.airwaysPath, 'utf8');
+  const previousMetadata = readFileSync(fixture.metadataPath, 'utf8');
+  fixture.updateAirways(airwayCollection(false, { direction: 'BACKWARD' }), airwayCollection(true));
+
+  const check = fixture.run(collection(), 'check-data.mjs', '--fail-on-change');
+  assert.equal(check.status, 2, check.stderr + check.stdout);
+  assert.match(check.stdout, /Aerovias \(base offline\): CONTEUDO DIFERENTE/);
+  const mismatch = fixture.run(collection(), 'check-data.mjs', '--write-metadata');
+  assert.equal(mismatch.status, 2, mismatch.stderr + mismatch.stdout);
+  assert.equal(readFileSync(fixture.metadataPath, 'utf8'), previousMetadata);
+
+  const dryRun = fixture.run(collection(), 'sync-airways.mjs', '--check');
+  assert.equal(dryRun.status, 2, dryRun.stderr + dryRun.stdout);
+  assert.equal(readFileSync(fixture.airwaysPath, 'utf8'), old);
+  const sync = fixture.run(collection(), 'sync-airways.mjs');
+  assert.equal(sync.status, 0, sync.stderr + sync.stdout);
+  assert.equal(JSON.parse(readFileSync(fixture.airwaysPath, 'utf8')).airways.Z84[0].direction, 'REVERSE');
+
+  const verified = fixture.run(collection(), 'sync-airways.mjs', '--check');
+  assert.equal(verified.status, 0, verified.stderr + verified.stdout);
+  const saved = fixture.run(collection(), 'check-data.mjs', '--write-metadata');
+  assert.equal(saved.status, 0, saved.stderr + saved.stdout);
+});
+
+test('uma camada parcial de aerovias impede substituir base e metadata integrados', (t) => {
+  const fixture = sandbox(t);
+  const before = readFileSync(fixture.airwaysPath, 'utf8');
+  const previousMetadata = readFileSync(fixture.metadataPath, 'utf8');
+  fixture.updateAirways(airwayCollection(false), airwayCollection(true, { numberMatched: 2 }));
+
+  const check = fixture.run(collection(), 'check-data.mjs', '--write-metadata');
+  assert.equal(check.status, 4, check.stderr + check.stdout);
+  assert.match(check.stdout, /resposta incompleta/);
+  assert.equal(readFileSync(fixture.metadataPath, 'utf8'), previousMetadata);
+  const sync = fixture.run(collection(), 'sync-airways.mjs');
+  assert.equal(sync.status, 1, sync.stderr + sync.stdout);
+  assert.match(sync.stderr, /resposta incompleta/);
+  assert.equal(readFileSync(fixture.airwaysPath, 'utf8'), before);
 });

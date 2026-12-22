@@ -34,9 +34,10 @@ async function init() {
   initHistory(restoreConsultation);
 
   document.addEventListener('keydown', (event) => {
-    if (!event.ctrlKey || event.key !== 'Enter' || !workspace) return;
+    if (event.defaultPrevented || !event.ctrlKey || event.key !== 'Enter' || !workspace) return;
     if (document.querySelector('dialog[open], .ops-fullscreen, .modal:not(.hidden)')) return;
     const shell = document.querySelector('.pl-unified');
+    if (shell?.classList.contains('rp-editing')) return;
     if (shell?.dataset.pane === 'consult' || shell?.querySelector('.pl-quick .pl-entry[hidden]')) runOperation();
   });
 

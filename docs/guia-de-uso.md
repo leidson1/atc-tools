@@ -25,6 +25,28 @@ Os campos aceitam aeródromos, fixos e coordenadas. Ao digitar coordenadas, conf
 - **×** limpa a consulta e mantém a origem. **Limpar** na lista de aeronaves remove as aeronaves. **Desfazer** recupera a última alteração da plotagem.
 - Uma consulta rápida preserva o enquadramento quando há aeronaves, medições ou traçados. **Detalhes** enquadra o resultado. Com aeronaves marcadas, **Voltar ao painel** recupera a vista anterior.
 
+## Rota
+
+Abra **Rota** ou pressione **G** fora dos campos de texto. Em **Exemplo**, veja como a [base de aerovias](dados-de-aerovias.md) interpreta `SINOV Z84 LIBEC`. A lista mostra o rumo magnético inicial e a distância de cada trecho, além da distância total. Selecione um ponto na lista ou no mapa para consultar a radial e a distância dele até a base.
+
+- **Pelo teclado**. Cole a sequência do campo de rota do plano. Use espaços entre aeródromos, fixos, auxílios, coordenadas compactas, aerovias e trechos `DCT`. Também é possível colar a sequência no campo **Destino** da consulta rápida. **Enter** enquadra o percurso. A origem e o destino podem estar na sequência ou nos dois campos separados.
+- **Pelo mapa**. Clique para acrescentar um ponto. Se houver uma referência visível por perto, escolha o código ou a posição livre. **Shift + clique** usa o local exato. Com **Destino** preenchido, o novo ponto entra antes dele. O botão direito também oferece **Adicionar à rota**.
+- **Por posição**. Em **+ Ponto**, informe uma radial magnética da base e uma distância em NM, ou escolha **Coordenadas** e use um valor como `1015S04830W` ou `-10.25, -48.50`. Cada ponto livre recebe um nome local como `P01`.
+- **Para editar**. Arraste um ponto para movê-lo ou puxe um trecho para inserir um desvio. Se a edição atingir uma aerovia, confirme a conversão do trecho afetado em pontos ligados diretamente. **Desfazer** recupera a versão anterior. Com o cursor no texto, **Ctrl+Z** edita o texto normalmente.
+- **Para sair**. **Concluir** ou **Esc** conserva o desenho e libera o mapa para consultas, medições e plotagem. **Copiar** inclui os extremos e troca os nomes locais por coordenadas arredondadas ao segundo. A aba mantém uma rota por base até ser recarregada.
+
+O aplicativo preserva indicações reconhecidas de velocidade e nível no texto, como `N0450F350`, sem simular o voo. Quando não identifica um ponto, o sentido de uma aerovia ou sua continuidade, interrompe o desenho e indica o problema. A visualização não interpreta procedimentos SID ou STAR, nem valida níveis, restrições ou autorizações. Use apenas para estudo.
+
+### Terminal e distância ao longo da rota
+
+Com a base em `SBPJ`, abra o exemplo e escolha **Focar na terminal**. O mapa enquadra a TMA Palmas. A lista indica o ingresso, a saída e a distância percorrida dentro da área. Se a rota começa ou termina no interior, o painel sinaliza essa condição. Se houver várias passagens, cada uma tem seu número e sua distância. O total soma somente as partes internas.
+
+Selecione uma linha para destacar a posição. A radial magnética e a distância em linha direta usam a base como referência. A distância da origem acompanha os trechos da rota. **Mais perto** mostra o ponto de menor distância à base ao longo de toda a rota, inclusive entre dois fixos. Em **Espaços cruzados**, selecione outra TMA, CTR ou FIR. Em uma FIR, o mapa enquadra a parte percorrida.
+
+Passe o mouse sobre a linha nas duas vistas ou depois de concluir. A etiqueta mostra a distância percorrida desde o primeiro ponto e a que resta até o último. No celular, toque na linha em **Focar na terminal** para medir sem inserir pontos. **Rota completa** retoma a edição. A régua é geométrica e não acompanha aeronaves.
+
+O cálculo cruza o traçado horizontal com os limites disponíveis no mapa. Pode haver diferenças de arredondamento junto às bordas. Não há análise de limites verticais, horários ou condições de ativação.
+
 ## Régua e Traçado
 
 Pressione **E** e clique em A e B. O cursor mostra a leitura enquanto você escolhe o segundo ponto. A régua mantém uma medição por vez. No exemplo abaixo, a consulta e a régua usam os mesmos pontos, na mesma ordem.

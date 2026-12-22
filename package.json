@@ -9,7 +9,7 @@
     "url": "git+https://github.com/leidson1/atc-tools.git"
   },
   "bugs": "https://github.com/leidson1/atc-tools/issues",
-  "version": "0.18.0",
+  "version": "0.19.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -22,6 +22,7 @@
     "sync-aerodromes": "node scripts/sync-aerodromes.mjs",
     "sync-waypoints": "node scripts/sync-waypoints.mjs",
     "sync-airspace": "node scripts/sync-airspace.mjs",
+    "sync-airways": "node scripts/sync-airways.mjs",
     "test": "node --test"
   },
   "dependencies": {

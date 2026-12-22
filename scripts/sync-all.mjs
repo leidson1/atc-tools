@@ -22,6 +22,8 @@ function run(script, args = []) {
   console.log('');
   await run('sync-airspace.mjs');
   console.log('');
+  await run('sync-airways.mjs');
+  console.log('');
   await run('check-data.mjs', ['--write-metadata']);
   console.log('\nSync completo. Use `git diff src/` para revisar as mudancas.');
 })().catch((e) => {

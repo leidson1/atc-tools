@@ -13,7 +13,7 @@ export function displayResult(result, options = {}) {
   const resultSection = document.getElementById('rdl-result');
   resultSection.classList.remove('hidden');
   // Share only catalogue references. A free click or an aircraft report is not a fix.
-  if (['WPT', 'AD', 'HP'].includes(result.target_type)) resultSection.dataset.namedPoint = result.target_icao;
+  if (['WPT', 'AD', 'HP', 'VOR', 'DVOR', 'NDB'].includes(result.target_type)) resultSection.dataset.namedPoint = result.target_icao;
   else delete resultSection.dataset.namedPoint;
 
   document.getElementById('rdl-base-icao').textContent = result.aerodrome_icao;

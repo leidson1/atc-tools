@@ -1,0 +1,202 @@
+/* Rota shares the existing movable panel. The route ink stays distinct from
+   radial measurements, control areas and manually plotted aircraft. */
+.plot-shell { --route-ink: #ff95cc; }
+.plot-shell.pl-light { --route-ink: #a41463; }
+.pl-joined .pl-side .pl-panes .rp-open {
+  color: var(--sky);
+  font-size: 15px;
+  gap: 5px;
+  padding-inline: 7px;
+}
+.pl-joined .pl-side .pl-panes .rp-open svg { width: 17px; }
+.pl-joined .pl-side:has(.pl-entry:not([hidden])) :is(.rp-open, .rp-summary),
+.pl-joined .pl-side:not(.pl-quick) :is(.rp-open, .rp-summary) { display: none; }
+.pl-joined .pl-quick:has(.pl-entry[hidden]) .pl-panes { grid-template-columns: minmax(0, 1fr) auto auto 42px; }
+.pl-joined .pl-quick:has(.pl-entry[hidden]) .pl-panes [data-act=panel] { grid-column: 4; }
+.pl-joined .pl-quick:has(.pl-entry[hidden]) .pl-panes .pl-more { grid-column: 3; }
+.pl-joined .pl-quick:has(.pl-entry[hidden]) .rp-open { grid-column: 2; }
+.pl-joined.rp-editing .pl-side > :not(.pl-panes, #route-editor),
+.pl-joined.rp-editing .pl-panes .pl-more { display: none; }
+.pl-joined .pl-side .pl-panes .rp-open[aria-expanded=true] { color: var(--sky); font-weight: 650; }
+.pl-joined.rp-editing .pl-quick .pl-panes .rp-open { grid-column: 2 / 4; }
+.pl-joined .pl-stage .pl-quick .pl-panes .pl-float-grip { gap: 10px; }
+.pl-joined .pl-stage .pl-quick .pl-panes .pl-float-grip::before { width: 18px; }
+.pl-joined.rp-editing .pl-stage .pl-panes .pl-float-grip span:first-child { color: var(--route-ink); }
+.plot-shell .rp-summary {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: -3px 0 8px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--line);
+}
+.plot-shell .rp-summary button, .plot-shell #route-editor button {
+  min-width: 34px;
+  min-height: 34px;
+  gap: 6px;
+  padding: 0 6px;
+  font-size: 14px;
+}
+.plot-shell .rp-summary [data-rp=open] {
+  flex: 1;
+  color: var(--route-ink);
+  justify-content: start;
+}
+.plot-shell #route-editor { flex: none; min-width: 0; display: grid; grid-template-columns: minmax(0,1fr); }
+.plot-shell #route-editor label {
+  display: block;
+  font-size: 14px;
+  color: var(--muted);
+  font-weight: 600;
+  padding: 0;
+  margin: 0;
+  min-height: 0;
+  cursor: text;
+}
+.rp-fields { display: grid; grid-template-columns: minmax(0,1fr) 24px minmax(0,1fr); gap: 4px; align-items: end; }
+.rp-fields svg { transform: rotate(45deg); margin: 0 auto 10px; color: var(--muted); }
+.plot-shell #route-editor :is(input, textarea) {
+  box-sizing: border-box;
+  padding: 7px 9px;
+  font: 600 16px/1.35 var(--mono);
+  color: var(--ink);
+  text-transform: uppercase;
+  width: 100%;
+  min-width: 0;
+  height: 39px;
+  margin: 3px 0 0;
+  background: var(--raised);
+  border-radius: 7px;
+  border: 1px solid var(--edge);
+  outline: none;
+}
+.plot-shell #route-editor :is(input, textarea)::placeholder {
+  font: 400 15px 'Segoe UI', sans-serif;
+  color: var(--muted);
+  opacity: 1;
+  text-transform: none;
+}
+.plot-shell #route-editor :is(input, textarea):focus {
+  border-color: var(--sky);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--sky) 15%, transparent);
+}
+.plot-shell #route-editor [aria-invalid=true] { border-color: var(--warn); }
+.rp-line, .rp-bar, .rp-selection div { display: flex; align-items: center; gap: 4px; }
+.rp-line { margin-top: 4px; }
+.plot-shell #route-editor .rp-line label { flex: 1; color: var(--ink); font-size: 16px; }
+.plot-shell #route-editor .rp-line button { color: var(--sky); }
+.rp-box { display: grid; grid-template-columns: minmax(0,1fr) 44px; gap: 7px; }
+.plot-shell #route-editor .rp-box textarea { height: 64px; margin: 0; resize: vertical; min-height: 62px; max-height: 170px; overflow-wrap: anywhere; }
+.plot-shell #route-editor [data-rp=fit] { color: var(--surface); background: var(--sky); }
+.plot-shell #route-editor [data-rp=fit]:hover:not(:disabled) { background: color-mix(in srgb, var(--sky) 85%, var(--ink)); }
+.plot-shell #route-editor [data-rp=fit] svg { width: 22px; height: 22px; }
+.plot-shell #rp-status, .rp-foot { font-size: 14px; color: var(--muted); line-height: 1.35; }
+.plot-shell #rp-status { margin: 7px 0 10px; overflow-wrap: anywhere; }
+.plot-shell #rp-status.rp-warning { color: var(--warn); font-weight: 600; }
+.rp-bar { padding-top: 6px; border-top: 1px solid var(--line); }
+.rp-total { flex: 1; font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rp-total b { color: var(--ink); }
+.rp-list { max-height: min(32vh, 258px); overflow: auto; overscroll-behavior: contain; position: relative; }
+.plot-shell #route-editor .rp-list button {
+  display: grid;
+  grid-template-columns: 16px minmax(0,1fr) minmax(49px,auto) 40px 73px;
+  width: 100%;
+  border: 0;
+  gap: 4px;
+  padding: 0 4px 0 2px;
+  min-height: 39px;
+  text-align: left;
+  font: 500 15px var(--mono);
+  color: var(--ink);
+  border-radius: 6px;
+}
+.plot-shell #route-editor .rp-list button:focus-visible { outline-offset: -2px; }
+.rp-list button[aria-pressed=true] { background: color-mix(in srgb, var(--route-ink) 9%, var(--surface)); }
+.rp-id { font-weight: 700; white-space: normal; overflow-wrap: anywhere; }
+.rp-deg, .rp-nm { text-align: right; }
+.rp-via { color: var(--muted); font: 500 14px 'Segoe UI', sans-serif; }
+.rp-line-node { display: grid; position: relative; align-self: stretch; justify-items: center; align-items: center; }
+.rp-line-node::before { content: ''; width: 2px; position: absolute; inset-block: 0; background: var(--route-ink); }
+.rp-list button:first-child .rp-line-node::before { top: 50%; }
+.rp-list button:last-child .rp-line-node::before { bottom: 50%; }
+.rp-line-node::after {
+  content: '';
+  position: relative;
+  background: var(--surface);
+  border: 2px solid var(--route-ink);
+  border-radius: 50%;
+  width: 5px;
+  height: 5px;
+}
+.rp-list button:is(:first-child,:last-child,[aria-pressed=true]) .rp-line-node::after { background: var(--route-ink); }
+.rp-selection:not(:empty) {
+  margin: 5px 0;
+  padding: 8px 9px 3px;
+  background: var(--raised);
+  border-radius: 7px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.rp-selection div { flex-wrap: wrap; }
+.rp-selection div :is(b, button) { margin-left: auto; }
+.rp-selection strong { color: var(--route-ink); overflow-wrap: anywhere; }
+.rp-foot:not(:empty) { margin-top: 7px; border-top: 1px solid var(--line); padding-top: 8px; white-space: pre-line; }
+.rp-polar { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pl-popup .rp-polar label, .pl-popup :is(.rp-polar,.rp-coordinate) input { min-width: 0; width: 100%; box-sizing: border-box; }
+.pl-popup :is(.rp-polar,.rp-coordinate) input { font: 600 17px var(--mono); }
+.pl-popup .rp-method button { white-space: normal; line-height: 1.2; }
+.pl-popup .rp-error { color: var(--warn); }
+.rp-map {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+  stroke: var(--route-ink);
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.rp-casing { stroke: var(--surface); stroke-width: 5px; opacity: .87; }
+.rp-course { stroke-width: 2.6px; }
+.rp-hot { stroke-width: 4px; }
+.rp-arrow { stroke-width: 3px; }
+.rp-node { fill: var(--surface); stroke-width: 2.5px; }
+.rp-cap { stroke: var(--surface); fill: var(--route-ink); stroke-width: 2px; }
+.rp-ring { stroke-width: 1.7px; }
+.rp-point-name rect { fill: var(--surface); stroke: none; opacity: .94; }
+.rp-point-name text {
+  fill: var(--route-ink);
+  stroke: none;
+  font: 700 14px var(--mono);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.rp-point-name.rp-active rect { fill: var(--route-ink); }
+.rp-point-name.rp-active text { fill: var(--surface); }
+.rp-edge, .rp-handle { stroke: transparent; stroke-width: 16px; touch-action: none; }
+.rp-handle { fill: transparent; stroke-width: 0; }
+.rp-editable .rp-edge { pointer-events: stroke; cursor: copy; }
+.rp-editable .rp-handle { pointer-events: all; cursor: grab; }
+.rp-preview { stroke-width: 2.7px; stroke-dasharray: 6 5; }
+@media (max-width: 760px) {
+  .pl-joined.pl-open .pl-side.pl-quick:has(.pl-entry[hidden]) .pl-panes::before { content: 'Consulta'; }
+  .pl-joined.pl-open.rp-editing .pl-side.pl-quick:has(.pl-entry[hidden]) .pl-panes::before { content: 'Rota'; color: var(--route-ink); }
+  .pl-joined:not(.pl-open) .pl-quick:has(.pl-entry[hidden]) .pl-panes [data-act=open-joined] { grid-column: 1; }
+  .pl-joined:not(.pl-open) .pl-panes .rp-open { grid-column: 2 / 4; }
+  .pl-joined.rp-editing .rp-list { max-height: none; }
+  .plot-shell #route-editor .rp-list button, .plot-shell #route-editor button, .plot-shell .rp-summary button { min-height: 42px; }
+  .pl-joined.rp-editing.pl-open:not(.pl-tall) .pl-quick { --sheet-height: min(45%, 376px, max(142px, calc(100% - 240px))); }
+  .plot-shell #route-editor .rp-box textarea { resize: none; height: 49px; min-height: 49px; padding: 4px 8px; line-height: 1.2; }
+  .plot-shell #rp-status { margin: 4px 0 6px; }
+  .rp-bar { padding-top: 0; }
+  .rp-line { margin-top: 0; }
+  .plot-shell #route-editor .rp-line button { min-height: 36px; }
+  .rp-box { grid-template-columns: minmax(0,1fr) 48px; }
+}
+@media (max-width: 345px) {
+  .pl-joined .pl-quick .pl-panes .pl-more svg, .pl-joined .pl-quick .pl-panes .rp-open svg { display:none; }
+  .pl-joined .pl-quick .pl-panes button { padding-inline: 4px; font-size: 14px; }
+  .plot-shell #route-editor .rp-list button { font-size: 14px; grid-template-columns: 12px minmax(0,1fr) auto 34px 69px; }
+}

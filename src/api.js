@@ -10,6 +10,7 @@ import { distanceNm } from './lib/haversine.js';
 import { declinationForBase } from './lib/magnetic.js';
 import { getConfig, saveConfig } from './lib/storage.js';
 import { parseCoordinate } from './lib/coord-parser.js';
+import routeData from './data/airways.json' with { type: 'json' };
 
 function aerodromeToNavPoint(info) {
   const type = info.type === 'HP' ? 'HP' : 'AD';
@@ -90,7 +91,11 @@ export async function calculateRdlBatch(aerodromeIcao, points) {
 export function lookupNamedPoint(identifier) {
   const id = identifier.trim().toUpperCase();
   const aero = getAerodrome(id);
-  return aero ? aerodromeToNavPoint(aero) : getWaypoint(id);
+  if (aero) return aerodromeToNavPoint(aero);
+  const waypoint = getWaypoint(id);
+  if (waypoint || !Object.hasOwn(routeData.points, id)) return waypoint;
+  const aid = routeData.points[id];
+  return { identifier: id, point_type: aid.type, name: id, lat: aid.lat, lon: aid.lon, info: aid.type };
 }
 
 export async function lookupPoint(identifier) {

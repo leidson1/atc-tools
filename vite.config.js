@@ -15,8 +15,9 @@ const DATA_FILES = [
   'src/tma-boundaries.json',
   'src/ctr-boundaries.json',
   'src/fir-boundaries.json',
+  'src/data/airways.json',
 ];
-const DATA_LAYERS = ['ICA:airport_heliport', 'ICA:waypoint_aisweb', 'ICA:TMA', 'ICA:CTR', 'ICA:fir'];
+const DATA_LAYERS = ['ICA:airport_heliport', 'ICA:waypoint_aisweb', 'ICA:TMA', 'ICA:CTR', 'ICA:fir', 'ICA:vw_aerovia_baixa_v2', 'ICA:vw_aerovia_alta_v2'];
 
 // Identifica os dados embutidos neste build, para o aviso de atualizacao da
 // copia offline. Nao pode ser o generated_at do metadata: ele muda a cada
@@ -50,8 +51,12 @@ function readDataInfo() {
     // virgula quando a camada esta mista. Fica a mais recente.
     const datas = DATA_LAYERS.flatMap(
       (l) => meta.layers?.[l]?.amendment?.match(/\d{4}-\d{2}-\d{2}/g) || []
-    ).sort();
-    amendment = datas.at(-1) || null;
+    );
+    // A base de aerovias declara sua propria emenda, inclusive quando e
+    // atualizada separadamente e o metadata geral ainda nao foi regravado.
+    const airwayData = JSON.parse(readFileSync(new URL('./src/data/airways.json', import.meta.url), 'utf8'));
+    if (/^\d{4}-\d{2}-\d{2}$/.test(airwayData.amendment)) datas.push(airwayData.amendment);
+    amendment = datas.sort().at(-1) || null;
   } catch {
     amendment = null;
   }

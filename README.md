@@ -23,6 +23,8 @@ O **×** limpa o destino e o resultado. A origem, os desenhos e as aeronaves per
 | Consultar a radial da base | Clique no mapa. Para consultar uma aeronave marcada, pressione **R** antes do clique. |
 | Medir de A até B | Pressione **E** e clique nos dois pontos. A [Régua](docs/imagens/regua.png) encaixa nos pontos da consulta. |
 | Desenhar vários trechos | Pressione **T**, clique nos vértices e finalize com **Enter**. Em **Gerenciar**, dê um nome ao traçado ou apague uma linha. |
+| Montar uma rota | Abra [Rota](docs/guia-de-uso.md#rota) com **G**, cole `SINOV Z84 LIBEC` e pressione **Enter**. Clique para acrescentar pontos livres, arraste a linha para inserir um ponto ou use **+ Ponto** para informar radial e distância. |
+| Estudar um cruzamento | Escolha **Focar na terminal** para ver cada passagem e a menor distância à base. Passe o mouse sobre a linha para [medir o percurso](docs/guia-de-uso.md#terminal-e-distância-ao-longo-da-rota). |
 | Examinar ingressos em FIR e TMA | Abra **FIR/TMA** na rota. A [janela de ingressos](docs/imagens/ingressos.png) distingue a distância desde a origem da distância até a base. |
 | Experimentar a plotagem | Clique em **Ver exemplo** para carregar três aeronaves fictícias. Use **N** para criar, **P** para atualizar a posição e **H** para alterar a proa. |
 | Explorar as fichas | Abra **Apoio** e procure por nome, cor ou anexo. **PDF** abre a ficha sem iniciar uma sessão. |

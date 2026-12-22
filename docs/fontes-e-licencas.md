@@ -16,6 +16,7 @@ A licença do projeto não concede, por si só, direitos sobre materiais de outr
 
 | Material | Origem e condições |
 | --- | --- |
+| Aerovias | Segmentos de alta e baixa e coordenadas de seus pontos, extraídos do GeoAISWEB do DECEA. Consulte as [camadas, a emenda e os limites de uso](dados-de-aerovias.md). |
 | Mapa interativo | [Leaflet 1.9.4](https://github.com/Leaflet/Leaflet/blob/v1.9.4/LICENSE), BSD 2-Clause. Conserve o copyright, as condições e a exclusão de responsabilidade da biblioteca. |
 | Municípios brasileiros | [Kelvin S. do Prado](https://github.com/kelvins/municipios-brasileiros), sob [licença MIT própria](../src/plot/geography/MUNICIPIOS-LICENSE.txt). A seleção e as adaptações estão nas [notas de localidades](../src/plot/geography/FONTES-LOCALIDADES.md). |
 | Hidrografia e vias de Palmas | Dados © [contribuidores do OpenStreetMap](https://www.openstreetmap.org/copyright), sob [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Mantenha a atribuição no mapa. Consulte os [detalhes da extração](../src/plot/geography/FONTES-AGUA-PJ.md) e as condições aplicáveis à distribuição de uma base derivada. |

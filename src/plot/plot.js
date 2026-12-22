@@ -20,6 +20,7 @@ import './plot.css';
 import './workspace.css';
 import './tools.css';
 import './consultation.css';
+import { createRouteEditor } from './route-editor.js';
 import { referenceFor, speedField, predict, estimatesBlock } from './performance.js';
 
 const sessions = new Map();
@@ -81,7 +82,7 @@ export function openPlot(info, { onConsult, onClear, onFocusConsultation, neares
     cursor = null,
     message = '';
   const draftPath = [];
-  let nameEdit = null;
+  let nameEdit = null, route;
   const shell = document.createElement('div');
   const isLight = localStorage.getItem('atc-theme') !== 'dark';
   document.documentElement.dataset.theme = isLight ? 'light' : 'dark';
@@ -155,7 +156,7 @@ export function openPlot(info, { onConsult, onClear, onFocusConsultation, neares
     map.setView(center, zoom, { animate: false });
   }
   // Read the current session when a result arrives, including after undo.
-  const viewport = createPlotViewport(map, () => mode === 'select' && !state.marks.length &&
+  const viewport = createPlotViewport(map, () => mode === 'select' && !route?.visible() && !state.marks.length &&
     !state.traces.length && !state.measurement);
   const basemap = createPlotBase(map, base, decl);
   basemap.setOptions({ light: isLight });
@@ -164,6 +165,7 @@ export function openPlot(info, { onConsult, onClear, onFocusConsultation, neares
     '.pl-side,.pl-tag,.pl-tools,.pl-tip,.pl-measures,.pl-zoom,.pl-layers,.pl-map-attribution,.rdl-map-label-tag,.rdl-map-label-details',
   );
   let lastMouse = null;
+  let touchProbe = false;
   function setLayers(open) {
     $('.pl-layers').hidden = !open;
     action('layers').setAttribute('aria-expanded', String(open));
@@ -240,7 +242,10 @@ export function openPlot(info, { onConsult, onClear, onFocusConsultation, neares
     current.addTo(map);
   }
   const draw = createDrawing(map, stage, base, decl, {
-    reserve: basemap.reserve,
+    reserve(rects, tracks) {
+      route?.render(rects);
+      basemap.reserve(rects, tracks);
+    },
     editHeading,
     rename,
     select(id) {
@@ -397,6 +402,7 @@ export function openPlot(info, { onConsult, onClear, onFocusConsultation, neares
     setMode('select');
   }
   function setMode(next) {
+    route?.close();
     mode = next === 'move' && !chosen() ? 'new' : next;
     highlighted = -1;
     entryPreview = cursor = first = null;
@@ -451,7 +457,7 @@ export function openPlot(info, { onConsult, onClear, onFocusConsultation, neares
     shell.focus({ preventScroll: true });
     $('.pl-side').scrollTop = 0;
     if (pos.lat === base.lat && pos.lon === base.lon) return;
-    onConsult(pos.lat, pos.lon, target);
+    onConsult(pos.lat, pos.lon, route.isFree(pos) ? undefined : target);
   }
   const traceList = createTraceList(shell, measureLeg, {
     remove(id) {
@@ -526,7 +532,9 @@ export function openPlot(info, { onConsult, onClear, onFocusConsultation, neares
   function pointAt(e) {
     const { lat, lng } = e.latlng.wrap();
     const pos = { lat, lon: lng };
+    const node = route.nearest(e.containerPoint);
     if (mode === 'new' || mode === 'move') {
+      if (node && node.id !== base.id) return { pos: node, label: node.id };
       const point = nearestConsultationPoint?.(e.containerPoint, 9);
       const fix = point?.id ? { lat: point.lat, lon: point.lon, id: point.id } : basemap.nearest(e.latlng, 10);
       // The base has no radial of its own. Keep the area around it clickable.
@@ -538,6 +546,7 @@ export function openPlot(info, { onConsult, onClear, onFocusConsultation, neares
     }));
     const nearest = candidates.sort((a, b) => a.d - b.d)[0];
     if (nearest && nearest.d <= 12) return { id: nearest.id, pos: nearest.pos, label: nearest.name, estimated: nearest.estimated };
+    if (node) return { pos: node, label: node.id };
     if (mode === 'trace' || mode === 'ruler' || mode === 'orient' || e.type === 'contextmenu') {
       const point = nearestConsultationPoint?.(e.containerPoint, 9);
       if (point) return { pos: { lat: point.lat, lon: point.lon, id: point.id },
@@ -552,6 +561,11 @@ export function openPlot(info, { onConsult, onClear, onFocusConsultation, neares
       return;
     }
     if (mode === 'trace' && e.originalEvent?.detail > 1) return;
+    if (route.editing()) {
+      touchProbe = route.focused() && (e.originalEvent?.pointerType === 'touch' ||
+        e.originalEvent?.sourceCapabilities?.firesTouchEvents || lastPointerType === 'touch');
+      return route.add(e);
+    }
     const { id, pos, label, estimated } = pointAt(e);
     if (mode === 'select') {
       if (e.originalEvent?.detail > 1) return;
@@ -561,7 +575,7 @@ export function openPlot(info, { onConsult, onClear, onFocusConsultation, neares
   });
   map.on('dblclick', e => {
     if (mode === 'trace') return finishTrace();
-    if (mode !== 'select') return;
+    if (mode !== 'select' || route.editing()) return;
     const { id } = pointAt(e);
     if (id) editHeading(id);
   });
@@ -599,7 +613,12 @@ export function openPlot(info, { onConsult, onClear, onFocusConsultation, neares
       { label: 'Régua daqui', icon: 'ruler', shortcut: 'E', action: fromHere('ruler') },
       { label: 'Traçado daqui', icon: 'trace', shortcut: 'T', action: fromHere('trace') },
     );
-    if (!id && !atBase) items.push({ label: 'Nova aeronave aqui', icon: 'plane', shortcut: 'N', action: fromHere('new') });
+    if (!id) {
+      const containerPoint = project(pos);
+      items.push({ label: 'Adicionar à rota', icon: 'route', shortcut: 'G',
+        action: () => route.add({ originalEvent: event, containerPoint, latlng: L.latLng(pos.lat, pos.lon) }) });
+      if (!atBase) items.push({ label: 'Nova aeronave aqui', icon: 'plane', shortcut: 'N', action: fromHere('new') });
+    }
     contextMenu.open({ x: event.clientX, y: event.clientY, title, items, trigger });
   }
   map.on('contextmenu', e => openPointMenu(e.originalEvent, pointAt(e)));
@@ -619,11 +638,13 @@ export function openPlot(info, { onConsult, onClear, onFocusConsultation, neares
     )
       return;
     lastMouse = e;
+    if (mode === 'select' && route.hover(e.containerPoint)) return;
     const { pos, label, estimated } = pointAt(e);
     cursor = mode === 'new' || mode === 'move' ? entry.previewAt(pos) : pos;
     const origin = currentOrigin() || base;
     const starting = (mode === 'trace' && !draftPath.length) || (mode === 'ruler' && !first);
-    const prefix = starting ? (mode === 'trace' ? 'Traçado · início' : 'Régua · ponto A')
+    const prefix = route.editing() ? 'Rota · ' + base.id
+      : starting ? (mode === 'trace' ? 'Traçado · início' : 'Régua · ponto A')
       : mode === 'orient'
         ? 'Proa · ' + chosen().name
         : mode === 'trace' && draftPath.length
@@ -644,18 +665,35 @@ export function openPlot(info, { onConsult, onClear, onFocusConsultation, neares
     hint.display(e.containerPoint, title, value, anchor);
   }
   map.on('mousemove', hover);
+  // In the editor, the SVG receives the pointer so the user can drag a leg.
+  // In consultation and analysis, Leaflet owns it and the map stays pannable.
+  stage.addEventListener('mousemove', e => {
+    if (e.buttons || !e.target.closest('.rp-editable') || popup.open ||
+        !$('.pl-context-menu').hidden || !$('.pl-layers').hidden) return;
+    route.hover(map.mouseEventToContainerPoint(e), 11);
+  });
   function clearPointer() {
     hint.hide();
+    route?.clearProbe();
     lastMouse = null;
     cursor = entryPreview;
     $('.pl-current').textContent = 'Radial e distância';
-    paint();
+    if (mode !== 'select') paint();
   }
-  map.on('mouseout movestart', clearPointer);
+  // Touch browsers synthesize a mouseout just after the tap. Keep the
+  // reading pinned until the next gesture instead of flashing it for a frame.
+  let lastPointerType;
+  const leave = () => { if (!touchProbe) clearPointer(); };
+  map.on('mouseout', leave);
+  map.on('movestart', clearPointer);
   map.on('move zoom resize rdllabelmove', paint);
-  stage.addEventListener('pointerleave', clearPointer);
-  stage.addEventListener('pointerdown', () => {
+  stage.addEventListener('pointerleave', leave);
+  stage.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') touchProbe = false; });
+  stage.addEventListener('pointerdown', e => {
+    lastPointerType = e.pointerType;
+    touchProbe = false;
     hint.hide();
+    route?.clearProbe();
     lastMouse = null;
   });
 
@@ -945,6 +983,7 @@ export function openPlot(info, { onConsult, onClear, onFocusConsultation, neares
       setMode('select');
     },
     undo: () => {
+      if (route.editing()) return route.undo();
       if (mode === 'trace') {
         draftPath.pop();
         message = '';
@@ -1037,8 +1076,9 @@ export function openPlot(info, { onConsult, onClear, onFocusConsultation, neares
     if (e.defaultPrevented || e.isComposing || popup.open ||
         document.querySelector('.ops-fullscreen, .modal:not(.hidden), dialog[open]') ||
         e.target.closest('.map-picker[data-open]')) return;
+    if (route.key(e)) return;
     // Search and flight parameters retain native typing, submission and undo.
-    if (e.target.closest('.pl-lookup') && e.target.matches('input, textarea, select, [contenteditable]')) {
+    if (e.target.closest('.pl-lookup, #route-editor') && e.target.matches('input, textarea, select, [contenteditable]')) {
       if (e.key === 'Escape') shell.focus({ preventScroll: true });
       return;
     }
@@ -1110,8 +1150,29 @@ export function openPlot(info, { onConsult, onClear, onFocusConsultation, neares
     map.remove();
     shell.remove();
   }
+  route = createRouteEditor({
+    shell, stage, session, map, base, decl, panel, contextMenu, ensureVisible, paint, form,
+    showReading(pixel, reading) {
+      const { title, value, elapsed, remaining } = reading;
+      $('.pl-current').textContent = value + ' · Percorrido ' + elapsed + ' · Restante ' + remaining;
+      hint.display(pixel, title, value, project(base), reading);
+    },
+    hideReading() {
+      touchProbe = false;
+      hint.hide();
+      $('.pl-current').textContent = 'Radial e distância';
+    },
+    start() {
+      setPane('aircraft');
+      setMode('select');
+      onClear();
+    },
+    findPoint: latlng => basemap.nearest(latlng, 10),
+    resetUndo() { action('undo').disabled = !session.undo.length; },
+  });
   setPane(initialPane);
   render();
+  route.restore();
   shell.focus({ preventScroll: true });
   return {
     map, destroy, fitConsultation: viewport.fitConsultation,

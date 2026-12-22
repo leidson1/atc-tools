@@ -7,11 +7,11 @@ export function cursorReadout(container, avoidSelector) {
   const box = document.createElement('div');
   box.className = 'map-pointer-value';
   box.hidden = true;
-  box.innerHTML = '<span></span><strong></strong>';
+  box.innerHTML = '<span></span><strong></strong><div class="map-route-distances" hidden><span>Percorrido</span><span>Restante</span><b></b><b></b></div>';
   box.setAttribute('aria-hidden', 'true');
   container.appendChild(box);
-  const [caption, value] = box.children;
-  function display(p, title, number, origin) {
+  const [caption, value, distances] = box.children;
+  function display(p, title, number, origin, route) {
     const mode = cursorMode();
     if (mode === 'off') {
       box.hidden = true;
@@ -22,6 +22,11 @@ export function cursorReadout(container, avoidSelector) {
     caption.hidden = mode === 'compact' && /^Radial · [A-Z0-9]+$/.test(title);
     caption.textContent = title;
     value.textContent = number;
+    distances.hidden = !route;
+    if (route) {
+      distances.children[2].textContent = route.elapsed;
+      distances.children[3].textContent = route.remaining;
+    }
     box.hidden = false;
     const { left, top, width, height } = container.getBoundingClientRect();
     const w = box.offsetWidth,

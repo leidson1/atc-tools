@@ -2,6 +2,9 @@ import appLicense from '../../LICENSE?raw';
 import leafletLicense from 'leaflet/LICENSE?raw';
 import citiesLicense from './geography/MUNICIPIOS-LICENSE.txt?raw';
 const paths = {
+  route: 'M6 17a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5ZM18 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5ZM8.5 19.5h8a3.75 3.75 0 0 0 0-7.5h-9a3.75 3.75 0 0 1 0-7.5h8',
+  frame: 'M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5M8 12h8M12 8v8',
+  copy: 'M8 8h12v13H8zM4 16V4h12',
   radar: 'M21.5 12a9.5 9.5 0 1 1-9.5-9.5 M17 12a5 5 0 1 1-5-5 M12 12l8.5-8.5 M11 12h2 M12 11v2',
   trace: 'M5 18 10 8l5 7 4-9 M7 19a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M12 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M21 4a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
   draw: 'M7 16 17 7 M5 15a3 3 0 1 0 .01 0 M19 2a3 3 0 1 0 .01 0',
@@ -47,17 +50,20 @@ export function layout(base) {
     ${button('theme', 'sun', 'Alternar tema')}
     </div>
     <div class="pl-work">
-      <aside class="pl-side" id="plot-panel" aria-label="Consulta e aeronaves">
+      <aside class="pl-side" id="plot-panel" aria-label="Consulta, rota e aeronaves">
         <div class="pl-panes" role="group" aria-label="Conteúdo do painel">
           <div class="pl-float-grip" role="group" tabindex="0" aria-label="Mover painel com as setas" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight" title="Arraste para mover o painel">
             <span>${icon('target')}Consulta</span><span>${icon('plane')}Aeronaves</span>
           </div>
           <button type="button" class="pl-grip" aria-label="Ampliar painel"></button>
           <button type="button" data-act="open-joined">Consulta e aeronaves</button>
+          <button type="button" class="rp-open" aria-expanded="false" aria-controls="route-editor" aria-keyshortcuts="G" title="Montar rota (G)">${icon('route')}<span>Rota</span></button>
           <button type="button" class="pl-more">${icon('map')}<span>Detalhes</span></button>
           ${button('panel', 'minus', 'Recolher painel', '', 'aria-controls="plot-panel" aria-expanded="true"')}
         </div>
         <div class="pl-lookup"></div>
+        <section id="route-editor" aria-label="Editar rota" hidden></section>
+        <div class="rp-summary" hidden></div>
         <div class="pl-upper">
           <div class="pl-create">
             ${button('new', 'add', 'Nova aeronave', 'Nova aeronave')}
@@ -145,6 +151,12 @@ export const help = `<h2 tabindex="-1">Como usar o mapa
   <p>Em <b>Nova aeronave</b>, a velocidade no solo (GS) é opcional. Use <b>Ver perfis</b> para escolher um exemplo. Na ficha da aeronave, <b>Estimativas</b> mostra os cálculos e permite alterar a GS.</p>
   <h3>Posição estimada</h3>
   <p>Ao atualizar, marque <b>Estimar pela proa anterior</b> se tiver só a radial ou só a distância. Confira a prévia marcada com <b>≈</b>. Se não houver um único cruzamento à frente, informe as duas medidas. A estimativa usa a proa anterior mesmo que você digite uma nova.</p>
+  <h3>Rota</h3>
+  <p>Pressione <b>G</b> e cole o campo de rota. Experimente <b>SINOV Z84 LIBEC</b>. Informe origem e destino à parte se necessário. <b>Enter</b> enquadra o percurso. Se um ponto ou uma ligação ficar pendente, corrija o texto para ver o desenho.</p>
+  <p>Em <b>Focar na terminal</b>, veja as passagens pela TMA e o ponto da rota mais próximo da base. Clique numa linha para localizá-la ou escolha outra TMA, CTR ou FIR em <b>Espaços cruzados</b>. O cálculo é horizontal e não considera altitude. <b>Rota completa</b> volta à edição.</p>
+  <p>Passe o mouse sobre a linha para ver a radial e a distância da base, quanto do trajeto já percorreu até aquele ponto e quanto resta. No celular, toque na linha em <b>Focar na terminal</b>. Essa régua mede o percurso desenhado.</p>
+  <p>Clique no mapa para acrescentar pontos. Use <b>Shift + clique</b> para marcar exatamente onde clicou, ou <b>+ Ponto</b> para gerar uma posição por radial e distância da base ou por coordenadas. Arraste a linha para inserir uma posição ou o ponto para movê-lo. Editar uma aerovia pede confirmação e transforma a parte afetada em trechos diretos.</p>
+  <p>Selecione um ponto para consultar a radial da base ou removê-lo. <b>Concluir</b> ou <b>Esc</b> mantém a rota no mapa. Copiar substitui os pontos livres por coordenadas. A representação é para estudo e não valida o plano de voo, procedimentos ou níveis.</p>
   <h3>Régua e traçados</h3>
   <p><b>E</b> mede entre dois pontos. <b>T</b> inicia um traçado por cliques. O rumo usa a declinação do início de cada trecho. A régua e o traçado encaixam nos pontos da consulta mesmo com a camada de fixos desligada. Use <b>Enter</b> ou <b>Concluir</b> para terminar. Durante o desenho, <b>Ctrl+Z</b> retira o último ponto. <b>Esc</b> cancela o gesto e <b>S</b> volta à seleção.</p>
   <p>Em <b>Gerenciar</b>, clique no traçado para destacá-lo. Use o lápis para dar um nome ou salve em branco para voltar ao número. A lixeira apaga a linha. <b>Desfazer</b> ou <b>Ctrl+Z</b> reverte a alteração.</p>

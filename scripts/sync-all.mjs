@@ -1,32 +1,53 @@
 #!/usr/bin/env node
 // Run all official data syncs sequentially.
-import { spawn } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { dataRoot } from './lib/sync.mjs';
+import { WAIT_FOR_AMENDMENT } from './lib/amendments.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
+const files = [
+  'src/data/aerodromes.json', 'src/data/waypoints.json', 'src/data/airways.json',
+  'src/fir-boundaries.json', 'src/tma-boundaries.json', 'src/ctr-boundaries.json',
+  'src/data/metadata.json',
+];
 
-function run(script, args = []) {
-  return new Promise((resolveP, rejectP) => {
-    const child = spawn('node', [resolve(__dirname, script), ...args], { stdio: 'inherit' });
-    child.on('exit', (code) => {
-      code === 0 ? resolveP() : rejectP(new Error(`${script} exited with code ${code}`));
+// Não misture ciclos se a fonte trocar de emenda durante a sincronização.
+// A nova base só sai da pasta temporária após a conferência dos metadados.
+function sync(stage) {
+  mkdirSync(resolve(stage, 'src/data'), { recursive: true });
+  const previous = 'src/data/airways.json';
+  if (existsSync(resolve(dataRoot, previous))) {
+    copyFileSync(resolve(dataRoot, previous), resolve(stage, previous));
+  }
+
+  for (const [script, ...args] of [
+    ['sync-airways.mjs'], ['sync-aerodromes.mjs'], ['sync-waypoints.mjs'],
+    ['sync-airspace.mjs'], ['check-data.mjs', '--write-metadata'],
+  ]) {
+    const result = spawnSync(process.execPath, [resolve(__dirname, script), ...args], {
+      stdio: 'inherit', env: { ...process.env, ATC_SYNC_ROOT: stage },
     });
-  });
+    if (result.error) throw result.error;
+    if (result.status === WAIT_FOR_AMENDMENT) {
+      console.log('Atualizacao adiada. Arquivos locais preservados.');
+      return WAIT_FOR_AMENDMENT;
+    }
+    if (result.status !== 0) throw new Error(`${script} exited with code ${result.status}`);
+  }
+
+  mkdirSync(resolve(dataRoot, 'src/data'), { recursive: true });
+  for (const file of files) copyFileSync(resolve(stage, file), resolve(dataRoot, file));
+  console.log('\nSync completo. Use `git diff src/` para revisar as mudancas.');
+  return 0;
 }
 
-(async () => {
-  await run('sync-aerodromes.mjs');
-  console.log('');
-  await run('sync-waypoints.mjs');
-  console.log('');
-  await run('sync-airspace.mjs');
-  console.log('');
-  await run('sync-airways.mjs');
-  console.log('');
-  await run('check-data.mjs', ['--write-metadata']);
-  console.log('\nSync completo. Use `git diff src/` para revisar as mudancas.');
-})().catch((e) => {
-  console.error(e);
-  process.exit(1);
-});
+const stage = mkdtempSync(resolve(tmpdir(), 'atc-sync-'));
+try {
+  process.exitCode = sync(stage);
+} finally {
+  rmSync(stage, { recursive: true, force: true });
+}

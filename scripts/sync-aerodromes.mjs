@@ -3,11 +3,10 @@
 
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { dataRoot as ROOT, reportSyncError } from './lib/sync.mjs';
+import { assertCurrentAmendments } from './lib/amendments.mjs';
 import { AERODROMES_LAYER, AERODROMES_PATH, parseAerodromes } from './lib/aerodromes.mjs';
 import { fetchWfs } from './lib/decea-fetch.mjs';
-
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 async function main() {
   console.log(`Sincronizando aerodromos/helipontos do GeoAISWEB (${AERODROMES_LAYER})...`);
@@ -25,6 +24,7 @@ async function main() {
 
   const data = await res.json();
   const aerodromes = parseAerodromes(data);
+  assertCurrentAmendments(data.features.map(f => f.properties?.emenda));
   const outPath = resolve(ROOT, AERODROMES_PATH);
   mkdirSync(dirname(outPath), { recursive: true });
   writeFileSync(outPath, JSON.stringify(aerodromes) + '\n');
@@ -46,7 +46,4 @@ async function main() {
   }
 }
 
-main().catch((e) => {
-  console.error(e);
-  process.exit(1);
-});
+main().catch(reportSyncError);

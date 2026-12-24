@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { airwaysMatch, assertSafeAirwaysReplacement, parseAirways } from '../scripts/lib/airways.mjs';
+import { UpcomingAmendmentError } from '../scripts/lib/amendments.mjs';
 
 const asOf = '2020-02-01';
 
@@ -67,10 +68,42 @@ test('rejeita respostas incompletas, vazias, sem total confirmado ou com CRS ine
   assert.throws(() => parse(collection([feature()]), collection([upper()], { numberMatched: 2 })), /resposta incompleta/);
 });
 
-test('rejeita emenda futura, mista ou invalida', () => {
-  assert.throws(() => parse(collection([feature({ amendment: '2020-03-01Z' })])), /emenda futura/);
+test('aguarda somente a emenda integra de amanha e aceita o mesmo pacote na data UTC', () => {
+  const amendment = '2020-02-02Z';
+  const low = collection([feature({ amendment })]);
+  const high = collection([upper({ amendment })]);
+  assert.throws(() => parse(low, high), UpcomingAmendmentError);
+  assert.equal(parseAirways(low, high, { asOf: '2020-02-02' }).amendment, '2020-02-02');
+  assert.throws(() => parse(low, collection([upper({ amendment })], { numberMatched: 2 })), /incompleta/);
+  assert.throws(() => parse(low, collection([upper({ amendment, track: 0 })])), /rumo verdadeiro/);
+  assert.throws(() => parse(low), /emendas vigentes diferentes/);
+});
+
+test('rejeita emenda distante, mista ou invalida', () => {
+  const amendment = '2020-03-01Z';
+  assert.throws(() => parse(collection([feature({ amendment })]), collection([upper({ amendment })])), /fora da janela/);
   assert.throws(() => parse(collection([feature()]), collection([upper({ amendment: '2020-01-02Z' })])), /emendas vigentes diferentes/);
   assert.throws(() => parse(collection([feature({ amendment: '2020-02-30Z' })])), /emenda invalida/);
+});
+
+test('integra trechos de alta e baixa pela mesma chave oficial sem criar ligacoes', () => {
+  // Como na UZ44 de 24/12/2026, o trecho central vem na camada inferior.
+  const first = feature({ id: 'UZ44', level: 'UPPER', pk: 10, seq: 60, from: 'ILMAB', to: 'ILPED' });
+  const middle = feature({ id: 'UZ44', pk: 11, seq: 70, from: 'ILPED', to: 'NISTU',
+    coordinates: [[-48, -10], [-48, -11]] });
+  const last = feature({ id: 'UZ44', level: 'UPPER', pk: 12, seq: 80, from: 'NISTU', to: 'ADA',
+    coordinates: [[-48, -11], [-48, -12]] });
+  const high = collection([last, first]);
+  const low = collection([middle]);
+  assert.throws(() => parse(low, high), /designador ambiguo/);
+  middle.properties.airway_pk = first.properties.airway_pk;
+  const segments = parse(low, high).airways.UZ44;
+  assert.deepEqual(segments.map(s => [s.from, s.to]), [['ILMAB', 'ILPED'], ['ILPED', 'NISTU'], ['NISTU', 'ADA']]);
+  middle.properties.level = 'UPPER';
+  assert.throws(() => parse(low, high), /camada invalida/);
+  middle.properties.level = 'LOWER';
+  middle.properties.to_fix_ident = 'OTHER';
+  assert.throws(() => parse(low, high), /cadeia interrompida/);
 });
 
 test('rejeita extremos geograficamente ambiguos ou tipos divergentes', () => {

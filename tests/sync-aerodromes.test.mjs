@@ -160,7 +160,7 @@ test('rejeita registros que seriam descartados por codigo ou coordenadas invalid
   );
 });
 
-function airwayCollection(high, { direction = 'BOTH', ...overrides } = {}) {
+function airwayCollection(high, { direction = 'BOTH', amendment = '2020-01-01Z', ...overrides } = {}) {
   const level = high ? 'UPPER' : 'LOWER';
   const pk = high ? 2 : 1;
   return collection([{
@@ -170,7 +170,7 @@ function airwayCollection(high, { direction = 'BOTH', ...overrides } = {}) {
       airwayseg_pk: pk, airway_pk: pk, text_designator: high ? 'UZ84' : 'Z84', level,
       sequence: 10, direction, from_fix_ident: 'MOMDO', to_fix_ident: 'NOVOI',
       from_fix_type: 'WAYPOINT', to_fix_type: 'WAYPOINT', initial_true_track: 180,
-      emenda: '2020-01-01Z', emenda_futura: null,
+      emenda: amendment, emenda_futura: null,
     },
   }], {
     crs: { type: 'name', properties: { name: 'urn:ogc:def:crs:EPSG::4326' } },
@@ -192,7 +192,7 @@ function sandbox(t) {
   writeFileSync(airwaySourcePath, JSON.stringify([airwayCollection(false), airwayCollection(true)]));
   const metadataPath = join(root, 'src', 'data', 'metadata.json');
   writeFileSync(metadataPath, JSON.stringify({
-    generated_at: new Date().toISOString(),
+    generated_at: '2026-12-23T11:30:00Z',
     layers: {
       [AERODROMES_LAYER]: {
         layer: AERODROMES_LAYER,
@@ -212,6 +212,11 @@ function sandbox(t) {
   const mockPath = join(root, 'mock-fetch.mjs');
   writeFileSync(mockPath, [
     "import { readFileSync } from 'node:fs';",
+    'const NativeDate = Date;',
+    'globalThis.Date = class extends NativeDate {',
+    '  constructor(...args) { super(...(args.length ? args : [process.env.TEST_UTC])); }',
+    '  static now() { return NativeDate.parse(process.env.TEST_UTC); }',
+    '};',
     "const official = JSON.parse(readFileSync(new URL('./source.json', import.meta.url), 'utf8'));",
     "const airways = JSON.parse(readFileSync(new URL('./source-airways.json', import.meta.url), 'utf8'));",
     'let requests = 0;',
@@ -221,13 +226,17 @@ function sandbox(t) {
     '  if (!layer) return new Response();',
     '  if (layer === "ICA:vw_aerovia_baixa_v2") return Response.json(airways[0]);',
     '  if (layer === "ICA:vw_aerovia_alta_v2") return Response.json(airways[1]);',
-    '  if (layer !== "ICA:airport_heliport") return Response.json({ features: [] });',
+    '  if (layer === process.env.EMPTY_LAYER) return Response.json({});',
+    '  const one = (ident,geometry) => Response.json({ type:"FeatureCollection", numberMatched:1, features:[{type:"Feature",properties:{ident},geometry}] });',
+    '  if (layer === "ICA:waypoint_aisweb") return one("NOVOI", {type:"Point", coordinates:[-48,-10]});',
+    '  if (layer !== "ICA:airport_heliport") return one("TEST", {type:"Polygon", coordinates:[[[-48,-10],[-48,-9],[-49,-9],[-48,-10]]]});',
     '  if (++requests > 1) throw new Error("Consulta repetida dos aerodromos");',
     '  return Response.json(official);',
     '};',
   ].join('\n'));
 
   return {
+    utc: '2026-12-23T18:05:00Z',
     localPath,
     airwaysPath,
     metadataPath,
@@ -236,14 +245,85 @@ function sandbox(t) {
     },
     run(payload, script, ...args) {
       writeFileSync(join(root, 'source.json'), JSON.stringify(payload));
-      const child = spawnSync(process.execPath, [
-        '--import', pathToFileURL(mockPath).href, join(root, 'scripts', script), ...args,
-      ], { cwd: root, encoding: 'utf8', timeout: 10_000 });
+      // A simulação de rede e relógio também acompanha os filhos de sync-all.
+      const child = spawnSync(process.execPath, [join(root, 'scripts', script), ...args], {
+        cwd: root, encoding: 'utf8', timeout: 20_000,
+        env: { ...process.env, ATC_SYNC_ROOT: root, TEST_UTC: this.utc, EMPTY_LAYER: this.emptyLayer || '',
+          NODE_OPTIONS: '--import=' + pathToFileURL(mockPath).href },
+      });
       if (child.error) throw child.error;
       return child;
     },
   };
 }
+
+test('virada UTC preserva a base na vespera, sincroniza na data e volta ao estado sem mudancas', (t) => {
+  const fixture = sandbox(t);
+  const amendment = '2026-12-24Z';
+  fixture.updateAirways(airwayCollection(false, { amendment }), airwayCollection(true, { amendment }));
+  const payload = collection([feature({ nome: 'Novo nome', emenda: amendment })]);
+  const snapshot = () => [fixture.localPath, fixture.airwaysPath, fixture.metadataPath].map(path => readFileSync(path, 'utf8'));
+  const before = snapshot();
+  const wait = fixture.run(payload, 'check-data.mjs', '--fail-on-change', '--write-metadata');
+  assert.equal(wait.status, 6, wait.stderr + wait.stdout);
+  assert.match(wait.stdout, /AGUARDANDO: emenda de 2026-12-24/);
+  for (const script of ['sync-airways.mjs', 'sync-aerodromes.mjs', 'sync-all.mjs']) {
+    const result = fixture.run(payload, script);
+    assert.equal(result.status, 6, result.stderr + result.stdout);
+    assert.deepEqual(snapshot(), before);
+  }
+  fixture.utc = '2026-12-24T00:00:00Z';
+  const check = fixture.run(payload, 'check-data.mjs', '--fail-on-change');
+  assert.equal(check.status, 2, check.stderr + check.stdout);
+  const sync = fixture.run(payload, 'sync-all.mjs');
+  assert.equal(sync.status, 0, sync.stderr + sync.stdout);
+  assert.equal(JSON.parse(snapshot()[0])[0].name, 'Novo nome');
+  assert.equal(JSON.parse(snapshot()[1]).amendment, '2026-12-24');
+  assert.equal(JSON.parse(snapshot()[2]).generated_at, '2026-12-24T00:00:00.000Z');
+  const verified = fixture.run(payload, 'check-data.mjs', '--fail-on-change');
+  assert.equal(verified.status, 0, verified.stderr + verified.stdout);
+});
+
+test('uma falha de validacao prevalece sobre a espera de outra camada', (t) => {
+  const fixture = sandbox(t);
+  const amendment = '2026-12-24Z';
+  fixture.updateAirways(airwayCollection(false, { amendment }), airwayCollection(true, { amendment }));
+  const check = fixture.run(collection([feature()], { numberMatched: 2 }), 'check-data.mjs', '--fail-on-change');
+  assert.equal(check.status, 4, check.stderr + check.stdout);
+  assert.match(check.stdout, /resposta incompleta/);
+  assert.doesNotMatch(check.stdout, /AGUARDANDO/);
+  fixture.emptyLayer = 'ICA:TMA';
+  const empty = fixture.run(collection(), 'check-data.mjs', '--fail-on-change');
+  assert.equal(empty.status, 4, empty.stderr + empty.stdout);
+  assert.match(empty.stdout, /ICA:TMA: camada vazia/);
+});
+
+test('a espera nao esconde arquivo local ilegivel ou emenda ja antecipada por engano', (t) => {
+  const fixture = sandbox(t);
+  const amendment = '2026-12-24Z';
+  fixture.updateAirways(airwayCollection(false, { amendment }), airwayCollection(true, { amendment }));
+  const local = JSON.parse(readFileSync(fixture.airwaysPath, 'utf8'));
+  for (const contents of ['{', JSON.stringify({ ...local, amendment })]) {
+    writeFileSync(fixture.airwaysPath, contents);
+    const check = fixture.run(collection(), 'check-data.mjs', '--fail-on-change');
+    assert.equal(check.status, 4, check.stderr + check.stdout);
+    assert.match(check.stdout, /base local/);
+    assert.equal(readFileSync(fixture.airwaysPath, 'utf8'), contents);
+  }
+});
+
+test('se outra camada antecipar a emenda durante a coleta, descarta a atualizacao parcial', (t) => {
+  const fixture = sandbox(t);
+  const previous = readFileSync(fixture.airwaysPath, 'utf8');
+  const metadata = readFileSync(fixture.metadataPath, 'utf8');
+  fixture.updateAirways(airwayCollection(false, { direction: 'BACKWARD' }), airwayCollection(true));
+  const payload = collection([feature({ emenda: '2026-12-24Z' })]);
+  const sync = fixture.run(payload, 'sync-all.mjs');
+  assert.equal(sync.status, 6, sync.stderr + sync.stdout);
+  assert.match(sync.stdout, /Sincronizando aerodromos/);
+  assert.equal(readFileSync(fixture.airwaysPath, 'utf8'), previous);
+  assert.equal(readFileSync(fixture.metadataPath, 'utf8'), metadata);
+});
 
 test('checagem sinaliza a mudanca e a sincronizacao grava os mesmos registros comparados', (t) => {
   const fixture = sandbox(t);

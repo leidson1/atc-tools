@@ -3,12 +3,12 @@
 
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { dataRoot as ROOT, checkedFeatures } from './lib/sync.mjs';
+import { assertCurrentAmendments, UpcomingAmendmentError, WAIT_FOR_AMENDMENT } from './lib/amendments.mjs';
 import { AERODROMES_LAYER, AERODROMES_PATH, aerodromesMatch, parseAerodromes } from './lib/aerodromes.mjs';
-import { AIRWAY_LAYERS, AIRWAY_PAGE_LIMIT, AIRWAYS_PATH, airwaysMatch, assertSafeAirwaysReplacement, parseAirways } from './lib/airways.mjs';
+import { AIRWAY_LAYERS, AIRWAY_PAGE_LIMIT, AIRWAYS_PATH, airwaysMatch, assertSafeAirwaysReplacement, parseAirways, readLocalAirways } from './lib/airways.mjs';
 import { WFS_BASES, fetchDecea, fetchWfs, isAcessoBloqueado, isNetworkError } from './lib/decea-fetch.mjs';
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const ROTAER_PAGE = 'https://aisweb.decea.mil.br/?i=aerodromos&tab=rotaer';
 const ROTAER_PDF = 'https://aisweb.decea.mil.br/downloads/rotaer/rotaer_completo.pdf';
 const METADATA_PATH = resolve(ROOT, 'src/data/metadata.json');
@@ -85,7 +85,7 @@ async function fetchLayerSummary(item) {
   basesUsadas.add(base);
   const data = await res.json();
   const aerodromes = item.layer === AERODROMES_LAYER ? parseAerodromes(data) : null;
-  const features = data.features || [];
+  const features = checkedFeatures(data, item.layer);
   const amendments = features.map((f) => f.properties?.emenda);
   const futureAmendments = features.map((f) => f.properties?.emenda_futura);
   const uniqueCount = aerodromes?.length ?? (item.uniqueField
@@ -94,6 +94,7 @@ async function fetchLayerSummary(item) {
 
   return {
     aerodromes,
+    amendments,
     airwayCollection: item.airway ? data : null,
     summary: {
       layer: item.layer,
@@ -146,6 +147,9 @@ async function main() {
     rotaer: null,
     layers: {},
   };
+  // Uma única data de corte para toda a coleta, mesmo se virar o dia UTC.
+  const asOf = metadata.generated_at.slice(0, 10);
+  const pending = [];
 
   const rotaer = await fetchRotaerSummary();
   metadata.rotaer = rotaer;
@@ -184,7 +188,7 @@ async function main() {
   console.log('GeoAISWEB');
   for (const item of LAYERS) {
     try {
-      const { summary, aerodromes, airwayCollection } = await fetchLayerSummary(item);
+      const { summary, aerodromes, airwayCollection, amendments } = await fetchLayerSummary(item);
       metadata.layers[item.layer] = summary;
       if (item.airway) airwayCollections.set(item.layer, airwayCollection);
       const data = readLocalLayer(item);
@@ -209,7 +213,13 @@ async function main() {
       console.log(`  ${item.label}: oficial=${summary.officialCount}${unique}${status ? ` | ${status}` : ''}${changed}`);
       console.log(`    emenda: ${summary.amendment}`);
       console.log(`    futura: ${summary.futureAmendment}`);
+      // As aerovias são validadas em conjunto abaixo, nunca trecho a trecho.
+      if (!item.airway) assertCurrentAmendments(amendments, asOf);
     } catch (err) {
+      if (err instanceof UpcomingAmendmentError) {
+        pending.push({ label: item.label, date: err.date });
+        continue;
+      }
       // Registra em vez de so imprimir: antes este catch engolia o erro e o
       // script saia com codigo 0, entao uma camada renomeada pelo DECEA
       // congelava os dados aeronauticos com o workflow verde.
@@ -223,15 +233,19 @@ async function main() {
   // de coincidir, inclusive entre as camadas.
   if (AIRWAY_LAYERS.every(({ layer }) => airwayCollections.has(layer))) {
     try {
-      const official = parseAirways(...AIRWAY_LAYERS.map(({ layer }) => airwayCollections.get(layer)));
-      const local = readLocalLayer({ local: AIRWAYS_PATH });
+      const local = readLocalAirways(resolve(ROOT, AIRWAYS_PATH), asOf);
+      const official = parseAirways(...AIRWAY_LAYERS.map(({ layer }) => airwayCollections.get(layer)), { asOf });
       assertSafeAirwaysReplacement(local, official);
       airwaysChanged = !airwaysMatch(local, official);
       if (airwaysChanged) shouldFail = true;
       console.log(`  Aerovias (base offline): ${airwaysChanged ? 'CONTEUDO DIFERENTE' : 'OK'}`);
     } catch (err) {
-      falhas.push({ label: 'Aerovias (base integrada)', err });
-      console.log(`  Aerovias (base integrada): erro - ${err.message}`);
+      if (err instanceof UpcomingAmendmentError) {
+        pending.push({ label: 'Aerovias', date: err.date });
+      } else {
+        falhas.push({ label: 'Aerovias (base integrada)', err });
+        console.log(`  Aerovias (base integrada): erro - ${err.message}`);
+      }
     }
   }
 
@@ -280,6 +294,14 @@ async function main() {
   if (ausentes.length) {
     console.log(`\nFALHA: camada(s) ausentes no metadata apos a coleta: ${ausentes.join(', ')}.`);
     process.exit(4);
+  }
+
+  // Erros reais prevalecem sobre a espera. Uma coleta antecipada não conta
+  // como sincronização, mesmo que outras camadas tenham mudado.
+  if (pending.length) {
+    console.log(`\nAGUARDANDO: emenda de ${pending[0].date} recebida em ${asOf} UTC (${pending.map(p => p.label).join(', ')}).`);
+    console.log('Sem gravar metadados. A proxima checagem voltara a consultar a fonte.');
+    process.exit(WAIT_FOR_AMENDMENT);
   }
 
   if (WRITE_METADATA) {

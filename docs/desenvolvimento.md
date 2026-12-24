@@ -65,8 +65,10 @@ O cadastro do GeoAISWEB tem prioridade. Os complementos locais só preenchem lac
 ### Automações do GitHub
 
 - [Check Official Data](../.github/workflows/check-data.yml) está agendado para 11h UTC. Verifica os dados sem publicar.
-- [Update Official Data](../.github/workflows/update-data.yml) está agendado para 11h30 UTC. Repete a checagem e, quando há mudanças, sincroniza, confere a base, executa os testes e gera os dois formatos. Se houver diferenças, grava na branch padrão e aciona a publicação. Falhas de acesso à fonte podem impedir a atualização.
+- [Update Official Data](../.github/workflows/update-data.yml) está agendado para 11h30 UTC. Repete a checagem e, quando há mudanças, sincroniza em uma pasta temporária, confere a base, executa os testes e gera os dois formatos. Se houver diferenças, grava na branch padrão e aciona a publicação. Falhas de acesso à fonte podem impedir a atualização.
 - [Deploy to GitHub Pages](../.github/workflows/deploy-pages.yml) é acionado por envio a `master` ou `main` e também permite execução manual. Gera o site, a página de download e `offline/atc-tools-offline.html`. O procedimento diário dispara esse fluxo explicitamente após gravar com o token da automação.
+
+Quando uma camada do GeoAISWEB já traz em `emenda` a data do dia seguinte em UTC, a checagem retorna o código 6. Os dois fluxos registram um aviso de espera e a atualização preserva os arquivos publicados. Na próxima execução, a fonte é consultada novamente. O campo informativo `emenda_futura` não dispara essa espera. Datas antecipadas em mais de um dia, respostas incompletas e conflitos entre trechos continuam gerando erro.
 
 O identificador de conteúdo depende dos seis arquivos de dados listados em [vite.config.js](../vite.config.js). Uma mudança apenas na data de coleta pode atualizar os metadados sem pedir um novo download. A cópia offline tenta ler o `version.json` publicado quando há conexão. Ela nunca substitui o arquivo no computador.
 

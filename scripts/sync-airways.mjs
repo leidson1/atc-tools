@@ -1,13 +1,11 @@
 #!/usr/bin/env node
 // Sync lower and upper airways and their endpoints from DECEA GeoAISWEB.
 
-import { existsSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { AIRWAY_LAYERS, AIRWAY_PAGE_LIMIT, AIRWAYS_PATH, airwaysMatch, assertSafeAirwaysReplacement, parseAirways } from './lib/airways.mjs';
+import { existsSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { dataRoot as ROOT, reportSyncError } from './lib/sync.mjs';
+import { AIRWAY_LAYERS, AIRWAY_PAGE_LIMIT, AIRWAYS_PATH, airwaysMatch, assertSafeAirwaysReplacement, parseAirways, readLocalAirways } from './lib/airways.mjs';
 import { fetchWfs } from './lib/decea-fetch.mjs';
-
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 async function fetchLayer({ layer }) {
   const params = new URLSearchParams({
@@ -30,9 +28,9 @@ async function main() {
   console.log('Sincronizando aerovias do GeoAISWEB...');
   const layers = [];
   for (const item of AIRWAY_LAYERS) layers.push(await fetchLayer(item));
-  const airways = parseAirways(...layers);
   const output = resolve(ROOT, AIRWAYS_PATH);
-  const previous = existsSync(output) ? JSON.parse(readFileSync(output, 'utf8')) : null;
+  const previous = readLocalAirways(output);
+  const airways = parseAirways(...layers);
   assertSafeAirwaysReplacement(previous, airways);
 
   const count = Object.values(airways.airways).reduce((total, segments) => total + segments.length, 0);
@@ -59,7 +57,4 @@ async function main() {
   console.log(`Gravado em ${output}: ${summary}.`);
 }
 
-main().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
-});
+main().catch(reportSyncError);

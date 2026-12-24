@@ -41,11 +41,13 @@ jobs:
           elif [ "$status" -eq 3 ]; then
             echo "::warning title=Fontes oficiais indisponiveis::DECEA inacessivel (rede) apos varias tentativas. Verificacao pulada; tenta novamente amanha."
           elif [ "$status" -eq 4 ]; then
-            echo "::error title=Camada do GeoAISWEB quebrada::Uma ou mais camadas do DECEA falharam por erro nao-transitorio (provavel rename/remocao). Os dados aeronauticos PARAM de atualizar ate isso ser corrigido. Veja o log acima."
+            echo "::error title=Camada do GeoAISWEB invalida::Falha na consulta ou na validacao dos dados. Veja o motivo no log acima."
             exit 1
           elif [ "$status" -eq 5 ]; then
             echo "::error title=DECEA bloqueando acesso automatizado::A fonte respondeu com o desafio anti-robo do Cloudflare (HTTP 403, cf-mitigated: challenge). Nao e falha do projeto nem camada renomeada. Os dados aeronauticos param de atualizar ate o DECEA liberar o acesso; a checagem diaria retoma sozinha quando isso acontecer."
             exit 1
+          elif [ "$status" -eq 6 ]; then
+            echo "::notice title=Aguardando a emenda::O GeoAISWEB antecipou dados de amanha (UTC). Nova consulta na proxima verificacao diaria."
           else
             exit "$status"
           fi

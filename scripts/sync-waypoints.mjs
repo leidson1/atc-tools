@@ -11,11 +11,9 @@
 
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { dataRoot as ROOT, reportSyncError, checkedFeatures } from './lib/sync.mjs';
+import { assertCurrentAmendments } from './lib/amendments.mjs';
 import { WFS_BASES, fetchWfs } from './lib/decea-fetch.mjs';
-
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const ROOT = resolve(__dirname, '..');
 
 // Candidate layer names tried in order (DECEA has renamed these over time)
 const LAYER_CANDIDATES = [
@@ -88,6 +86,7 @@ async function main() {
   for (const layer of LAYER_CANDIDATES) {
     payload = await tryFetchLayer(layer);
     if (payload?.features?.length) {
+      checkedFeatures(payload, layer);
       console.log(`  -> ${payload.features.length} features recebidas\n`);
       break;
     }
@@ -102,6 +101,7 @@ async function main() {
     process.exit(1);
   }
 
+  assertCurrentAmendments(payload.features.map(f => f.properties?.emenda));
   const seen = new Map();
   for (const feat of payload.features) {
     const wpt = featureToWaypoint(feat);
@@ -116,4 +116,4 @@ async function main() {
   console.log(`Gravado ${sorted.length} waypoints em ${outPath}`);
 }
 
-main().catch((e) => { console.error(e); process.exit(1); });
+main().catch(reportSyncError);

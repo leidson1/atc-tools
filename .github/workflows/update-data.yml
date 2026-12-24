@@ -55,24 +55,37 @@ jobs:
           elif [ "$status" -eq 5 ]; then
             echo "::error title=DECEA bloqueando acesso automatizado::A fonte respondeu com o desafio anti-robo do Cloudflare (HTTP 403, cf-mitigated: challenge). Sincronizacao nao executada; o que esta publicado segue intacto. Retoma sozinha quando o DECEA liberar o acesso."
             exit 1
+          elif [ "$status" -eq 6 ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Aguardando a emenda::O GeoAISWEB antecipou dados de amanha (UTC). Base preservada ate nova consulta."
           else
             exit "$status"
           fi
 
-      - name: Sync official data
+      - name: Sync and validate official data
         if: steps.check.outputs.changed == 'true'
-        run: npm run data:sync
-
-      - name: Validate synced data
-        if: steps.check.outputs.changed == 'true'
+        id: sync
+        shell: bash
         run: |
-          node scripts/check-data.mjs --fail-on-change
+          # A fonte pode mudar entre a checagem inicial e a coleta.
+          status=0
+          node scripts/sync-all.mjs || status=$?
+          if [ "$status" -eq 0 ]; then
+            node scripts/check-data.mjs --fail-on-change || status=$?
+          fi
+          if [ "$status" -eq 6 ]; then
+            echo "::notice title=Aguardando a emenda::A fonte antecipou a proxima emenda durante a coleta. Nada sera publicado."
+            exit 0
+          elif [ "$status" -ne 0 ]; then
+            exit "$status"
+          fi
           npm test
           npm run build
           npm run build:single
+          echo "validated=true" >> "$GITHUB_OUTPUT"
 
       - name: Detect local diff
-        if: steps.check.outputs.changed == 'true'
+        if: steps.sync.outputs.validated == 'true'
         id: diff
         shell: bash
         run: |

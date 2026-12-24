@@ -1,4 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
+import { readFileSync } from 'node:fs';
+import { amendmentDate, assertCurrentAmendments } from './amendments.mjs';
 
 export const AIRWAYS_PATH = 'src/data/airways.json';
 export const AIRWAY_LAYERS = [
@@ -18,18 +20,6 @@ const AIRWAY_ID = /^[A-Z][A-Z0-9]{1,7}$/;
 
 function invalid(detail) {
   return new Error(`GeoAISWEB aerovias: ${detail}`);
-}
-
-function amendmentDate(value) {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}Z?$/.test(value)) {
-    throw invalid(`emenda invalida: ${value}`);
-  }
-  const date = value.replace(/Z$/, '');
-  const time = Date.parse(`${date}T00:00:00Z`);
-  if (!Number.isFinite(time) || new Date(time).toISOString().slice(0, 10) !== date) {
-    throw invalid(`emenda invalida: ${value}`);
-  }
-  return date;
 }
 
 function collectionFeatures(collection, layer) {
@@ -129,7 +119,6 @@ function sortedObject(entries) {
 // Cada aerovia e indexada por designador, e cada extremo tem uma unica
 // localizacao. Uma mudanca da fonte que torne isso ambiguo requer revisao.
 export function parseAirways(lower, upper, { asOf = new Date().toISOString().slice(0, 10) } = {}) {
-  const cutoff = amendmentDate(asOf);
   const points = new Map();
   const airways = new Map();
   const officialSegmentIds = new Set();
@@ -141,7 +130,6 @@ export function parseAirways(lower, upper, { asOf = new Date().toISOString().sli
       const p = feature?.properties;
       const date = amendmentDate(p?.emenda);
       const id = p.text_designator;
-      if (date > cutoff) throw invalid(`emenda futura ${date}`);
       if (amendment && amendment !== date) throw invalid('camadas com emendas vigentes diferentes');
       amendment = date;
       if (p.level !== level || typeof id !== 'string' || !AIRWAY_ID.test(id)
@@ -151,9 +139,12 @@ export function parseAirways(lower, upper, { asOf = new Date().toISOString().sli
       if (officialSegmentIds.has(p.airwayseg_pk)) throw invalid(`trecho duplicado: ${p.airwayseg_pk}`);
       officialSegmentIds.add(p.airwayseg_pk);
 
-      if (!airways.has(id)) airways.set(id, { level, pk: p.airway_pk, segments: [] });
+      // A camada pertence ao trecho. A mesma aerovia pode aparecer nas
+      // duas consultas (UZ44, UM654 e UN741 em 24/12/2026). Só agrupamos
+      // pelo mesmo designador + chave oficial, sem inferir ligações.
+      if (!airways.has(id)) airways.set(id, { pk: p.airway_pk, segments: [] });
       const airway = airways.get(id);
-      if (airway.level !== level || airway.pk !== p.airway_pk) {
+      if (airway.pk !== p.airway_pk) {
         throw invalid(`designador ambiguo: ${id}`);
       }
       airway.segments.push(segmentFromFeature(feature, points));
@@ -175,11 +166,30 @@ export function parseAirways(lower, upper, { asOf = new Date().toISOString().sli
     segmentsByAirway.set(id, segments);
   }
 
+  // Uma data de amanhã só representa espera depois de validar as duas
+  // camadas por inteiro, inclusive emenda única e continuidade dos trechos.
+  assertCurrentAmendments([amendment], asOf);
   return { amendment, points: sortedObject(points), airways: sortedObject(segmentsByAirway) };
 }
 
 export function airwaysMatch(local, official) {
   return isDeepStrictEqual(local, official);
+}
+
+export function readLocalAirways(path, asOf = new Date().toISOString().slice(0, 10)) {
+  let data;
+  try {
+    data = JSON.parse(readFileSync(path, 'utf8'));
+  } catch (error) {
+    if (error.code === 'ENOENT') return null;
+    throw new Error('GeoAISWEB: nao foi possivel ler a base local de aerovias', { cause: error });
+  }
+  if (!Object.keys(data?.points ?? {}).length || !Object.keys(data?.airways ?? {}).length
+      || Object.values(data.airways).some(segments => !Array.isArray(segments) || !segments.length)) {
+    throw invalid('base local de aerovias invalida');
+  }
+  if (amendmentDate(data.amendment) > asOf) throw invalid('base local com emenda futura');
+  return data;
 }
 
 export function assertSafeAirwaysReplacement(previous, candidate) {

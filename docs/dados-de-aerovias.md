@@ -15,6 +15,7 @@ O resultado contém 264 designadores de aerovias, 3979 trechos e 2289 extremos �
 
 ## Atualização e uso
 
+- Uma aerovia pode ter trechos distribuídos pelas duas camadas. Na emenda de 24/12/2026 isso ocorreu em UZ44, UN741 e UM654. O importador confere a camada de cada trecho e só reúne segmentos com o mesmo designador, a mesma chave oficial (`airway_pk`) e a mesma emenda. A sequência precisa ser contínua pelos extremos publicados. A visualização é horizontal e não verifica limites verticais.
 - `npm run sync-airways` atualiza `src/data/airways.json`. A sincronização valida as duas coleções juntas, verifica contagem de trechos, emenda vigente, extremos, orientação e sequência, e só então substitui o arquivo local. `npm run sync-airways -- --check` compara sem gravar.
 - A checagem geral de fontes compara o conteúdo da base de aerovias. `npm run data:sync` incorpora a atualização de aerovias ao fluxo das demais fontes oficiais.
 - A base compacta conserva somente identificadores, coordenadas dos extremos, tipo dos pontos, designadores, ordem e sentido dos segmentos. A fonte também fornece campos como limites verticais, observações, rumos e geometria intermediária. Esses campos não integram o recorte usado na interpretação de rotas.

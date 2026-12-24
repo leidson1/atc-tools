@@ -2,11 +2,10 @@
 // Sync FIR, TMA, and CTR boundaries from the official DECEA GeoAISWEB WFS.
 
 import { writeFileSync } from 'node:fs';
-import { resolve, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
+import { dataRoot as ROOT, reportSyncError, checkedFeatures } from './lib/sync.mjs';
+import { assertCurrentAmendments } from './lib/amendments.mjs';
 import { fetchWfs } from './lib/decea-fetch.mjs';
-
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 const LAYERS = [
   { type: 'fir', layer: 'ICA:fir', path: 'src/fir-boundaries.json' },
@@ -76,15 +75,16 @@ async function fetchLayer(layer) {
   console.log(`  ${layer} via ${new URL(base).host}`);
   if (!res.ok) throw new Error(`${layer} HTTP ${res.status}`);
   const data = await res.json();
-  if (!data?.features?.length) throw new Error(`${layer} returned no features`);
-  return data.features;
+  return checkedFeatures(data, layer);
 }
 
 async function main() {
   console.log('Sincronizando espacos aereos do GeoAISWEB...');
 
+  const files = [];
   for (const item of LAYERS) {
     const features = await fetchLayer(item.layer);
+    assertCurrentAmendments(features.map(f => f.properties?.emenda));
     const out = {
       type: 'FeatureCollection',
       features: features
@@ -92,6 +92,10 @@ async function main() {
         .sort((a, b) => a.properties.id.localeCompare(b.properties.id)),
     };
 
+    files.push({ item, out });
+  }
+
+  for (const { item, out } of files) {
     const path = resolve(ROOT, item.path);
     writeFileSync(path, JSON.stringify(out) + '\n');
     console.log(`  ${item.type}: ${out.features.length} poligonos -> ${path}`);
@@ -100,7 +104,4 @@ async function main() {
   console.log('Concluido.');
 }
 
-main().catch((e) => {
-  console.error(e);
-  process.exit(1);
-});
+main().catch(reportSyncError);

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20T16:19:12.593Z",
+  "generated_at": "2026-12-24T02:45:41.727Z",
   "sources": {
     "rotaer_page": "https://aisweb.decea.mil.br/?i=aerodromos&tab=rotaer",
     "rotaer_pdf": "https://aisweb.decea.mil.br/downloads/rotaer/rotaer_completo.pdf",
@@ -8,66 +8,82 @@
   "rotaer": {
     "damdt": "D-AMDT 52-26",
     "effective": "24/12/26",
-    "pdfLastModified": "Sun, 20 Dec 2026 16:01:55 GMT",
+    "pdfLastModified": "Thu, 24 Dec 2026 02:01:39 GMT",
     "pdfEtag": "-",
-    "pdfSize": "4623007"
+    "pdfSize": "4629204"
   },
   "layers": {
     "ICA:airport_heliport": {
       "layer": "ICA:airport_heliport",
-      "officialCount": 6160,
-      "comparableCount": 6160,
-      "uniqueCount": 6160,
-      "amendment": "2026-11-26Z (6160)",
+      "officialCount": 6179,
+      "comparableCount": 6179,
+      "uniqueCount": 6179,
+      "amendment": "2026-12-24Z (6179)",
       "futureAmendment": "-"
     },
     "ICA:waypoint_aisweb": {
       "layer": "ICA:waypoint_aisweb",
-      "officialCount": 8229,
-      "comparableCount": 8221,
-      "uniqueCount": 8221,
-      "amendment": "2026-11-26Z (8229)",
-      "futureAmendment": "2026-12-24Z (8229)"
+      "officialCount": 8240,
+      "comparableCount": 8232,
+      "uniqueCount": 8232,
+      "amendment": "2026-12-24Z (8240)",
+      "futureAmendment": "2027-01-21Z (8240)"
     },
     "ICA:vor": {
       "layer": "ICA:vor",
-      "officialCount": 76,
-      "comparableCount": 76,
+      "officialCount": 77,
+      "comparableCount": 77,
       "uniqueCount": null,
-      "amendment": "2026-11-26Z (76)",
-      "futureAmendment": "2026-12-24Z (76)"
+      "amendment": "2026-12-24Z (77)",
+      "futureAmendment": "2027-01-21Z (77)"
     },
     "ICA:ndb": {
       "layer": "ICA:ndb",
       "officialCount": 23,
       "comparableCount": 23,
       "uniqueCount": null,
-      "amendment": "2026-11-26Z (23)",
-      "futureAmendment": "2026-12-24Z (23)"
+      "amendment": "2026-12-24Z (23)",
+      "futureAmendment": "2027-01-21Z (23)"
     },
     "ICA:TMA": {
       "layer": "ICA:TMA",
       "officialCount": 62,
       "comparableCount": 62,
       "uniqueCount": null,
-      "amendment": "2026-11-26Z (62)",
-      "futureAmendment": "2026-12-24Z (62)"
+      "amendment": "2026-12-24Z (62)",
+      "futureAmendment": "2027-01-21Z (62)"
     },
     "ICA:CTR": {
       "layer": "ICA:CTR",
-      "officialCount": 66,
-      "comparableCount": 66,
+      "officialCount": 67,
+      "comparableCount": 67,
       "uniqueCount": null,
-      "amendment": "2026-11-26Z (66)",
-      "futureAmendment": "2026-12-24Z (66)"
+      "amendment": "2026-12-24Z (67)",
+      "futureAmendment": "2027-01-21Z (67)"
     },
     "ICA:fir": {
       "layer": "ICA:fir",
       "officialCount": 5,
       "comparableCount": 5,
       "uniqueCount": null,
-      "amendment": "2026-11-26Z (5)",
-      "futureAmendment": "2026-12-24Z (5)"
+      "amendment": "2026-12-24Z (5)",
+      "futureAmendment": "2027-01-21Z (5)"
+    },
+    "ICA:vw_aerovia_baixa_v2": {
+      "layer": "ICA:vw_aerovia_baixa_v2",
+      "officialCount": 939,
+      "comparableCount": 939,
+      "uniqueCount": null,
+      "amendment": "2026-12-24Z (939)",
+      "futureAmendment": "2027-01-21Z (939)"
+    },
+    "ICA:vw_aerovia_alta_v2": {
+      "layer": "ICA:vw_aerovia_alta_v2",
+      "officialCount": 3043,
+      "comparableCount": 3043,
+      "uniqueCount": null,
+      "amendment": "2026-12-24Z (3043)",
+      "futureAmendment": "2027-01-21Z (3043)"
     }
   }
 }

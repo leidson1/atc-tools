@@ -1,16 +1,16 @@
 {
-  "generated_at": "2026-12-27T17:31:07.470Z",
+  "generated_at": "2027-01-01T19:07:16.263Z",
   "sources": {
     "rotaer_page": "https://aisweb.decea.mil.br/?i=aerodromos&tab=rotaer",
     "rotaer_pdf": "https://aisweb.decea.mil.br/downloads/rotaer/rotaer_completo.pdf",
     "geoserver_wfs": "https://geoaisweb.decea.mil.br/geoserver/ICA/wfs"
   },
   "rotaer": {
-    "damdt": "D-AMDT 53-26",
-    "effective": "31/12/26",
-    "pdfLastModified": "Sun, 27 Dec 2026 17:01:40 GMT",
+    "damdt": "D-AMDT 1-27",
+    "effective": "07/01/27",
+    "pdfLastModified": "Fri, 01 Jan 2027 19:01:44 GMT",
     "pdfEtag": "-",
-    "pdfSize": "4629592"
+    "pdfSize": "4632028"
   },
   "layers": {
     "ICA:airport_heliport": {
